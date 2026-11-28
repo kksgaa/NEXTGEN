@@ -1,0 +1,205 @@
+"use client";
+
+import { useState } from "react";
+import { motion } from "framer-motion";
+import AnimatedTitle from "@/components/ui/animated-title";
+
+export default function ProgramsAndLevels() {
+  const [activeTab, setActiveTab] = useState("Preschool");
+
+  const levels = [
+    { id: "Preschool", label: "Preschool" },
+    { id: "TK", label: "TK" },
+    { id: "SD", label: "SD (Kelas 1-6)" },
+    { id: "SMP", label: "SMP (Kelas 7-9)" },
+    { id: "SMA", label: "SMA / SMK" },
+  ];
+
+  const programs = [
+    {
+      title: "Bimbel Mata Pelajaran",
+      subtitle: "Matematika & IPAS untuk SD - SMA",
+      tag: "SD, SMP, SMA",
+      desc: "Metode belajar seru untuk tingkatkan percaya diri. Siap taklukkan soal ulangan dan jadi juara di kelas.",
+      price: "Rp 200.000",
+      priceSuffix: "/ bulan",
+      features: ["Matematika & IPAS", "3x seminggu (1 jam/sesi)", "Kelas Sore - Malam & VIP"],
+      color: "border-primary",
+      cta: "Pilih Bimbel",
+      levels: ["SD", "SMP", "SMA"]
+    },
+    {
+      title: "Kelas Coding",
+      subtitle: "Computational Thinking & Logika",
+      tag: "Mulai Usia 5 Tahun",
+      desc: "Melatih logika lewat Coding (Scratch, Game Maker), Robotik (Arduino, Sensor), hingga Pemrograman Web.",
+      price: "Rp 300.000",
+      priceSuffix: "/ bulan",
+      features: ["Perangkat disediakan", "1x seminggu (75 menit/sesi)", "Kelas Siang, Malam, & Weekend"],
+      color: "border-purple-600",
+      cta: "Pilih Kelas Coding",
+      highlight: "PROGRAM UNGGULAN",
+      levels: ["SD", "SMP", "SMA"]
+    },
+    {
+      title: "Kelas Calistung",
+      subtitle: "Baca, Tulis, Hitung Montessori",
+      tag: "Usia 4-8 Tahun",
+      desc: "Metode Multi Montessori yang seru. Belajar lancar baca, tulis, dan hitung tanpa rasa tertekan.",
+      price: "Rp 180.000",
+      priceSuffix: "/ bulan",
+      features: ["Mitra Resmi BACAIS Avicena", "3x seminggu (1 jam/sesi)", "Kelas Pagi - Siang & VIP"],
+      color: "border-aksen-oranye",
+      cta: "Pilih Calistung",
+      levels: ["Preschool", "TK"]
+    },
+    {
+      title: "Kelas Bahasa Inggris",
+      subtitle: "Interactive English for Kids",
+      tag: "Pre-School to Beginner",
+      desc: "Bahasa Inggris interaktif yang menyenangkan. Membangun fondasi bahasa sejak dini dengan metode AHE.",
+      price: "Rp 200.000",
+      priceSuffix: "/ bulan",
+      features: ["Mitra Resmi High5 English", "2x seminggu (1 jam/sesi)", "Kelas intensif tersedia"],
+      color: "border-green-500",
+      cta: "Pilih Bahasa Inggris",
+      levels: ["Preschool", "TK", "SD"]
+    },
+    {
+      title: "Pengembangan Karir",
+      subtitle: "Skill Digital & Daya Saing",
+      tag: "Umum & Profesional",
+      desc: "Asah skill digital: Web Development, Desain (Canva/Figma), dan Excel untuk meningkatkan daya saing karir.",
+      price: "Hubungi Admin",
+      priceSuffix: "",
+      features: ["Web Development (Native/CMS)", "Desain Grafis & UI", "Pengolahan Data Excel"],
+      color: "border-cyan-500",
+      cta: "Konsultasi Karir",
+      levels: ["SMA"]
+    }
+  ];
+
+  const filteredPrograms = programs.filter(p => p.levels.includes(activeTab));
+
+  return (
+    <section className="py-24 px-4 bg-white" id="program-jenjang">
+      <div className="max-w-7xl mx-auto text-center">
+        <span className="text-sm font-bold text-primary uppercase tracking-widest mb-4 block">PROGRAM & JENJANG</span>
+        <AnimatedTitle 
+          text="Pilihan Jenjang & Program Bimbel Lengkap" 
+          className="text-4xl md:text-5xl font-poppins font-bold text-ink mb-12"
+        />
+
+        {/* Tab Selection */}
+        <div className="flex flex-col items-center mb-16">
+          <div className="flex items-center gap-2 mb-6 text-ink font-bold text-sm uppercase tracking-wider">
+            <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+            </svg>
+            Pilih Jenjang Siswa
+          </div>
+          <div className="flex flex-wrap justify-center gap-3">
+            {levels.map((lvl) => (
+              <button
+                key={lvl.id}
+                onClick={() => setActiveTab(lvl.id)}
+                aria-pressed={activeTab === lvl.id}
+                className={`px-8 py-3 rounded-full font-bold transition-all duration-300 text-sm border-2 whitespace-nowrap ${
+                  activeTab === lvl.id
+                    ? "bg-biru-primer text-white border-biru-primer shadow-lg shadow-biru-primer/20"
+                    : "bg-white text-ink border-slate-200 hover:border-biru-primer/50 hover:bg-slate-50"
+                }`}
+              >
+                {lvl.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Programs Grid */}
+          <motion.div 
+            layout
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.4 }}
+            className="grid grid-cols-1 md:grid-cols-3 gap-6"
+          >
+          {filteredPrograms.map((prog, idx) => (
+            <motion.article 
+              key={`${activeTab}-${idx}`}
+              whileHover={{ y: -10 }}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: idx * 0.1 }}
+              className={`relative flex flex-col p-8 rounded-3xl text-left transition-shadow border ${prog.highlight ? 'bg-biru-primer text-white shadow-xl' : 'bg-white border-border text-ink hover:shadow-lg'}`}
+            >
+              {prog.highlight && (
+                <div className="absolute -top-3 right-6 bg-aksen-oranye text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                  Unggulan
+                </div>
+              )}
+
+              <div className={`inline-block px-3 py-1 rounded-full text-[10px] font-bold mb-4 w-fit uppercase tracking-tight ${
+                prog.highlight ? 'bg-white/20 text-white' : 'bg-gray-100 text-biru-primer'
+              }`}>
+                {prog.tag}
+              </div>
+
+              <h3 className={`text-2xl font-bold font-poppins mb-1 ${prog.highlight ? 'text-white' : 'text-ink'}`}>{prog.title}</h3>
+              <p className={`text-sm mb-6 ${prog.highlight ? 'text-white/80' : 'text-text-muted'}`}>{prog.subtitle}</p>
+              
+              <p className={`text-sm leading-relaxed mb-8 ${prog.highlight ? 'text-white/90' : 'text-text-muted'}`}>
+                {prog.desc}
+              </p>
+
+              <div className="mt-auto">
+                <div className="mb-6">
+                  <span className={`font-bold text-lg ${prog.highlight ? 'text-white' : 'text-primary'}`}>Mulai Rp {prog.price.replace("Rp ", "")}</span>
+                  <span className={`text-xs ${prog.highlight ? 'text-white/70' : 'text-text-muted'}`}>{prog.priceSuffix || "/ bulan"}</span>
+                </div>
+
+                <ul className="space-y-3 mb-8">
+                  {prog.features.map((feat, fidx) => (
+                    <li key={fidx} className={`flex items-center gap-3 text-xs ${prog.highlight ? 'text-white/90' : 'text-text-muted'}`}>
+                      <span className={prog.highlight ? 'text-white' : 'text-green-500'}>●</span>
+                      {feat}
+                    </li>
+                  ))}
+                </ul>
+
+                <button className={`w-full py-3 font-bold rounded-xl transition text-sm ${prog.highlight ? 'bg-white text-biru-primer hover:bg-white/90' : 'bg-ink text-white hover:bg-ink/90'}`}>
+                  {prog.cta}
+                </button>
+              </div>
+            </motion.article>
+          ))}
+
+          {/* Recommendation Card */}
+          <motion.article 
+            whileHover={{ y: -10 }}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.3 }}
+            className="bg-gray-50 border border-border rounded-3xl p-8 flex flex-col text-left items-start hover:shadow-lg transition-shadow"
+          >
+            <div className="w-12 h-12 bg-biru-primer rounded-2xl flex items-center justify-center text-white mb-6">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <h3 className="text-xl font-bold font-poppins text-ink mb-4">Butuh Rekomendasi?</h3>
+            <p className="text-sm text-text-muted leading-relaxed mb-12">
+              Tim konselor akademik NextGen siap membantu memilihkan kelas tatap muka atau program yang paling cocok untuk putra-putri Anda.
+            </p>
+            <button className="mt-auto w-full py-3 bg-white border border-border text-ink font-bold rounded-xl hover:bg-gray-100 transition text-sm">
+              Konsultasi Sekarang
+            </button>
+          </motion.article>
+        </motion.div>
+      </div>
+    </section>
+  );
+} 
