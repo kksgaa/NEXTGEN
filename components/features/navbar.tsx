@@ -20,7 +20,7 @@ export function Navbar() {
       <div
         className={`pointer-events-auto flex items-center justify-between transition-all duration-500 ease-in-out ${
           scrolled
-            ? "w-full max-w-5xl mx-auto px-6 py-3 bg-white/90 backdrop-blur-md border border-gray-200/80 shadow-lg rounded-full text-ink"
+            ? "w-full max-w-5xl mx-auto px-6 py-3 bg-white/90 backdrop-blur-md shadow-lg rounded-full text-ink"
             : "w-full max-w-7xl px-6 lg:px-12 h-20 bg-transparent text-white"
         }`}
       >

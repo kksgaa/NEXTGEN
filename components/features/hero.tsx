@@ -57,11 +57,11 @@ export default function Hero() {
           transition={{ duration: 0.8, delay: 0.6 }}
           className="mt-12 flex flex-col sm:flex-row justify-center items-center gap-6"
         >
-          <Link href="/admin">
-            <FlowButton text="Hubungi Admin" />
+          <Link href="#program-jenjang" className="w-full sm:w-auto">
+            <FlowButton text="Lihat Program" />
           </Link>
           
-          <Link href="/daftar">
+          <Link href="/register">
              <FlowButton text="Daftar Akun" />
           </Link>
         </motion.div>
