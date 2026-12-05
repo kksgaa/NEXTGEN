@@ -1,78 +1,66 @@
 "use client"
 
 import * as React from "react"
-import { motion, useInView } from "motion/react"
+import { motion } from "motion/react"
 import { ArrowUp, MessageCircleDashed, Plus, RefreshCw } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-
-import { useTypewriter } from "@/components/ui/ai-chat-card-utils/use-typewriter"
 
 export interface AIChatCardProps {
   title?: string
   subtitle?: string
   greeting?: string
   prompt?: string
-  /** Prompts the composer types out on a loop. */
-  prompts?: string[]
-  /** Turn the prompt-typing animation off. */
-  autoType?: boolean
   placeholder?: string
   icon?: React.ReactNode
+  /** Pilihan pertanyaan template untuk dikirim cepat. */
+  chips?: string[]
   onSend?: (message: string) => void
   onReset?: () => void
   onAttach?: () => void
   className?: string
 }
 
-const DEFAULT_PROMPTS = [
-  "Cara daftar di NextGen sebagai orang tua?",
-  "Jadwal kelas coding minggu ini apa saja?",
-  "Bagaimana progress belajar anak saya bulan ini?",
+const DEFAULT_CHIPS = [
+  "Jadwal kelas coding",
+  "Cara pendaftaran",
+  "Biaya program",
+  "Fasilitas sekolah",
 ]
 
 export function AIChatCard({
   title = "Chat Baru",
   subtitle = "Ada yang bisa kami bantu?",
   greeting = "Selamat datang di NextGen!",
-  prompt = "Mulai percakapan baru dengan tim kami. Klik kirim untuk memulai",
-  prompts = DEFAULT_PROMPTS,
-  autoType = true,
+  prompt = "Pilih pertanyaan di bawah atau ketik sendiri",
   placeholder = "Tanyakan apa saja...",
   icon,
+  chips = DEFAULT_CHIPS,
   onSend,
   onReset,
   onAttach,
   className,
 }: AIChatCardProps) {
-  const rootRef = React.useRef<HTMLDivElement>(null)
-  const textareaRef = React.useRef<HTMLTextAreaElement>(null)
-  const inView = useInView(rootRef, { margin: "-10% 0px" })
-
-  const [userActive, setUserActive] = React.useState(false)
   const [userMessage, setUserMessage] = React.useState("")
   const [spins, setSpins] = React.useState(0)
+  const textareaRef = React.useRef<HTMLTextAreaElement>(null)
 
-  const { text: typedMessage, phase } = useTypewriter(prompts, {
-    typeMs: 48,
-    deleteMs: 14,
-    holdMs: 3400,
-    gapMs: 900,
-    enabled: autoType && inView && !userActive,
-  })
+  const handleSend = (text: string) => {
+    const trimmed = text.trim()
+    if (!trimmed) return
+    onSend?.(trimmed)
+    setUserMessage("")
+  }
 
-  const message = userActive || !autoType ? userMessage : typedMessage
-
-  const takeOver = () => {
-    if (userActive || !autoType) return
-    setUserMessage(typedMessage)
-    setUserActive(true)
-    requestAnimationFrame(() => textareaRef.current?.focus())
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault()
+      handleSend(userMessage)
+    }
   }
 
   return (
     <div
-      ref={rootRef}
       className={cn(
         "flex w-full flex-col rounded-[24px] bg-white",
         "shadow-[0_0_16.4px_1px_rgba(10,10,10,0.05),0_1px_3px_0_rgba(0,0,0,0.1),0_1px_2px_-1px_rgba(0,0,0,0.1)]",
@@ -93,13 +81,12 @@ export function AIChatCard({
           type="button"
           onClick={() => {
             setSpins((count) => count + 1)
-            setUserActive(false)
             setUserMessage("")
             onReset?.()
           }}
           whileTap={{ scale: 0.9 }}
           aria-label="Reset percakapan"
-          className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[18px] border border-border bg-white text-text-muted transition-colors hover:text-ink"
+          className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[18px] border border-border bg-white text-text-muted transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none"
         >
           <motion.span
             animate={{ rotate: spins * 360 }}
@@ -138,41 +125,36 @@ export function AIChatCard({
         >
           {prompt}
         </motion.p>
+
+        {/* Suggest chips */}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+          {chips.map((chip) => (
+            <motion.button
+              key={chip}
+              type="button"
+              onClick={() => handleSend(chip)}
+              whileTap={{ scale: 0.96 }}
+              className="rounded-full border border-biru-primer/30 bg-biru-primer-soft px-3.5 py-1.5 text-xs font-medium text-biru-primer transition-colors hover:bg-biru-primer/10 focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none"
+            >
+              {chip}
+            </motion.button>
+          ))}
+        </div>
       </div>
 
       {/* Composer */}
       <div className="px-5 pb-5">
         <div className="rounded-[18px] bg-neutral-200/50 p-3 transition-colors focus-within:bg-neutral-200/70">
-          {userActive || !autoType ? (
-            <textarea
-              ref={textareaRef}
-              value={userMessage}
-              onChange={(event) => setUserMessage(event.target.value)}
-              placeholder={placeholder}
-              rows={2}
-              className="w-full resize-none bg-transparent text-sm leading-5 text-ink outline-none placeholder:text-text-muted"
-            />
-          ) : (
-            <div
-              onClick={takeOver}
-              className="min-h-10 w-full cursor-text text-left text-sm leading-5 text-ink"
-            >
-              {message}
-              <motion.span
-                aria-hidden
-                className="ml-px inline-block h-3.5 w-px bg-ink align-middle"
-                animate={{ opacity: [1, 1, 0, 0] }}
-                transition={{
-                  duration: 1,
-                  repeat: Infinity,
-                  times: [0, 0.5, 0.5, 1],
-                }}
-              />
-              {!message ? (
-                <span className="text-text-muted">{placeholder}</span>
-              ) : null}
-            </div>
-          )}
+          <textarea
+            ref={textareaRef}
+            value={userMessage}
+            onChange={(event) => setUserMessage(event.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={placeholder}
+            rows={2}
+            className="w-full resize-none bg-transparent text-sm leading-5 text-ink outline-none placeholder:text-text-muted"
+            aria-label="Ketik pesan"
+          />
           <div className="mt-2 flex items-center justify-between">
             <motion.button
               type="button"
@@ -181,13 +163,13 @@ export function AIChatCard({
               whileTap={{ scale: 0.88 }}
               transition={{ type: "spring", bounce: 0.4, duration: 0.4 }}
               aria-label="Lampirkan file"
-              className="flex h-[30px] w-[30px] items-center justify-center rounded-[18px] border border-border bg-white text-ink"
+              className="flex h-[30px] w-[30px] items-center justify-center rounded-[18px] border border-border bg-white text-ink focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none"
             >
               <Plus className="h-4 w-4" />
             </motion.button>
             <motion.button
               type="button"
-              onClick={() => onSend?.(message)}
+              onClick={() => handleSend(userMessage)}
               whileHover={{
                 scale: 1.08,
                 transition: { type: "spring", bounce: 0.5, duration: 0.4 },
@@ -196,18 +178,9 @@ export function AIChatCard({
                 scale: 0.88,
                 transition: { type: "spring", bounce: 0.5, duration: 0.4 },
               }}
-              animate={
-                phase === "holding" && !userActive
-                  ? { scale: [1, 1.14, 1] }
-                  : { scale: 1 }
-              }
-              transition={{
-                duration: 0.5,
-                ease: "easeInOut",
-                times: [0, 0.35, 1],
-              }}
               aria-label="Kirim pesan"
-              className="group flex h-[30px] w-[30px] items-center justify-center rounded-[18px] bg-biru-primer text-white hover:bg-biru-primer/90"
+              className="group flex h-[30px] w-[30px] items-center justify-center rounded-[18px] bg-biru-primer text-white hover:bg-biru-primer/90 focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none disabled:opacity-40"
+              disabled={!userMessage.trim()}
             >
               <ArrowUp className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-px" />
             </motion.button>

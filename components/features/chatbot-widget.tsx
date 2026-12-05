@@ -94,7 +94,14 @@ export default function ChatbotWidget() {
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
           >
-            <AIChatCard className="min-h-[520px] max-h-[70vh]" onReset={() => setIsChatOpen(false)} />
+            <AIChatCard
+              className="min-h-[520px] max-h-[70vh]"
+              onSend={(msg) => {
+                console.log("[NextGen Chat] Pesan dikirim:", msg)
+                setIsChatOpen(false)
+              }}
+              onReset={() => setIsChatOpen(false)}
+            />
           </motion.div>
         )}
       </AnimatePresence>

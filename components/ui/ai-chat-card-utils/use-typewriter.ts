@@ -81,4 +81,4 @@ export function useTypewriter(
   }, [text, phase, index, prompts, typeMs, deleteMs, holdMs, gapMs, enabled])
 
   return { text, phase }
-}
+  }
