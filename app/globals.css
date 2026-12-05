@@ -9,6 +9,25 @@
   --color-biru-primer-soft: #E6F1F8;
   --color-aksen-oranye-soft: #FCEBDD;
 
+  --color-primary: #1E6EA3;
+  --color-primary-hover: #185A87;
+  --color-primary-soft: #E6F1F8;
+  --color-accent: #E97828;
+  --color-accent-strong: #E97828;
+  --color-accent-soft: #FCEBDD;
+
+  --color-success: #4A7A1C;
+  --color-success-soft: #EDF6E1;
+  --color-warning: #8A5A00;
+  --color-warning-soft: #FEF5DC;
+  --color-info: #1F7A75;
+  --color-info-soft: #E3F4F3;
+  --color-danger: #C62828;
+  --color-danger-hover: #991B1B;
+  --color-danger-soft: #FBE9E9;
+  --color-purple: #5A3573;
+  --color-purple-soft: #EFE8F4;
+
   --color-bg: #FFFFFF;
   --color-bg-muted: #F6F8FA;
   --color-surface: #FFFFFF;

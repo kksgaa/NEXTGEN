@@ -1,14 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, CheckCircle2 } from "lucide-react";
+import {
+  getEffectivePassword,
+  getProfileAvatar,
+  setSession,
+  type UserRole,
+} from "@/lib/parent-store";
 
-const MOCK_USERS = [
-  { email: "admin@nextgen.com", password: "123", role: "admin" },
-  { email: "teacher@nextgen.com", password: "123", role: "teacher" },
-  { email: "parent@nextgen.com", password: "123", role: "parent" },
+const MOCK_USERS: { email: string; password: string; role: UserRole; name: string }[] = [
+  { email: "admin@nextgen.com", password: "123", role: "admin", name: "Admin NextGen" },
+  { email: "teacher@nextgen.com", password: "123", role: "teacher", name: "Pengajar NextGen" },
+  { email: "parent@nextgen.com", password: "123", role: "parent", name: "Siti Rahmawati" },
 ];
 
 export default function LoginPage() {
@@ -16,21 +22,55 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<"parent" | "teacher" | "admin">("parent");
+  const [selectedRole, setSelectedRole] = useState<UserRole>("parent");
   const [error, setError] = useState("");
+  const [justRegistered, setJustRegistered] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("registered") === "true") {
+      setJustRegistered(true);
+      setSelectedRole("parent");
+    }
+  }, []);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
-    let user = MOCK_USERS.find(u => u.email === email && u.password === password && u.role === selectedRole);
+    const emailNormalized = email.trim().toLowerCase();
+    let user = MOCK_USERS.find(
+      (u) =>
+        u.email === emailNormalized &&
+        getEffectivePassword(u.email, u.password) === password &&
+        u.role === selectedRole
+    );
 
     if (!user && selectedRole === "parent") {
       const storedUsers = JSON.parse(localStorage.getItem("nextgen_users") || "[]");
-      user = storedUsers.find((u: any) => u.email === email && u.password === password && u.role === "parent");
+      const found = storedUsers.find(
+        (u: { email: string; password: string; role: string; name: string }) =>
+          u.email.toLowerCase() === emailNormalized &&
+          u.password === password &&
+          u.role === "parent"
+      );
+      if (found) {
+        user = {
+          email: found.email,
+          password: found.password,
+          role: "parent",
+          name: found.name || "Orang Tua",
+        };
+      }
     }
 
     if (user) {
+      setSession({
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        avatarDataUrl: getProfileAvatar(user.email),
+      });
       if (user.role === "admin") router.push("/admin");
       else if (user.role === "teacher") router.push("/teacher");
       else router.push("/parent");
@@ -41,7 +81,19 @@ export default function LoginPage() {
 
   return (
     <>
-      <h2 className="text-center text-2xl font-bold text-slate-900 mb-8">Masuk ke Sistem</h2>
+      <h2 className="text-center text-2xl font-bold text-slate-900 mb-6">Masuk ke Sistem</h2>
+
+      {justRegistered && (
+        <div
+          role="status"
+          className="mb-6 flex items-start gap-3 rounded-xl bg-success-soft border border-success/20 p-3.5 text-sm text-success"
+        >
+          <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
+          <span>
+            Akun orang tua berhasil dibuat! Silakan masuk untuk memilih program bimbel.
+          </span>
+        </div>
+      )}
       
       {/* Role Selection */}
       <div className="grid grid-cols-3 gap-2 mb-8 p-1 bg-slate-100 rounded-xl">

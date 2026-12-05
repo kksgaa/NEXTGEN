@@ -1,0 +1,121 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  clearSession,
+  getParentEnrollments,
+  getSession,
+  type ParentEnrollment,
+  type SessionUser,
+} from "@/lib/parent-store";
+import { ParentOnboarding } from "@/components/features/parent/parent-onboarding";
+import { PendingApprovalView } from "@/components/features/parent/pending-approval-view";
+import { ParentPanel } from "@/components/features/parent/parent-panel";
+
+export default function ParentPage() {
+  const router = useRouter();
+  const [session, setSession] = useState<SessionUser | null>(null);
+  const [enrollments, setEnrollments] = useState<ParentEnrollment[]>([]);
+  const [selectedEnrollmentId, setSelectedEnrollmentId] = useState<string>("");
+  const [isAddingChild, setIsAddingChild] = useState(false);
+  const [addingClassForChild, setAddingClassForChild] =
+    useState<ParentEnrollment | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadData = useCallback(() => {
+    const currentSession = getSession();
+    if (!currentSession || currentSession.role !== "parent") {
+      router.replace("/login");
+      return;
+    }
+    setSession(currentSession);
+    const items = getParentEnrollments(currentSession.email);
+    setEnrollments(items);
+
+    setSelectedEnrollmentId((prev) => {
+      if (prev && items.some((i) => i.id === prev)) return prev;
+      const firstApproved = items.find((i) => i.status === "approved");
+      return firstApproved?.id || items[0]?.id || "";
+    });
+    setLoading(false);
+  }, [router]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handleLogout = () => {
+    clearSession();
+    router.push("/login");
+  };
+
+  if (loading || !session) {
+    return (
+      <div className="min-h-screen bg-bg-muted flex items-center justify-center p-6">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-border p-6 space-y-4 animate-pulse">
+          <div className="h-6 bg-bg-muted rounded-lg w-1/2" />
+          <div className="h-24 bg-bg-muted rounded-xl" />
+          <div className="h-10 bg-bg-muted rounded-xl w-1/3" />
+        </div>
+      </div>
+    );
+  }
+
+  const hasApprovedChild = enrollments.some((e) => e.status === "approved");
+
+  // 1. Jika belum ada pendaftaran, sedang tambah anak baru, atau tambah kelas untuk anak yang sudah ada
+  if (enrollments.length === 0 || isAddingChild || addingClassForChild) {
+    return (
+      <ParentOnboarding
+        session={session}
+        isAddingChild={enrollments.length > 0 && !addingClassForChild}
+        prefillStudent={addingClassForChild?.student}
+        prefillGuardian={addingClassForChild?.guardian}
+        onCancel={
+          enrollments.length > 0
+            ? () => {
+                setIsAddingChild(false);
+                setAddingClassForChild(null);
+              }
+            : undefined
+        }
+        onComplete={(newEnrollment) => {
+          const updated = getParentEnrollments(session.email);
+          setEnrollments(updated);
+          setSelectedEnrollmentId(newEnrollment.id);
+          setIsAddingChild(false);
+          setAddingClassForChild(null);
+        }}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  // 2. Jika sudah submit tapi belum ada satupun yang di-ACC Admin -> tampilkan halaman Menunggu ACC
+  if (!hasApprovedChild) {
+    return (
+      <PendingApprovalView
+        session={session}
+        enrollments={enrollments}
+        onRefresh={loadData}
+        onAddAnotherChild={() => setIsAddingChild(true)}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  // 3. Minimal 1 anak sudah di-ACC -> tampilkan Panel Orang Tua lengkap
+  return (
+    <ParentPanel
+      session={session}
+      enrollments={enrollments}
+      selectedEnrollmentId={selectedEnrollmentId}
+      onSelectEnrollment={setSelectedEnrollmentId}
+      onAddChild={() => setIsAddingChild(true)}
+      onAddClassForChild={(childSample) => setAddingClassForChild(childSample)}
+      onRefresh={loadData}
+      onLogout={handleLogout}
+    />
+  );
+}
