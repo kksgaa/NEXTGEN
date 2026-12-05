@@ -17,7 +17,7 @@ export default function Hero() {
         {/* Color Overlay */}
         <div className="absolute inset-0 bg-biru-primer/80"></div>
         {/* Gradient for depth */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-biru-primer/40"></div>
+        <div className="absolute inset-0 bg-linear-to-b from-black/20 via-transparent to-biru-primer/40"></div>
       </div>
 
       {/* Main content */}
@@ -39,7 +39,7 @@ export default function Hero() {
           transition={{ duration: 0.8, delay: 0.2 }}
           className="text-5xl md:text-7xl font-poppins font-bold text-white leading-tight"
         >
-          Bimbingan Belajar & Presensi Modern
+          Belajar Lebih Terarah, Tumbuh Lebih Hebat
         </motion.h1>
         
         <motion.p 
@@ -48,7 +48,7 @@ export default function Hero() {
           transition={{ duration: 0.8, delay: 0.4 }}
           className="mt-8 text-xl text-biru-primer-soft/90 max-w-2xl mx-auto"
         >
-          Hentikan cara belajar konvensional tanpa transparansi. Pantau kehadiran real-time via WhatsApp, kurikulum interaktif, dan laporan perkembangan langsung ke gawai orang tua.
+          temani perjalanan belajar anak melalui pembelajaran yang terarah, pemantauan perkembangan, dan lingkungan yang mendukung setiap potensi.
         </motion.p>
 
         <motion.div 

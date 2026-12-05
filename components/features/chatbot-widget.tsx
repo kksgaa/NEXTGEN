@@ -1,13 +1,16 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
+import { AnimatePresence, motion } from "motion/react"
 import { createLiveOrb, LiveOrbInstance, LiveOrbVariant } from "../ui/live-orb"
+import AIChatCard from "../ui/ai-chat-card"
 
 const ORB_SIZE = 56 // px
 
 export default function ChatbotWidget() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const orbRef = useRef<LiveOrbInstance | null>(null)
+  const [isChatOpen, setIsChatOpen] = useState(false)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -33,21 +36,75 @@ export default function ChatbotWidget() {
     return () => {
       cancelAnimationFrame(rafId)
       orbRef.current?.destroy()
+      orbRef.current = null
     }
   }, [])
 
+  // Tutup kartu chat saat klik di luar orb dan kartu
+  useEffect(() => {
+    if (!isChatOpen) return
+
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      if (
+        !target.closest(".chatbot-orb-trigger") &&
+        !target.closest(".ai-chat-card-container")
+      ) {
+        setIsChatOpen(false)
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [isChatOpen])
+
+  const handleOrbClick = () => {
+    setIsChatOpen((prev) => !prev)
+  }
+
   return (
-    <div className="fixed bottom-6 right-6 z-50">
-      {/* Lebar/tinggi eksplisit via style agar resize() selalu dapat nilai yang benar */}
+    <>
+      {/* Orb toggle: selalu di bawah kanan layar, di atas konten apapun */}
       <div
-        className="rounded-full overflow-hidden shadow-lg border-2 border-white cursor-pointer"
-        style={{ width: ORB_SIZE, height: ORB_SIZE }}
+        className="chatbot-orb-trigger fixed bottom-5 right-5 z-50 flex h-14 w-14 cursor-pointer select-none items-center justify-center rounded-full shadow-lg"
+        onClick={handleOrbClick}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault()
+            handleOrbClick()
+          }
+        }}
+        aria-label={isChatOpen ? "Tutup chat" : "Buka chat"}
       >
-        <canvas
-          ref={canvasRef}
-          style={{ width: ORB_SIZE, height: ORB_SIZE, display: "block" }}
-        />
+        <div className="h-full w-full overflow-hidden rounded-full">
+          <canvas ref={canvasRef} className="h-full w-full" />
+        </div>
       </div>
-    </div>
+
+      {/* Kartu chat muncul di atas orb */}
+      <AnimatePresence>
+        {isChatOpen && (
+          <motion.div
+            key="ai-chat-card"
+            className="ai-chat-card-container fixed bottom-24 right-5 z-50 w-[calc(100vw-2.5rem)] max-w-[360px]"
+            initial={{ opacity: 0, scale: 0.95, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 12 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+          >
+            <AIChatCard
+              className="min-h-[520px] max-h-[70vh]"
+              onSend={(msg) => {
+                console.log("[NextGen Chat] Pesan dikirim:", msg)
+                setIsChatOpen(false)
+              }}
+              onReset={() => setIsChatOpen(false)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   )
 }
