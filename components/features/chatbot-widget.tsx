@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import { createLiveOrb, LiveOrbInstance, LiveOrbVariant } from "../ui/live-orb"
-import AIChatCard from "../ui/ai-chat-card"
+import AIChatCard, { ChatMessage } from "../ui/ai-chat-card"
 
 const ORB_SIZE = 56 // px
 
@@ -12,18 +12,18 @@ export default function ChatbotWidget() {
   const orbRef = useRef<LiveOrbInstance | null>(null)
   const [isChatOpen, setIsChatOpen] = useState(false)
 
+  // State untuk menyimpan riwayat chat & status loading
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
 
-    // Pastikan canvas punya dimensi eksplisit sebelum WebGL init,
-    // karena resize() membaca parentElement.clientWidth/Height yang bisa
-    // masih 0 jika browser belum selesai layout.
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     canvas.width = ORB_SIZE * dpr
     canvas.height = ORB_SIZE * dpr
 
-    // Gunakan RAF agar browser menyelesaikan paint pertama dulu
     const rafId = requestAnimationFrame(() => {
       const instance = createLiveOrb(canvas, {
         variant: "webgl" as LiveOrbVariant,
@@ -40,16 +40,13 @@ export default function ChatbotWidget() {
     }
   }, [])
 
-  // Tutup kartu chat saat klik di luar orb dan kartu
   useEffect(() => {
     if (!isChatOpen) return
 
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement
-      if (
-        !target.closest(".chatbot-orb-trigger") &&
-        !target.closest(".ai-chat-card-container")
-      ) {
+      // Tutup hanya jika klik di luar area kartu chat
+      if (!target.closest(".ai-chat-card-container")) {
         setIsChatOpen(false)
       }
     }
@@ -62,9 +59,57 @@ export default function ChatbotWidget() {
     setIsChatOpen((prev) => !prev)
   }
 
+  // Fungsi kirim pesan ke app/api/chat/route.ts
+  const handleSendMessage = async (msg: string) => {
+    const updatedMessages: ChatMessage[] = [
+      ...messages,
+      { role: "user", content: msg },
+    ]
+    setMessages(updatedMessages)
+    setIsLoading(true)
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: updatedMessages }),
+      })
+
+      let data: { reply?: string; error?: string }
+      try {
+        data = await res.json()
+      } catch {
+        data = { error: "Respon tidak valid dari server." }
+      }
+
+      if (res.ok && data.reply) {
+        const reply = data.reply
+        setMessages((prev) => [
+          ...prev,
+          { role: "assistant", content: reply },
+        ])
+      } else {
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: data.error || "Maaf, sedang ada kendala koneksi.",
+          },
+        ])
+      }
+    } catch (error) {
+      console.error("[NextGen Chat] Error:", error)
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: "Gagal terhubung ke server." },
+      ])
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   return (
     <>
-      {/* Orb toggle: selalu di bawah kanan layar, di atas konten apapun */}
       <div
         className="chatbot-orb-trigger fixed bottom-5 right-5 z-50 flex h-14 w-14 cursor-pointer select-none items-center justify-center rounded-full shadow-lg"
         onClick={handleOrbClick}
@@ -83,7 +128,6 @@ export default function ChatbotWidget() {
         </div>
       </div>
 
-      {/* Kartu chat muncul di atas orb */}
       <AnimatePresence>
         {isChatOpen && (
           <motion.div
@@ -95,12 +139,11 @@ export default function ChatbotWidget() {
             transition={{ duration: 0.2, ease: "easeOut" }}
           >
             <AIChatCard
-              className="min-h-[520px] max-h-[70vh]"
-              onSend={(msg) => {
-                console.log("[NextGen Chat] Pesan dikirim:", msg)
-                setIsChatOpen(false)
-              }}
-              onReset={() => setIsChatOpen(false)}
+              className="h-[520px] max-h-[70vh]"
+              messages={messages}
+              isLoading={isLoading}
+              onSend={handleSendMessage}
+              onReset={() => setMessages([])}
             />
           </motion.div>
         )}

@@ -6,6 +6,11 @@ import { ArrowUp, MessageCircleDashed, Plus, RefreshCw } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
+export interface ChatMessage {
+  role: "user" | "assistant"
+  content: string
+}
+
 export interface AIChatCardProps {
   title?: string
   subtitle?: string
@@ -13,8 +18,9 @@ export interface AIChatCardProps {
   prompt?: string
   placeholder?: string
   icon?: React.ReactNode
-  /** Pilihan pertanyaan template untuk dikirim cepat. */
   chips?: string[]
+  messages?: ChatMessage[]
+  isLoading?: boolean
   onSend?: (message: string) => void
   onReset?: () => void
   onAttach?: () => void
@@ -36,6 +42,8 @@ export function AIChatCard({
   placeholder = "Tanyakan apa saja...",
   icon,
   chips = DEFAULT_CHIPS,
+  messages = [],
+  isLoading = false,
   onSend,
   onReset,
   onAttach,
@@ -44,10 +52,16 @@ export function AIChatCard({
   const [userMessage, setUserMessage] = React.useState("")
   const [spins, setSpins] = React.useState(0)
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
+  const messagesEndRef = React.useRef<HTMLDivElement>(null)
+
+  // Auto-scroll ke pesan paling bawah setiap ada pesan baru
+  React.useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
+  }, [messages, isLoading])
 
   const handleSend = (text: string) => {
     const trimmed = text.trim()
-    if (!trimmed) return
+    if (!trimmed || isLoading) return
     onSend?.(trimmed)
     setUserMessage("")
   }
@@ -62,7 +76,7 @@ export function AIChatCard({
   return (
     <div
       className={cn(
-        "flex w-full flex-col rounded-[24px] bg-white",
+        "flex w-full flex-col rounded-[24px] bg-white overflow-hidden",
         "shadow-[0_0_16.4px_1px_rgba(10,10,10,0.05),0_1px_3px_0_rgba(0,0,0,0.1),0_1px_2px_-1px_rgba(0,0,0,0.1)]",
         className,
       )}
@@ -98,52 +112,77 @@ export function AIChatCard({
         </motion.button>
       </div>
 
-      {/* Empty state */}
-      <div className="flex flex-1 flex-col items-center justify-center px-8 py-10 text-center">
-        <motion.div
-          animate={{ y: [0, -3, 0] }}
-          transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-          className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-biru-primer-soft"
-        >
-          {icon ?? <MessageCircleDashed className="h-5 w-5 text-biru-primer" />}
-        </motion.div>
-        <motion.p
-          initial={{ opacity: 0, y: 8 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: 0.15, ease: "easeOut" }}
-          className="mt-4 text-[18px] font-medium leading-7 tracking-[-0.45px] text-ink"
-        >
-          {greeting}
-        </motion.p>
-        <motion.p
-          initial={{ opacity: 0, y: 8 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: 0.25, ease: "easeOut" }}
-          className="mt-1.5 max-w-[190px] text-sm leading-[22.75px] text-text-muted"
-        >
-          {prompt}
-        </motion.p>
+      {/* Body: Tampilkan Empty State jika belum ada chat, atau daftar pesan jika sudah ada */}
+      {messages.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center px-8 py-10 text-center">
+          <motion.div
+            animate={{ y: [0, -3, 0] }}
+            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+            className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-biru-primer-soft"
+          >
+            {icon ?? <MessageCircleDashed className="h-5 w-5 text-biru-primer" />}
+          </motion.div>
+          <motion.p
+            initial={{ opacity: 0, y: 8 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.15, ease: "easeOut" }}
+            className="mt-4 text-[18px] font-medium leading-7 tracking-[-0.45px] text-ink"
+          >
+            {greeting}
+          </motion.p>
+          <motion.p
+            initial={{ opacity: 0, y: 8 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.25, ease: "easeOut" }}
+            className="mt-1.5 max-w-[190px] text-sm leading-[22.75px] text-text-muted"
+          >
+            {prompt}
+          </motion.p>
 
-        {/* Suggest chips */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-          {chips.map((chip) => (
-            <motion.button
-              key={chip}
-              type="button"
-              onClick={() => handleSend(chip)}
-              whileTap={{ scale: 0.96 }}
-              className="rounded-full border border-biru-primer/30 bg-biru-primer-soft px-3.5 py-1.5 text-xs font-medium text-biru-primer transition-colors hover:bg-biru-primer/10 focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none"
-            >
-              {chip}
-            </motion.button>
-          ))}
+          {/* Suggest chips */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+            {chips.map((chip) => (
+              <motion.button
+                key={chip}
+                type="button"
+                disabled={isLoading}
+                onClick={() => handleSend(chip)}
+                whileTap={{ scale: 0.96 }}
+                className="rounded-full border border-biru-primer/30 bg-biru-primer-soft px-3.5 py-1.5 text-xs font-medium text-biru-primer transition-colors hover:bg-biru-primer/10 focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none disabled:opacity-50"
+              >
+                {chip}
+              </motion.button>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
+          {messages.map((msg, idx) => (
+            <div
+              key={idx}
+              className={cn(
+                "max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap",
+                msg.role === "user"
+                  ? "self-end bg-biru-primer text-white rounded-br-sm"
+                  : "self-start bg-neutral-100 text-ink rounded-bl-sm"
+              )}
+            >
+              {msg.content}
+            </div>
+          ))}
+          {isLoading && (
+            <div className="self-start rounded-2xl rounded-bl-sm bg-neutral-100 px-3.5 py-2.5 text-sm text-text-muted">
+              Mengetik...
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
+      )}
 
       {/* Composer */}
-      <div className="px-5 pb-5">
+      <div className="px-5 pb-5 pt-2">
         <div className="rounded-[18px] bg-neutral-200/50 p-3 transition-colors focus-within:bg-neutral-200/70">
           <textarea
             ref={textareaRef}
@@ -151,8 +190,9 @@ export function AIChatCard({
             onChange={(event) => setUserMessage(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
+            disabled={isLoading}
             rows={2}
-            className="w-full resize-none bg-transparent text-sm leading-5 text-ink outline-none placeholder:text-text-muted"
+            className="w-full resize-none bg-transparent text-sm leading-5 text-ink outline-none placeholder:text-text-muted disabled:opacity-60"
             aria-label="Ketik pesan"
           />
           <div className="mt-2 flex items-center justify-between">
@@ -180,7 +220,7 @@ export function AIChatCard({
               }}
               aria-label="Kirim pesan"
               className="group flex h-[30px] w-[30px] items-center justify-center rounded-[18px] bg-biru-primer text-white hover:bg-biru-primer/90 focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none disabled:opacity-40"
-              disabled={!userMessage.trim()}
+              disabled={!userMessage.trim() || isLoading}
             >
               <ArrowUp className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-px" />
             </motion.button>
