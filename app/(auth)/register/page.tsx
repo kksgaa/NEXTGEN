@@ -16,19 +16,39 @@ export default function RegisterPage() {
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
+
+    if (!formData.name.trim()) {
+      setError("Nama lengkap wajib diisi.");
+      return;
+    }
+    if (formData.password.length < 8) {
+      setError("Kata sandi minimal 8 karakter.");
+      return;
+    }
     if (formData.password !== formData.confirmPassword) {
       setError("Kata sandi tidak cocok.");
       return;
     }
 
+    const storedUsers = JSON.parse(localStorage.getItem("nextgen_users") || "[]");
+    const emailLower = formData.email.trim().toLowerCase();
+    const exists =
+      emailLower === "parent@nextgen.com" ||
+      storedUsers.some((u: { email: string }) => u.email.toLowerCase() === emailLower);
+
+    if (exists) {
+      setError("Email sudah terdaftar. Silakan masuk menggunakan akun Anda.");
+      return;
+    }
+
     const newUser = {
-      name: formData.name,
-      email: formData.email,
+      name: formData.name.trim(),
+      email: emailLower,
       password: formData.password,
-      role: "parent"
+      role: "parent",
     };
 
-    const storedUsers = JSON.parse(localStorage.getItem("nextgen_users") || "[]");
     localStorage.setItem("nextgen_users", JSON.stringify([...storedUsers, newUser]));
 
     router.push("/login?registered=true");
