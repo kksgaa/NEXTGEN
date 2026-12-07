@@ -12,6 +12,7 @@ import {
 import { ParentOnboarding } from "@/components/features/parent/parent-onboarding";
 import { PendingApprovalView } from "@/components/features/parent/pending-approval-view";
 import { ParentPanel } from "@/components/features/parent/parent-panel";
+import { LogoutConfirmModal } from "@/components/ui/logout-confirm-modal";
 
 export default function ParentPage() {
   const router = useRouter();
@@ -22,6 +23,7 @@ export default function ParentPage() {
   const [addingClassForChild, setAddingClassForChild] =
     useState<ParentEnrollment | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const loadData = useCallback(() => {
     const currentSession = getSession();
@@ -45,7 +47,12 @@ export default function ParentPage() {
     loadData();
   }, [loadData]);
 
-  const handleLogout = () => {
+  const handleRequestLogout = () => {
+    setShowLogoutConfirm(true);
+  };
+
+  const handleConfirmLogout = () => {
+    setShowLogoutConfirm(false);
     clearSession();
     router.push("/login");
   };
@@ -67,55 +74,76 @@ export default function ParentPage() {
   // 1. Jika belum ada pendaftaran, sedang tambah anak baru, atau tambah kelas untuk anak yang sudah ada
   if (enrollments.length === 0 || isAddingChild || addingClassForChild) {
     return (
-      <ParentOnboarding
-        session={session}
-        isAddingChild={enrollments.length > 0 && !addingClassForChild}
-        prefillStudent={addingClassForChild?.student}
-        prefillGuardian={addingClassForChild?.guardian}
-        onCancel={
-          enrollments.length > 0
-            ? () => {
-                setIsAddingChild(false);
-                setAddingClassForChild(null);
-              }
-            : undefined
-        }
-        onComplete={(newEnrollment) => {
-          const updated = getParentEnrollments(session.email);
-          setEnrollments(updated);
-          setSelectedEnrollmentId(newEnrollment.id);
-          setIsAddingChild(false);
-          setAddingClassForChild(null);
-        }}
-        onLogout={handleLogout}
-      />
+      <>
+        <ParentOnboarding
+          session={session}
+          isAddingChild={enrollments.length > 0 && !addingClassForChild}
+          prefillStudent={addingClassForChild?.student}
+          prefillGuardian={addingClassForChild?.guardian}
+          onCancel={
+            enrollments.length > 0
+              ? () => {
+                  setIsAddingChild(false);
+                  setAddingClassForChild(null);
+                }
+              : undefined
+          }
+          onComplete={(newEnrollment) => {
+            const updated = getParentEnrollments(session.email);
+            setEnrollments(updated);
+            setSelectedEnrollmentId(newEnrollment.id);
+            setIsAddingChild(false);
+            setAddingClassForChild(null);
+          }}
+          onLogout={handleRequestLogout}
+        />
+        <LogoutConfirmModal
+          open={showLogoutConfirm}
+          onCancel={() => setShowLogoutConfirm(false)}
+          onConfirm={handleConfirmLogout}
+        />
+      </>
     );
   }
 
   // 2. Jika sudah submit tapi belum ada satupun yang di-ACC Admin -> tampilkan halaman Menunggu ACC
   if (!hasApprovedChild) {
     return (
-      <PendingApprovalView
-        session={session}
-        enrollments={enrollments}
-        onRefresh={loadData}
-        onAddAnotherChild={() => setIsAddingChild(true)}
-        onLogout={handleLogout}
-      />
+      <>
+        <PendingApprovalView
+          session={session}
+          enrollments={enrollments}
+          onRefresh={loadData}
+          onAddAnotherChild={() => setIsAddingChild(true)}
+          onLogout={handleRequestLogout}
+        />
+        <LogoutConfirmModal
+          open={showLogoutConfirm}
+          onCancel={() => setShowLogoutConfirm(false)}
+          onConfirm={handleConfirmLogout}
+        />
+      </>
     );
   }
 
   // 3. Minimal 1 anak sudah di-ACC -> tampilkan Panel Orang Tua lengkap
   return (
-    <ParentPanel
-      session={session}
-      enrollments={enrollments}
-      selectedEnrollmentId={selectedEnrollmentId}
-      onSelectEnrollment={setSelectedEnrollmentId}
-      onAddChild={() => setIsAddingChild(true)}
-      onAddClassForChild={(childSample) => setAddingClassForChild(childSample)}
-      onRefresh={loadData}
-      onLogout={handleLogout}
-    />
+    <>
+      <ParentPanel
+        session={session}
+        enrollments={enrollments}
+        selectedEnrollmentId={selectedEnrollmentId}
+        onSelectEnrollment={setSelectedEnrollmentId}
+        onAddChild={() => setIsAddingChild(true)}
+        onAddClassForChild={(childSample) => setAddingClassForChild(childSample)}
+        onRefresh={loadData}
+        onLogout={handleRequestLogout}
+      />
+      <LogoutConfirmModal
+        open={showLogoutConfirm}
+        onCancel={() => setShowLogoutConfirm(false)}
+        onConfirm={handleConfirmLogout}
+      />
+    </>
   );
 }

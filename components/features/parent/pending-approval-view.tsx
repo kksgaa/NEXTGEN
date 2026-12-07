@@ -46,11 +46,10 @@ export function PendingApprovalView({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border">
           <div className="flex items-start gap-4">
             <div
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                latest?.status === "rejected"
+              className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${latest?.status === "rejected"
                   ? "bg-danger-soft text-danger"
                   : "bg-warning-soft text-warning"
-              }`}
+                }`}
             >
               {latest?.status === "rejected" ? (
                 <XCircle className="w-6 h-6" />
@@ -60,11 +59,10 @@ export function PendingApprovalView({
             </div>
             <div>
               <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-2 ${
-                  latest?.status === "rejected"
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-2 ${latest?.status === "rejected"
                     ? "bg-danger-soft text-danger"
                     : "bg-warning-soft text-warning"
-                }`}
+                  }`}
               >
                 {latest?.status === "rejected"
                   ? "Pendaftaran Ditolak"
@@ -78,7 +76,7 @@ export function PendingApprovalView({
               <p className="text-sm text-text-muted mt-1">
                 {latest?.status === "rejected"
                   ? latest.adminNote ||
-                    "Silakan periksa kembali bukti pembayaran dan ajukan pendaftaran ulang."
+                  "Silakan periksa kembali bukti pembayaran dan ajukan pendaftaran ulang."
                   : "Terima kasih telah mengirimkan data diri dan bukti pembayaran. Panel Orang Tua akan aktif otomatis setelah Admin meng-ACC bukti pembayaran Anda."}
               </p>
             </div>
@@ -109,13 +107,12 @@ export function PendingApprovalView({
           ].map((step) => (
             <div
               key={step.label}
-              className={`p-3 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
-                step.rejected
+              className={`p-3 rounded-xl border text-xs font-semibold flex items-center gap-2 ${step.rejected
                   ? "bg-danger-soft/60 border-danger/20 text-danger"
                   : step.done
-                  ? "bg-success-soft/60 border-success/20 text-success"
-                  : "bg-warning-soft/60 border-warning/20 text-warning"
-              }`}
+                    ? "bg-success-soft/60 border-success/20 text-success"
+                    : "bg-warning-soft/60 border-warning/20 text-warning"
+                }`}
             >
               {step.rejected ? (
                 <XCircle className="w-4 h-4 shrink-0" />
@@ -141,7 +138,7 @@ export function PendingApprovalView({
                   {item.programTag}
                 </p>
                 <h2 className="text-lg font-bold text-ink">
-                  {item.student.fullName} — {item.programTitle}
+                  {item.student.fullName} - {item.programTitle}
                 </h2>
                 <p className="text-xs text-text-muted">
                   Jenjang {item.student.level} ({item.student.schoolGrade}) •{" "}
@@ -193,7 +190,7 @@ export function PendingApprovalView({
             <button
               type="button"
               onClick={onLogout}
-              className="min-h-[44px] px-4 rounded-xl border border-danger/30 text-danger hover:bg-danger-soft font-semibold text-sm inline-flex items-center gap-2 transition"
+              className="min-h-[44px] px-4 rounded-xl bg-danger hover:bg-danger-hover text-white font-bold text-sm inline-flex items-center gap-2 transition shadow-sm"
             >
               <LogOut className="w-4 h-4" />
               Keluar
@@ -225,7 +222,7 @@ export function PendingApprovalView({
             <button
               type="button"
               onClick={onLogout}
-              className="min-h-[40px] px-3.5 rounded-xl border border-danger/30 text-sm font-semibold text-danger hover:bg-danger-soft transition inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-4 rounded-xl bg-danger hover:bg-danger-hover text-white text-sm font-bold inline-flex items-center gap-2 transition shadow-sm"
             >
               <LogOut className="w-4 h-4" />
               Keluar

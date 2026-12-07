@@ -1,11 +1,11 @@
-# PRD — Website NextGen Bimbingan Belajar (MVP Prototype)
+# PRD - Website NextGen Bimbingan Belajar (MVP Prototype)
 
 > **Fungsi file ini:** menjelaskan *apa* yang harus dibangun.
 > Tampilan → `STYLEGUIDE.md` · Teknologi → `TECHSTACK.md` · Pekerjaan → `TASK.md` · Keamanan → `SECURITY.md`
 
 | Item | Isi |
 |---|---|
-| ID Tim | A26-CS009 (Asah 2026 — Capstone) |
+| ID Tim | A26-CS009 (Asah 2026 - Capstone) |
 | UMKM | NextGen (dulu NextGen Academy), Loa Bakung, Samarinda |
 | PIC UMKM | Vina Zahrotun Kamila |
 | Judul Use Case | Digitalisasi Administrasi dan Perluasan Jangkauan Pemasaran Bimbingan Belajar NextGen |
@@ -81,21 +81,21 @@ Masalah prioritas menurut PIC:
 
 ## 6. Kebutuhan Fungsional & Acceptance Criteria (AC)
 
-### F3 — Autentikasi & Role
+### F3 - Autentikasi & Role
 - FR-3.1 Login email + password. Redirect: admin → `/admin`, pengajar → `/teacher`, orang tua → `/parent`.
 - FR-3.2 Setiap route & endpoint dilindungi sesuai role (403 / redirect bila terlarang).
 - FR-3.3 Logout.
 - **AC:** password kosong/salah ditolak dengan pesan validasi; pengajar tidak bisa membuka `/admin`; orang tua hanya melihat data anaknya.
 - `[ASUMSI]` Akun dibuat admin/seed. Tidak ada registrasi mandiri & lupa password di MVP.
 
-### F4 — Landing Page (`/`)
+### F4 - Landing Page (`/`)
 - FR-4.1 Bagian: Hero, Tentang, Program (Calistung, Bahasa Inggris, Tutor VIP ke rumah, Coding 3 bulan), Jenjang (Preschool–SMA), Jam Operasional, Lokasi, Kontak, Chatbot.
 - FR-4.2 Tombol masuk ke sistem (login).
 - FR-4.3 Responsif mobile-first, SEO dasar (title, meta description, Open Graph).
 - **AC:** terbuka tanpa login; info sesuai data wawancara; tidak menampilkan data siswa.
 - `[PERLU KONFIRMASI]` jam operasional, alamat lengkap, kontak, harga, logo & foto resmi.
 
-### F5 — Siswa, Pendaftaran, Kelas/Program (Admin)
+### F5 - Siswa, Pendaftaran, Kelas/Program (Admin)
 - FR-5.1 Siswa: tambah, daftar (paginasi), detail, ubah, nonaktifkan, **cari** nama.
 - FR-5.2 Program & kelas: CRUD (nama, program, jenjang, pengajar, jadwal).
 - FR-5.3 Pendaftaran: daftarkan siswa ke satu/lebih kelas (enrollment).
@@ -103,7 +103,7 @@ Masalah prioritas menurut PIC:
 - FR-5.5 Validasi: kolom wajib, format tanggal/email, tidak ada enrollment ganda.
 - **AC:** data tersimpan, tampil, bisa diubah & dicari; input tidak valid ditolak dengan pesan jelas.
 
-### F6 — Presensi per Kelas per Sesi (Pengajar)
+### F6 - Presensi per Kelas per Sesi (Pengajar)
 - FR-6.1 Pengajar hanya melihat kelas yang diampunya.
 - FR-6.2 Pilih kelas → pilih/buat sesi (tanggal, jam, topik opsional) → status tiap siswa: **Hadir / Izin / Sakit / Alpa**, catatan opsional.
 - FR-6.3 Simpan bulk; edit presensi sesi yang sama diizinkan (upsert).
@@ -111,20 +111,20 @@ Masalah prioritas menurut PIC:
 - FR-6.5 Gagal unggah foto tidak membatalkan penyimpanan presensi.
 - **AC:** presensi tersimpan per siswa+kelas+sesi; input belum lengkap atau kelas/sesi belum dipilih ditolak dengan pesan validasi.
 
-### F7 — Riwayat Kehadiran Anak (Orang Tua)
+### F7 - Riwayat Kehadiran Anak (Orang Tua)
 - FR-7.1 Daftar anak → pilih anak.
 - FR-7.2 Riwayat: tanggal, kelas, status, catatan, foto. Filter bulan/kelas.
 - FR-7.3 Ringkasan: jumlah hadir/izin/sakit/alpa dan % kehadiran.
 - **AC:** data identik dengan input pengajar; belum ada data → "Riwayat kehadiran belum tersedia".
 
-### F8 — Dashboard Rekap (Admin, tambahan)
+### F8 - Dashboard Rekap (Admin, tambahan)
 - FR-8.1 Kartu: total siswa aktif, total kelas, rata-rata kehadiran.
 - FR-8.2 Grafik: % kehadiran per kelas/program (bar), tren mingguan/bulanan (line), distribusi status (donut).
 - FR-8.3 Filter: program, kelas, rentang tanggal.
 - FR-8.4 Data kosong → pesan "Riwayat kehadiran belum tersedia".
 - Catatan: agregasi di SQL/endpoint. Notebook analisis (Python/Pandas) tetap dibuat tim Data Science.
 
-### F9 — Chatbot Info Layanan (tambahan)
+### F9 - Chatbot Info Layanan (tambahan)
 - FR-9.1 Widget chat di landing page, tanpa login.
 - FR-9.2 Menjawab: program, jenjang, jam operasional, lokasi, alur pendaftaran umum.
 - FR-9.3 Jawaban **grounded** pada basis pengetahuan (`faq_entries`). Di luar cakupan → "Maaf, informasi tersebut belum tersedia. Silakan hubungi admin NextGen." Dilarang mengarang harga/jadwal/janji.
@@ -147,7 +147,7 @@ faq_entries     (id PK, category, question, answer, keywords TEXT[])
 chat_logs       (id PK, question, answer, source ENUM[llm,fallback], created_at)  -- tanpa PII
 ```
 Index: `students(full_name)`, `attendance(student_id, session_id)`, `class_sessions(class_id, session_date)`.
-Relasi: orang tua 1—N siswa; kelas 1—N sesi; siswa N—N kelas via enrollments.
+Relasi: orang tua 1-N siswa; kelas 1-N sesi; siswa N-N kelas via enrollments.
 
 ### Data dummy (seed)
 1 admin, 3 pengajar, ±20 orang tua, ±30 siswa lintas jenjang, 6 kelas (Calistung, Bahasa Inggris, Coding, Tutor VIP, dll.), ±8 sesi per kelas, presensi bervariasi, 1–2 orang tua **tanpa** data presensi (uji empty state). Nama fiktif. Gambar presensi: ilustrasi bebas hak cipta.
@@ -187,7 +187,7 @@ Kode status: 400/401/403/404/422 dipakai dengan benar. Aturan keamanan lihat `SE
 /admin/students/[id]   Detail + enrollment
 /admin/classes         Program & kelas
 /admin/users           Akun pengajar & orang tua
-/teacher               Kelas saya
+/teacher               Kelas Mengajar
 /teacher/classes/[id]  Daftar sesi + buat sesi
 /teacher/sessions/[id] Form presensi (+ foto)
 /parent                Pilih anak
@@ -229,7 +229,7 @@ Pencatatan hasil uji: `[PERLU KONFIRMASI]` (Sheets / GitHub Issues / Trello).
 | Cold start hosting saat demo | Warm-up sebelum demo | Localhost + tunneling |
 
 ## 13. Pertanyaan Terbuka
-1. Checklist Tech Stack (Main Quest) tiap learning path belum tersedia — cocokkan dengan `TECHSTACK.md`.
+1. Checklist Tech Stack (Main Quest) tiap learning path belum tersedia - cocokkan dengan `TECHSTACK.md`.
 2. Konten profil: jam operasional, alamat, kontak, harga, logo & foto resmi.
 3. Struktur kelas & jadwal: tetap mingguan? Tutor VIP dicatat sebagai kelas 1 siswa?
 4. Pendaftaran: diinput admin (Project Plan) atau juga lewat website (asumsi use case)?

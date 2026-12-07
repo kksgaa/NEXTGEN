@@ -1,4 +1,4 @@
-# TASK — Pemecahan Pekerjaan NextGen
+# TASK - Pemecahan Pekerjaan NextGen
 
 > **Fungsi file ini:** memecah pekerjaan jadi bagian kecil yang bisa dikerjakan satu per satu.
 > Kerjakan **berurutan per fase**. Centang `[x]` setelah selesai dan lolos *Definition of Done* (di bawah).
@@ -12,21 +12,21 @@
 
 ---
 
-## Fase 0 — Persiapan (Minggu 1)
+## Fase 0 - Persiapan (Minggu 1)
 
 | ✔ | ID | Task | Fitur | PJ | Hasil |
 |---|---|---|---|---|---|
-| [ ] | T-001 | Meeting dengan PIC: konfirmasi fitur, alur, jadwal demo, media komunikasi | — | NDA | Catatan meeting |
+| [ ] | T-001 | Meeting dengan PIC: konfirmasi fitur, alur, jadwal demo, media komunikasi | - | NDA | Catatan meeting |
 | [ ] | T-002 | Minta contoh formulir pendaftaran & format Excel (tanpa data pribadi) | F2 | NDA | Contoh/foto format |
-| [ ] | T-003 | Selesaikan Project Plan & pakta integritas | — | NDA | PDF terkirim |
+| [ ] | T-003 | Selesaikan Project Plan & pakta integritas | - | NDA | PDF terkirim |
 | [ ] | T-004 | Wireframe & desain Figma: landing, login, dashboard 3 role, form presensi | F1 | MFK, YTA | Link Figma |
 | [ ] | T-005 | Rancang ERD & skema SQL (lihat PRD §7) | F2 | GAA, NDA | ERD + `schema` |
 | [ ] | T-006 | Sepakati kontrak API JSON (PRD §8) | F3–F7 | YTA, MFK | Dokumen kontrak |
 | [ ] | T-007 | Kumpulkan konten profil (wawancara + Instagram) & susun dataset FAQ chatbot | F4, F9 | RGR, GAA | `faq` draf |
-| [ ] | T-008 | Inisialisasi repo, struktur folder, lint/format, `.env.example`, CI dasar | — | YTA | Repo siap |
-| [ ] | T-009 | Setup Supabase (DB + bucket storage) & Vercel project | — | YTA, RGR | Env jalan |
+| [ ] | T-008 | Inisialisasi repo, struktur folder, lint/format, `.env.example`, CI dasar | - | YTA | Repo siap |
+| [ ] | T-009 | Setup Supabase (DB + bucket storage) & Vercel project | - | YTA, RGR | Env jalan |
 
-## Fase 1 — Fondasi (Minggu 2 awal)
+## Fase 1 - Fondasi (Minggu 2 awal)
 
 | ✔ | ID | Task | Fitur | PJ | Hasil |
 |---|---|---|---|---|---|
@@ -37,7 +37,7 @@
 | [ ] | T-014 | Layout & navigasi per role + halaman 403/404 | F1,F3 | MFK | Shell dashboard |
 | [ ] | T-015 | Design tokens & komponen dasar (Button, Input, Table, Toast, Dialog, Badge) | F1 | MFK | Komponen reusable |
 
-## Fase 2 — Fitur Inti (Minggu 2)
+## Fase 2 - Fitur Inti (Minggu 2)
 
 | ✔ | ID | Task | Fitur | PJ | Hasil |
 |---|---|---|---|---|---|
@@ -51,7 +51,7 @@
 | [ ] | T-027 | Prototipe chatbot (retrieval + LLM) sebagai modul terpisah | F9 | RGR, GAA | `/lib/chatbot` |
 | [ ] | T-028 | Tes dini: unit test auth & validasi; uji manual CRUD | QA | RGR | Laporan awal |
 
-## Fase 3 — Integrasi (Minggu 3) — **alur utama harus selesai**
+## Fase 3 - Integrasi (Minggu 3) - **alur utama harus selesai**
 
 | ✔ | ID | Task | Fitur | PJ | Hasil |
 |---|---|---|---|---|---|
@@ -68,7 +68,7 @@
 
 **Gerbang Minggu 3:** T-030–T-039 selesai. Jika mundur, prioritaskan F3–F7; F8 & F9 boleh ditunda tanpa memblokir alur utama.
 
-## Fase 4 — Uji, Demo, Dokumentasi (Minggu 4)
+## Fase 4 - Uji, Demo, Dokumentasi (Minggu 4)
 
 | ✔ | ID | Task | PJ | Hasil |
 |---|---|---|---|---|

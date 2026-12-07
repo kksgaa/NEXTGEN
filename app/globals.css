@@ -14,6 +14,7 @@
   --color-primary-soft: #E6F1F8;
   --color-accent: #E97828;
   --color-accent-strong: #E97828;
+  --color-accent-hover: #B5500E;
   --color-accent-soft: #FCEBDD;
 
   --color-success: #4A7A1C;
@@ -43,6 +44,21 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-poppins;
   }
+}
+
+html,
+body,
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+::-webkit-scrollbar,
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 @layer utilities {

@@ -1,4 +1,4 @@
-# SKILLS — Kemampuan Tambahan AI & Kapan Dipakainya
+# SKILLS - Kemampuan Tambahan AI & Kapan Dipakainya
 
 > **Fungsi file ini:** daftar prosedur khusus ("skill") yang dipakai AI assistant untuk jenis tugas tertentu, lengkap dengan pemicu dan langkahnya.
 > Cara pakai: saat tugas cocok dengan **Pemicu** sebuah skill, ikuti **Langkah** skill itu secara berurutan, lalu cek **Keluaran**.
@@ -65,7 +65,7 @@
 **Keluaran:** UI sesuai styleguide, lolos checklist §11 di styleguide.
 
 ## `attendance-flow`
-**Pemicu:** form presensi, simpan presensi, riwayat orang tua.
+**Pemicu:** form presensi, Simpan, riwayat orang tua.
 **Langkah:**
 1. Pengajar hanya melihat kelas yang diampunya; daftar siswa = enrollment aktif kelas itu.
 2. Status: `hadir | izin | sakit | alpa`; semua siswa wajib terisi sebelum simpan (pesan validasi bila belum).

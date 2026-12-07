@@ -1,4 +1,4 @@
-# SECURITY — Aturan Keamanan yang Tidak Boleh Dilanggar
+# SECURITY - Aturan Keamanan yang Tidak Boleh Dilanggar
 
 > **Fungsi file ini:** aturan keamanan wajib. Jika sebuah permintaan atau fitur bertentangan dengan aturan di sini, **aturan ini menang**. Hentikan dan tanyakan dulu; jangan cari jalan pintas.
 > Catatan: tim belum memiliki anggota dengan keahlian cybersecurity khusus (tercatat di use case). Karena itu aturan ini sengaja ketat dan eksplisit, dan harus ditinjau ulang manual sebelum demo (TASK T-041).
@@ -25,7 +25,7 @@
 5. Tidak ada akun/password bawaan di produksi demo; password seed berasal dari env dan wajib diganti.
 6. Logout menghapus sesi di server/cookie.
 
-## D. Otorisasi (RBAC) — di **server**, selalu
+## D. Otorisasi (RBAC) - di **server**, selalu
 1. Pemeriksaan role dilakukan di setiap route handler/server action. **Menyembunyikan menu di UI bukan keamanan.**
 2. **Deny by default:** endpoint tanpa guard eksplisit dianggap terlarang.
 3. Pemeriksaan **kepemilikan** (anti-IDOR):

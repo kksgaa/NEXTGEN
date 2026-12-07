@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CreditCard,
@@ -15,6 +16,7 @@ import {
   User,
   Wallet,
   Sparkles,
+  LogOut,
   X,
 } from "lucide-react";
 import {
@@ -72,33 +74,43 @@ export function ParentOnboarding({
   );
   const [selectedProgram, setSelectedProgram] = useState<BimbelProgram | null>(null);
   const [selectedSchedule, setSelectedSchedule] = useState("");
+  const birthDateRef = useRef<HTMLInputElement>(null);
+
+  const openDatePicker = () => {
+    try {
+      birthDateRef.current?.showPicker?.();
+    } catch {
+      // Abaikan jika browser tidak mendukung showPicker()
+    }
+  };
 
   const [student, setStudent] = useState<StudentProfile>(
     prefillStudent
       ? { ...prefillStudent }
       : {
-          fullName: "",
-          level: "SD",
-          schoolGrade: "",
-          birthDate: "",
-          schoolName: "",
-          notes: "",
-        }
+        fullName: "",
+        level: "SD",
+        schoolGrade: "",
+        birthDate: "",
+        schoolName: "",
+        notes: "",
+      }
   );
 
   const [guardian, setGuardian] = useState<GuardianProfile>(
     prefillGuardian
       ? { ...prefillGuardian }
       : {
-          fullName: session.name || "",
-          relationship: "Ibu",
-          phone: "",
-          email: session.email || "",
-          address: "",
-        }
+        fullName: session.name || "",
+        relationship: "Ibu",
+        phone: "",
+        email: session.email || "",
+        address: "",
+      }
   );
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
+  const [selectedBankAccount, setSelectedBankAccount] = useState<string>("");
   const [proofDataUrl, setProofDataUrl] = useState("");
   const [proofFileName, setProofFileName] = useState("");
   const [paymentNotes, setPaymentNotes] = useState("");
@@ -114,7 +126,7 @@ export function ParentOnboarding({
 
   const handleSelectProgram = (prog: BimbelProgram) => {
     setSelectedProgram(prog);
-    setSelectedSchedule(prog.scheduleOptions[0] || "");
+    setSelectedSchedule("");
     if (levelFilter !== "Semua" && prog.levels.includes(levelFilter)) {
       setStudent((prev) => ({ ...prev, level: levelFilter }));
     } else if (!prog.levels.includes(student.level)) {
@@ -210,7 +222,11 @@ export function ParentOnboarding({
       nextErrors.paymentMethod =
         "Silakan pilih metode pembayaran (Transfer, QRIS, atau Cash bayar di tempat).";
     }
-    if (!proofDataUrl) {
+    if (paymentMethod === "transfer" && !selectedBankAccount) {
+      nextErrors.bankAccount =
+        "Silakan pilih salah satu nomor rekening tujuan transfer.";
+    }
+    if (paymentMethod && paymentMethod !== "cash" && !proofDataUrl) {
       nextErrors.proof = "Bukti pembayaran wajib diunggah sebelum mengirim pendaftaran.";
     }
     if (Object.keys(nextErrors).length > 0) {
@@ -219,6 +235,13 @@ export function ParentOnboarding({
     }
 
     if (!selectedProgram || !paymentMethod) return;
+
+    const bankNote =
+      paymentMethod === "transfer" && selectedBankAccount
+        ? `Rekening tujuan: ${selectedBankAccount}`
+        : "";
+    const combinedNotes =
+      [bankNote, paymentNotes.trim()].filter(Boolean).join(" • ") || undefined;
 
     setSubmitting(true);
     const now = new Date().toISOString();
@@ -249,7 +272,7 @@ export function ParentOnboarding({
         proofDataUrl,
         proofFileName,
         submittedAt: now,
-        notes: paymentNotes.trim() || undefined,
+        notes: combinedNotes,
       },
       status: "pending_approval",
       createdAt: now,
@@ -271,40 +294,47 @@ export function ParentOnboarding({
             <span className="font-poppins font-bold text-xl text-primary tracking-tight">
               /nextgen
             </span>
-            <span className="hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-primary-soft text-primary">
-              {prefillStudent
-                ? `Tambah Kelas — ${prefillStudent.fullName}`
-                : isAddingChild
-                ? "Tambah Anak & Daftar Bimbel"
-                : "Pendaftaran Bimbel"}
-            </span>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden sm:block text-sm text-text-muted">
-              Halo, <strong className="text-ink">{session.name}</strong>
-            </span>
             {onCancel && (
               <button
                 type="button"
                 onClick={onCancel}
-                className="min-h-[40px] px-3.5 rounded-xl border border-border text-sm font-semibold text-ink hover:bg-bg-muted transition"
+                className="min-h-[40px] px-4 rounded-xl bg-accent-strong hover:bg-accent-hover text-sm font-bold text-white transition shadow-sm"
               >
-                Kembali ke Panel
+                Dashboard
               </button>
             )}
-            <button
-              type="button"
-              onClick={onLogout}
-              className="min-h-[40px] px-3.5 rounded-xl border border-danger/30 text-sm font-semibold text-danger hover:bg-danger-soft transition"
-            >
-              Keluar
-            </button>
+            {!onCancel && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="min-h-[40px] px-4 rounded-xl bg-danger hover:bg-danger-hover text-white text-sm font-bold inline-flex items-center gap-2 transition shadow-sm"
+              >
+                <LogOut className="w-4 h-4" />
+                Keluar
+              </button>
+            )}
           </div>
         </div>
       </header>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+        {/* Info Konteks & Sapaan */}
+        <div className="flex flex-wrap items-center gap-3 mb-5">
+          <span className="inline-flex items-center text-xs font-semibold px-3 py-1.5 rounded-full bg-primary-soft text-primary">
+            {prefillStudent
+              ? `Tambah Kelas - ${prefillStudent.fullName}`
+              : isAddingChild
+                ? "Tambah Anak & Daftar Bimbel"
+                : "Pendaftaran Bimbel"}
+          </span>
+          <span className="text-sm text-text-muted">
+            Halo, <strong className="text-ink">{session.name}</strong>
+          </span>
+        </div>
+
         {/* Stepper */}
         <nav aria-label="Tahapan pendaftaran" className="mb-8">
           <ol className="grid grid-cols-3 gap-3">
@@ -319,22 +349,20 @@ export function ParentOnboarding({
               return (
                 <li
                   key={item.num}
-                  className={`flex items-center gap-2.5 p-3 sm:p-4 rounded-2xl border transition ${
-                    isActive
-                      ? "bg-white border-primary shadow-sm"
-                      : isDone
+                  className={`flex items-center gap-2.5 p-3 sm:p-4 rounded-2xl border transition ${isActive
+                    ? "bg-white border-primary shadow-sm"
+                    : isDone
                       ? "bg-success-soft/60 border-success/30"
                       : "bg-white/60 border-border text-text-muted"
-                  }`}
+                    }`}
                 >
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${
-                      isActive
-                        ? "bg-primary text-white"
-                        : isDone
+                    className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${isActive
+                      ? "bg-primary text-white"
+                      : isDone
                         ? "bg-success text-white"
                         : "bg-bg-muted text-text-muted"
-                    }`}
+                      }`}
                   >
                     {isDone ? <Check className="w-4 h-4" /> : item.num}
                   </div>
@@ -371,11 +399,10 @@ export function ParentOnboarding({
                     key={lvl}
                     type="button"
                     onClick={() => setLevelFilter(lvl)}
-                    className={`min-h-[40px] px-4 rounded-full text-sm font-semibold border transition ${
-                      levelFilter === lvl
-                        ? "bg-primary text-white border-primary"
-                        : "bg-white text-ink border-border hover:border-primary/50"
-                    }`}
+                    className={`min-h-[40px] px-4 rounded-full text-sm font-semibold border transition ${levelFilter === lvl
+                      ? "bg-primary text-white border-primary"
+                      : "bg-white text-ink border-border hover:border-primary/50"
+                      }`}
                   >
                     {lvl}
                   </button>
@@ -398,11 +425,10 @@ export function ParentOnboarding({
                           handleSelectProgram(prog);
                         }
                       }}
-                      className={`relative cursor-pointer rounded-2xl border overflow-hidden transition flex flex-col justify-between ${
-                        isSelected
-                          ? "border-primary ring-2 ring-primary/20 bg-primary-soft/20"
-                          : "border-border bg-white hover:border-primary/50"
-                      }`}
+                      className={`relative cursor-pointer rounded-2xl border overflow-hidden transition flex flex-col justify-between ${isSelected
+                        ? "border-primary ring-2 ring-primary/20 bg-primary-soft/20"
+                        : "border-border bg-white hover:border-primary/50"
+                        }`}
                     >
                       <div className={`h-1.5 w-full ${ACCENT_BAR_CLASSES[prog.accentColor]}`} />
                       <div className="p-5 flex-1 flex flex-col">
@@ -441,11 +467,10 @@ export function ParentOnboarding({
                             <span className="text-xs text-text-muted"> {prog.priceSuffix}</span>
                           </div>
                           <span
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold ${
-                              isSelected
-                                ? "bg-primary text-white"
-                                : "bg-primary-soft text-primary"
-                            }`}
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold ${isSelected
+                              ? "bg-primary text-white"
+                              : "bg-primary-soft text-primary"
+                              }`}
                           >
                             {isSelected ? "Dipilih" : "Pilih Program"}
                           </span>
@@ -463,22 +488,36 @@ export function ParentOnboarding({
                     Pilih Jadwal Kelas ({selectedProgram.title}){" "}
                     <span className="text-danger">*</span>
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {selectedProgram.scheduleOptions.map((sched) => (
-                      <button
-                        key={sched}
-                        type="button"
-                        onClick={() => setSelectedSchedule(sched)}
-                        className={`min-h-[44px] px-4 py-2.5 rounded-xl text-left text-sm font-medium border transition ${
-                          selectedSchedule === sched
-                            ? "bg-white border-primary text-primary ring-2 ring-primary/20 font-semibold"
-                            : "bg-white border-border text-ink hover:border-primary/40"
-                        }`}
-                      >
-                        {sched}
-                      </button>
-                    ))}
+                  <div className="relative">
+                    <select
+                      value={selectedSchedule}
+                      onChange={(e) => {
+                        setSelectedSchedule(e.target.value);
+                        if (errors.schedule) {
+                          setErrors((prev) => ({ ...prev, schedule: "" }));
+                        }
+                      }}
+                      className={`w-full min-h-[44px] pl-4 pr-10 rounded-xl border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm font-medium bg-white appearance-none cursor-pointer ${
+                        selectedSchedule ? "text-ink" : "text-text-muted"
+                      }`}
+                    >
+                      <option value="" disabled>
+                        Pilih jadwal kelas
+                      </option>
+                      {selectedProgram.scheduleOptions.map((sched) => (
+                        <option key={sched} value={sched} className="text-ink">
+                          {sched}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-text-muted pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
                   </div>
+                  {errors.schedule && (
+                    <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-danger">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      {errors.schedule}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -495,8 +534,7 @@ export function ParentOnboarding({
                   onClick={handleNextFromStep1}
                   className="min-h-[44px] px-6 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-sm inline-flex items-center gap-2 transition shadow-sm"
                 >
-                  Lanjut ke Data Diri
-                  <ChevronRight className="w-4 h-4" />
+                  Selanjutnya
                 </button>
               </div>
             </div>
@@ -514,7 +552,7 @@ export function ParentOnboarding({
                   </h1>
                   <p className="text-sm text-text-muted">
                     Program dipilih:{" "}
-                    <strong className="text-primary">{selectedProgram?.title}</strong> —{" "}
+                    <strong className="text-primary">{selectedProgram?.title}</strong> -{" "}
                     {selectedSchedule}
                   </p>
                 </div>
@@ -549,24 +587,27 @@ export function ParentOnboarding({
                     <label className="block text-sm font-semibold text-ink mb-1.5">
                       Jenjang Pendidikan <span className="text-danger">*</span>
                     </label>
-                    <select
-                      value={student.level}
-                      onChange={(e) =>
-                        setStudent({
-                          ...student,
-                          level: e.target.value as EducationLevel,
-                        })
-                      }
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm bg-white"
-                    >
-                      {(["Preschool", "TK", "SD", "SMP", "SMA"] as EducationLevel[]).map(
-                        (lvl) => (
-                          <option key={lvl} value={lvl}>
-                            {lvl}
-                          </option>
-                        )
-                      )}
-                    </select>
+                    <div className="relative">
+                      <select
+                        value={student.level}
+                        onChange={(e) =>
+                          setStudent({
+                            ...student,
+                            level: e.target.value as EducationLevel,
+                          })
+                        }
+                        className="w-full min-h-[44px] pl-4 pr-10 rounded-xl border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm bg-white appearance-none cursor-pointer"
+                      >
+                        {(["Preschool", "TK", "SD", "SMP", "SMA"] as EducationLevel[]).map(
+                          (lvl) => (
+                            <option key={lvl} value={lvl}>
+                              {lvl}
+                            </option>
+                          )
+                        )}
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-text-muted pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
+                    </div>
                   </div>
 
                   <div>
@@ -595,12 +636,14 @@ export function ParentOnboarding({
                       Tanggal Lahir <span className="text-danger">*</span>
                     </label>
                     <input
+                      ref={birthDateRef}
                       type="date"
                       value={student.birthDate}
+                      onClick={openDatePicker}
                       onChange={(e) =>
                         setStudent({ ...student, birthDate: e.target.value })
                       }
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm"
+                      className="w-full min-h-[44px] px-4 rounded-xl border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm cursor-pointer"
                     />
                     {errors.birthDate && (
                       <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-danger">
@@ -677,20 +720,23 @@ export function ParentOnboarding({
                     <label className="block text-sm font-semibold text-ink mb-1.5">
                       Hubungan dengan Anak <span className="text-danger">*</span>
                     </label>
-                    <select
-                      value={guardian.relationship}
-                      onChange={(e) =>
-                        setGuardian({
-                          ...guardian,
-                          relationship: e.target.value as "Ayah" | "Ibu" | "Wali",
-                        })
-                      }
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm bg-white"
-                    >
-                      <option value="Ibu">Ibu</option>
-                      <option value="Ayah">Ayah</option>
-                      <option value="Wali">Wali</option>
-                    </select>
+                    <div className="relative">
+                      <select
+                        value={guardian.relationship}
+                        onChange={(e) =>
+                          setGuardian({
+                            ...guardian,
+                            relationship: e.target.value as "Ayah" | "Ibu" | "Wali",
+                          })
+                        }
+                        className="w-full min-h-[44px] pl-4 pr-10 rounded-xl border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm bg-white appearance-none cursor-pointer"
+                      >
+                        <option value="Ibu">Ibu</option>
+                        <option value="Ayah">Ayah</option>
+                        <option value="Wali">Wali</option>
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-text-muted pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
+                    </div>
                   </div>
 
                   <div>
@@ -771,8 +817,7 @@ export function ParentOnboarding({
                   type="submit"
                   className="min-h-[44px] px-6 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-sm inline-flex items-center gap-2 transition shadow-sm"
                 >
-                  Lanjut ke Pembayaran
-                  <ChevronRight className="w-4 h-4" />
+                  Selanjutnya
                 </button>
               </div>
             </div>
@@ -798,7 +843,7 @@ export function ParentOnboarding({
                     Ringkasan Pendaftaran
                   </p>
                   <p className="text-base font-bold text-ink mt-0.5">
-                    {selectedProgram.title} — {student.fullName} ({student.level})
+                    {selectedProgram.title} - {student.fullName} ({student.level})
                   </p>
                   <p className="text-xs text-text-muted">{selectedSchedule}</p>
                 </div>
@@ -847,21 +892,21 @@ export function ParentOnboarding({
                           setErrors((prev) => {
                             const copy = { ...prev };
                             delete copy.paymentMethod;
+                            if (m.id === "cash") delete copy.proof;
+                            if (m.id !== "transfer") delete copy.bankAccount;
                             return copy;
                           });
                         }}
-                        className={`p-4 rounded-2xl border text-left transition flex items-start gap-3 ${
-                          active
-                            ? "border-primary bg-primary-soft/30 ring-2 ring-primary/20"
-                            : "border-border bg-white hover:border-primary/40"
-                        }`}
+                        className={`p-4 rounded-2xl border text-left transition flex items-start gap-3 ${active
+                          ? "border-primary bg-primary-soft/30 ring-2 ring-primary/20"
+                          : "border-border bg-white hover:border-primary/40"
+                          }`}
                       >
                         <div
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                            active
-                              ? "bg-primary text-white"
-                              : "bg-bg-muted text-text-muted"
-                          }`}
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${active
+                            ? "bg-primary text-white"
+                            : "bg-bg-muted text-text-muted"
+                            }`}
                         >
                           <Icon className="w-5 h-5" />
                         </div>
@@ -884,36 +929,82 @@ export function ParentOnboarding({
               {/* Instruksi sesuai metode */}
               {paymentMethod === "transfer" && (
                 <div className="p-4 rounded-2xl bg-bg-muted border border-border mb-6 space-y-3">
-                  <p className="text-sm font-bold text-ink">
-                    Instruksi Transfer Bank (Dummy Demo)
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-ink">
+                      Pilih Nomor Rekening Tujuan (Dummy Demo){" "}
+                      <span className="text-danger">*</span>
+                    </p>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {[
                       { bank: "Bank BCA", rek: "8820-1234-5678", an: "Bimbel NextGen" },
                       { bank: "Bank BRI", rek: "0045-01-009876-50-1", an: "Bimbel NextGen" },
-                    ].map((acc) => (
-                      <div
-                        key={acc.bank}
-                        className="p-3 bg-white rounded-xl border border-border flex items-center justify-between gap-2"
-                      >
-                        <div>
-                          <p className="text-xs font-bold text-primary">{acc.bank}</p>
-                          <p className="text-sm font-bold text-ink tabular-nums">
-                            {acc.rek}
-                          </p>
-                          <p className="text-xs text-text-muted">a.n. {acc.an}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(acc.rek)}
-                          className="min-h-[36px] px-3 rounded-lg bg-bg-muted hover:bg-primary-soft text-xs font-semibold text-ink inline-flex items-center gap-1.5"
+                    ].map((acc) => {
+                      const isBankSelected = selectedBankAccount === acc.bank;
+                      return (
+                        <div
+                          key={acc.bank}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => {
+                            setSelectedBankAccount(acc.bank);
+                            if (errors.bankAccount) {
+                              setErrors((prev) => {
+                                const copy = { ...prev };
+                                delete copy.bankAccount;
+                                return copy;
+                              });
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setSelectedBankAccount(acc.bank);
+                            }
+                          }}
+                          className={`p-3.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition ${
+                            isBankSelected
+                              ? "bg-white border-primary ring-2 ring-primary/20"
+                              : "bg-white border-border hover:border-primary/40"
+                          }`}
                         >
-                          <Copy className="w-3.5 h-3.5" />
-                          {copiedText === acc.rek ? "Tersalin" : "Salin"}
-                        </button>
-                      </div>
-                    ))}
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <p className="text-xs font-bold text-primary">
+                                {acc.bank}
+                              </p>
+                              {isBankSelected && (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary text-white">
+                                  Dipilih
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-sm font-bold text-ink tabular-nums mt-0.5">
+                              {acc.rek}
+                            </p>
+                            <p className="text-xs text-text-muted">a.n. {acc.an}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCopy(acc.rek);
+                            }}
+                            className="min-h-[36px] px-3 rounded-lg bg-bg-muted hover:bg-primary-soft text-xs font-semibold text-ink inline-flex items-center gap-1.5 shrink-0"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                            {copiedText === acc.rek ? "Tersalin" : "Salin"}
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
+                  {errors.bankAccount && (
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-danger">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      {errors.bankAccount}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -951,7 +1042,8 @@ export function ParentOnboarding({
                   <p className="text-xs text-text-muted">
                     Silakan datang ke lokasi <strong>Bimbel NextGen</strong> (Loa Bakung,
                     Samarinda) pada jam operasional Senin–Sabtu pukul 08.00–20.00 WITA.
-                    Unggah foto kuitansi atau bukti pembayaran dari admin loket di bawah ini.
+                    Jika sudah membayar dan memiliki kuitansi dari admin loket, Anda dapat
+                    mengunggah fotonya di bawah ini (opsional).
                   </p>
                 </div>
               )}
@@ -959,7 +1051,12 @@ export function ParentOnboarding({
               {/* Upload Bukti Pembayaran */}
               <div className="mb-6">
                 <label className="block text-sm font-semibold text-ink mb-1.5">
-                  Upload Bukti Pembayaran <span className="text-danger">*</span>
+                  Upload Bukti Pembayaran{" "}
+                  {paymentMethod === "cash" ? (
+                    <span className="text-text-muted font-normal">(Opsional)</span>
+                  ) : (
+                    <span className="text-danger">*</span>
+                  )}
                 </label>
                 <p className="text-xs text-text-muted mb-3">
                   Format JPG, PNG, atau WebP, ukuran maksimal 2 MB.
@@ -1045,7 +1142,7 @@ export function ParentOnboarding({
                   disabled={submitting}
                   className="min-h-[44px] px-6 rounded-xl bg-accent-strong hover:opacity-95 text-white font-semibold text-sm inline-flex items-center gap-2 transition shadow-sm disabled:opacity-60"
                 >
-                  {submitting ? "Mengirim..." : "Submit Pendaftaran & Bukti Pembayaran"}
+                  {submitting ? "Mengirim..." : "Kirim Formulir"}
                 </button>
               </div>
             </div>

@@ -314,7 +314,7 @@ const DUMMY_SESSION_PHOTO_2 =
       <rect x="40" y="36" width="560" height="288" rx="20" fill="#FFFFFF" stroke="#4A7A1C" stroke-width="3"/>
       <rect x="72" y="72" width="496" height="140" rx="14" fill="#FEF5DC"/>
       <text x="320" y="135" font-family="sans-serif" font-size="22" font-weight="bold" fill="#8A5A00" text-anchor="middle">Praktik Logika If-Else &amp; Game Mini</text>
-      <text x="320" y="168" font-family="sans-serif" font-size="14" fill="#8A5A00" text-anchor="middle">Kelas Coding — NextGen Loa Bakung</text>
+      <text x="320" y="168" font-family="sans-serif" font-size="14" fill="#8A5A00" text-anchor="middle">Kelas Coding - NextGen Loa Bakung</text>
       <rect x="72" y="236" width="150" height="44" rx="12" fill="#1E6EA3"/>
       <text x="147" y="263" font-family="sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Hadir: 8/8 Siswa</text>
       <text x="415" y="263" font-family="sans-serif" font-size="13" font-weight="bold" fill="#475569" text-anchor="middle">Foto Kegiatan Belajar (Ilustrasi Dummy)</text>
@@ -326,7 +326,7 @@ const SEED_ATTENDANCE: AttendanceRecord[] = [
     id: "att-1",
     enrollmentId: "enr-seed-1",
     meetingNumber: 1,
-    className: "Kelas Coding — Scratch Dasar",
+    className: "Kelas Coding - Scratch Dasar",
     sessionDate: "2026-11-07",
     startTime: "09:00",
     endTime: "10:15",
@@ -338,7 +338,7 @@ const SEED_ATTENDANCE: AttendanceRecord[] = [
     id: "att-2",
     enrollmentId: "enr-seed-1",
     meetingNumber: 2,
-    className: "Kelas Coding — Scratch Dasar",
+    className: "Kelas Coding - Scratch Dasar",
     sessionDate: "2026-11-14",
     startTime: "09:00",
     endTime: "10:15",
@@ -350,7 +350,7 @@ const SEED_ATTENDANCE: AttendanceRecord[] = [
     id: "att-3",
     enrollmentId: "enr-seed-1",
     meetingNumber: 3,
-    className: "Kelas Coding — Scratch Dasar",
+    className: "Kelas Coding - Scratch Dasar",
     sessionDate: "2026-11-21",
     startTime: "09:00",
     endTime: "10:15",
@@ -363,7 +363,7 @@ const SEED_ATTENDANCE: AttendanceRecord[] = [
     id: "att-4",
     enrollmentId: "enr-seed-1",
     meetingNumber: 4,
-    className: "Kelas Coding — Scratch Dasar",
+    className: "Kelas Coding - Scratch Dasar",
     sessionDate: "2026-11-28",
     startTime: "09:00",
     endTime: "10:15",
@@ -376,7 +376,7 @@ const SEED_ATTENDANCE: AttendanceRecord[] = [
     id: "att-5",
     enrollmentId: "enr-seed-1",
     meetingNumber: 5,
-    className: "Kelas Coding — Scratch Dasar",
+    className: "Kelas Coding - Scratch Dasar",
     sessionDate: "2026-12-05",
     startTime: "09:00",
     endTime: "10:15",
@@ -389,7 +389,7 @@ const SEED_ATTENDANCE: AttendanceRecord[] = [
     id: "att-6",
     enrollmentId: "enr-seed-1",
     meetingNumber: 6,
-    className: "Kelas Coding — Scratch Dasar",
+    className: "Kelas Coding - Scratch Dasar",
     sessionDate: "2026-12-12",
     startTime: "09:00",
     endTime: "10:15",
@@ -401,7 +401,7 @@ const SEED_ATTENDANCE: AttendanceRecord[] = [
     id: "att-7",
     enrollmentId: "enr-seed-2",
     meetingNumber: 1,
-    className: "Kelas Calistung — Montessori Pagi",
+    className: "Kelas Calistung - Montessori Pagi",
     sessionDate: "2026-11-16",
     startTime: "09:00",
     endTime: "10:00",
@@ -414,7 +414,7 @@ const SEED_ATTENDANCE: AttendanceRecord[] = [
     id: "att-8",
     enrollmentId: "enr-seed-2",
     meetingNumber: 2,
-    className: "Kelas Calistung — Montessori Pagi",
+    className: "Kelas Calistung - Montessori Pagi",
     sessionDate: "2026-11-18",
     startTime: "09:00",
     endTime: "10:00",
@@ -426,7 +426,7 @@ const SEED_ATTENDANCE: AttendanceRecord[] = [
     id: "att-9",
     enrollmentId: "enr-seed-2",
     meetingNumber: 3,
-    className: "Kelas Calistung — Montessori Pagi",
+    className: "Kelas Calistung - Montessori Pagi",
     sessionDate: "2026-11-20",
     startTime: "09:00",
     endTime: "10:00",
@@ -438,7 +438,7 @@ const SEED_ATTENDANCE: AttendanceRecord[] = [
     id: "att-10",
     enrollmentId: "enr-seed-2",
     meetingNumber: 4,
-    className: "Kelas Calistung — Montessori Pagi",
+    className: "Kelas Calistung - Montessori Pagi",
     sessionDate: "2026-11-23",
     startTime: "09:00",
     endTime: "10:00",
@@ -607,11 +607,11 @@ export function updateEnrollmentStatus(
   const updated = current.map((item) =>
     item.id === enrollmentId
       ? {
-          ...item,
-          status,
-          adminNote: adminNote ?? item.adminNote,
-          approvedAt: status === "approved" ? new Date().toISOString() : item.approvedAt,
-        }
+        ...item,
+        status,
+        adminNote: adminNote ?? item.adminNote,
+        approvedAt: status === "approved" ? new Date().toISOString() : item.approvedAt,
+      }
       : item
   );
   localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(updated));
@@ -633,10 +633,10 @@ export function updateChildAndGuardianProfile(
   const updated = current.map((item) =>
     getChildKey(item.parentEmail, item.student.fullName) === targetKey
       ? {
-          ...item,
-          student: { ...updatedStudent },
-          guardian: { ...updatedGuardian },
-        }
+        ...item,
+        student: { ...updatedStudent },
+        guardian: { ...updatedGuardian },
+      }
       : item
   );
   localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(updated));
@@ -653,49 +653,75 @@ export function resubmitPaymentProof(
   const updated = current.map((item) =>
     item.id === enrollmentId
       ? {
-          ...item,
-          status: "pending_approval" as ApprovalStatus,
-          adminNote: undefined,
-          payment: {
-            ...item.payment,
-            proofDataUrl,
-            proofFileName,
-            submittedAt: new Date().toISOString(),
-            notes: notes?.trim() || item.payment.notes,
-          },
-        }
+        ...item,
+        status: "pending_approval" as ApprovalStatus,
+        adminNote: undefined,
+        payment: {
+          ...item.payment,
+          proofDataUrl,
+          proofFileName,
+          submittedAt: new Date().toISOString(),
+          notes: notes?.trim() || item.payment.notes,
+        },
+      }
       : item
   );
   localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(updated));
   return updated;
 }
 
+export function getAllAttendanceRecords(): AttendanceRecord[] {
+  if (typeof window === "undefined") return [];
+  const raw = localStorage.getItem(ATTENDANCE_KEY);
+  if (!raw) {
+    localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(SEED_ATTENDANCE));
+    return SEED_ATTENDANCE;
+  }
+  try {
+    const parsed = JSON.parse(raw) as AttendanceRecord[];
+    if (
+      parsed.length > 0 &&
+      (typeof parsed[0].meetingNumber !== "number" ||
+        !parsed.some((r) => r.id === "att-7"))
+    ) {
+      localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(SEED_ATTENDANCE));
+      return SEED_ATTENDANCE;
+    }
+    return parsed;
+  } catch {
+    return SEED_ATTENDANCE;
+  }
+}
+
+export function upsertSessionAttendance(
+  incoming: AttendanceRecord[]
+): AttendanceRecord[] {
+  const existing = getAllAttendanceRecords();
+  const next = [...existing];
+
+  for (const record of incoming) {
+    const idx = next.findIndex(
+      (item) =>
+        item.id === record.id ||
+        (item.enrollmentId === record.enrollmentId &&
+          item.meetingNumber === record.meetingNumber)
+    );
+    if (idx >= 0) {
+      next[idx] = { ...next[idx], ...record };
+    } else {
+      next.push(record);
+    }
+  }
+
+  localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(next));
+  return next;
+}
+
 export function getAttendanceForEnrollment(
   enrollmentId: string,
   programTitle?: string
 ): AttendanceRecord[] {
-  if (typeof window === "undefined") return [];
-  const raw = localStorage.getItem(ATTENDANCE_KEY);
-  let records: AttendanceRecord[] = SEED_ATTENDANCE;
-  if (!raw) {
-    localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(SEED_ATTENDANCE));
-  } else {
-    try {
-      const parsed = JSON.parse(raw) as AttendanceRecord[];
-      if (
-        parsed.length > 0 &&
-        (typeof parsed[0].meetingNumber !== "number" ||
-          !parsed.some((r) => r.id === "att-7"))
-      ) {
-        localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(SEED_ATTENDANCE));
-        records = SEED_ATTENDANCE;
-      } else {
-        records = parsed;
-      }
-    } catch {
-      records = SEED_ATTENDANCE;
-    }
-  }
+  const records = getAllAttendanceRecords();
 
   const matched = records
     .filter((r) => r.enrollmentId === enrollmentId)
@@ -714,7 +740,7 @@ export function getAttendanceForEnrollment(
       sessionDate: "2026-11-18",
       startTime: "16:00",
       endTime: "17:00",
-      topic: `Pengenalan Materi Dasar — ${label}`,
+      topic: `Pengenalan Materi Dasar - ${label}`,
       status: "hadir",
       note: "Siswa mengikuti sesi perdana dengan sangat baik.",
       photoUrl: DUMMY_SESSION_PHOTO_1,
@@ -784,4 +810,65 @@ export function getTeacherByProgramId(programId: string): string {
     default:
       return "Kak Dimas Pratama";
   }
+}
+
+export interface TeacherAttendanceRecord {
+  id: string;
+  teacherEmail: string;
+  classKey: string;
+  programTitle: string;
+  meetingNumber: number;
+  sessionDate: string;
+  status: AttendanceStatus;
+  note?: string;
+  photoUrl?: string;
+}
+
+const TEACHER_ATTENDANCE_KEY = "nextgen_teacher_attendance";
+
+export function getTeacherAttendanceRecords(
+  teacherEmail: string
+): TeacherAttendanceRecord[] {
+  if (typeof window === "undefined") return [];
+  const raw = localStorage.getItem(TEACHER_ATTENDANCE_KEY);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as TeacherAttendanceRecord[];
+    return parsed.filter(
+      (r) => r.teacherEmail.toLowerCase() === teacherEmail.toLowerCase()
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function upsertTeacherAttendanceRecord(
+  record: TeacherAttendanceRecord
+): TeacherAttendanceRecord[] {
+  if (typeof window === "undefined") return [];
+  const raw = localStorage.getItem(TEACHER_ATTENDANCE_KEY);
+  let all: TeacherAttendanceRecord[] = [];
+  if (raw) {
+    try {
+      all = JSON.parse(raw) as TeacherAttendanceRecord[];
+    } catch {
+      all = [];
+    }
+  }
+
+  const idx = all.findIndex(
+    (item) =>
+      item.id === record.id ||
+      (item.teacherEmail.toLowerCase() === record.teacherEmail.toLowerCase() &&
+        item.classKey === record.classKey &&
+        item.meetingNumber === record.meetingNumber)
+  );
+  if (idx >= 0) {
+    all[idx] = { ...all[idx], ...record };
+  } else {
+    all.push(record);
+  }
+
+  localStorage.setItem(TEACHER_ATTENDANCE_KEY, JSON.stringify(all));
+  return all;
 }

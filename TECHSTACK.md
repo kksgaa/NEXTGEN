@@ -1,4 +1,4 @@
-# TECHSTACK — Teknologi Website NextGen
+# TECHSTACK - Teknologi Website NextGen
 
 > **Fungsi file ini:** menentukan pakai teknologi apa. Ini adalah **sumber kebenaran** untuk pilihan teknologi; jangan menambah pustaka/framework baru tanpa memperbarui file ini.
 > `[PERLU KONFIRMASI]` Project Plan hanya menyebut opsi umum ("Node.js/Python", "PostgreSQL/MySQL/Supabase", "GitHub & Vercel"). Pilihan di bawah adalah usulan dan harus dicocokkan dengan **Checklist Tech Stack (Main Quest)** tiap learning path (Data Science, AI Full-Stack, Next-Gen AI Engineer). Dokumen checklist itu belum tersedia saat file ini dibuat.
@@ -125,7 +125,7 @@ Browser ──► Next.js (UI) ──► Route Handler /api/* ──► Prisma �
 - Cadangan: jalankan lokal + tunneling, dan siapkan video rekaman demo.
 
 ## 8. Batas & Catatan
-- Free tier: kuota DB/storage terbatas; foto ≤ 2 MB; chatbot terkena rate limit — fallback wajib ada.
+- Free tier: kuota DB/storage terbatas; foto ≤ 2 MB; chatbot terkena rate limit - fallback wajib ada.
 - Prototype: tidak ada SLA, tidak ada backup produksi.
 - Hanya data dummy; jangan impor data asli.
 - Dependensi baru harus: aktif dipelihara, berlisensi sesuai, dan dicatat di file ini.

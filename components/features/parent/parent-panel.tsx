@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   LayoutDashboard,
   BookOpen,
@@ -8,6 +9,7 @@ import {
   Wallet,
   LogOut,
   ChevronDown,
+  ChevronRight,
   ArrowLeft,
   Plus,
   CheckCircle2,
@@ -27,6 +29,7 @@ import {
   BellRing,
   ImageIcon,
   Users,
+  User,
   Upload,
   Filter,
 } from "lucide-react";
@@ -245,9 +248,9 @@ export function ParentPanel({
   const dashboardMeetings = useMemo(() => {
     const records = activeCalendarClass
       ? getAttendanceForEnrollment(
-          activeCalendarClass.id,
-          activeCalendarClass.programTitle
-        )
+        activeCalendarClass.id,
+        activeCalendarClass.programTitle
+      )
       : [];
     return Array.from({ length: 8 }, (_, idx) => {
       const num = idx + 1;
@@ -410,13 +413,12 @@ export function ParentPanel({
             {item.payment.id}
           </span>
           <span
-            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${
-              item.status === "approved"
-                ? "bg-success-soft text-success"
-                : item.status === "rejected"
+            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${item.status === "approved"
+              ? "bg-success-soft text-success"
+              : item.status === "rejected"
                 ? "bg-danger-soft text-danger"
                 : "bg-warning-soft text-warning"
-            }`}
+              }`}
           >
             {item.status === "approved" ? (
               <>
@@ -437,7 +439,7 @@ export function ParentPanel({
           </span>
         </div>
         <h3 className="text-base font-bold text-ink">
-          {item.student.fullName} — {item.programTitle}
+          {item.student.fullName} - {item.programTitle}
         </h3>
         <p className="text-xs text-text-muted">
           Metode: <strong>{METHOD_LABELS[item.payment.method]}</strong> • Tanggal:{" "}
@@ -466,7 +468,7 @@ export function ParentPanel({
               <button
                 type="button"
                 onClick={() => setPreviewProof(item)}
-                className="min-h-[38px] px-3.5 rounded-xl border border-border hover:border-primary text-xs font-semibold text-ink inline-flex items-center gap-1.5 transition"
+                className="min-h-[38px] px-3.5 rounded-xl bg-accent-strong hover:bg-accent-hover text-white text-xs font-bold inline-flex items-center gap-1.5 transition shadow-sm"
               >
                 <Eye className="w-3.5 h-3.5" />
                 Lihat Bukti
@@ -494,11 +496,30 @@ export function ParentPanel({
     </div>
   );
 
-  const renderSidebarContent = (onItemClick?: () => void) => (
-    <div className="bg-primary text-white rounded-tr-[32px] flex-1 flex flex-col justify-between p-5 shadow-lg overflow-y-auto">
+  const renderSidebarContent = (onItemClick?: () => void, isMobile = false) => (
+    <div className="bg-primary text-white flex-1 flex flex-col justify-between py-6 pl-5 pr-0 overflow-y-auto overflow-x-hidden">
       <div className="space-y-5">
-        {/* 1. Ganti Akun Anak (langsung di atas sidebar tanpa blok Akun Orang Tua) */}
-        <div className="pb-4 border-b border-white/15">
+        <div className="pr-5 pb-4 border-b border-white/15 flex items-center justify-between">
+          <div>
+            <span className="font-poppins font-bold text-2xl tracking-tight text-white">
+              /nextgen
+            </span>
+            <p className="text-xs text-white/75 mt-0.5">Portal Orang Tua</p>
+          </div>
+          {isMobile && (
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(false)}
+              className="p-2 rounded-xl hover:bg-white/15 text-white"
+              aria-label="Tutup menu"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+
+        {/* 1. Ganti Data Anak */}
+        <div className="pr-5 pb-4 border-b border-white/15">
           <div className="relative">
             <button
               type="button"
@@ -512,7 +533,7 @@ export function ParentPanel({
                 </div>
                 <div className="text-left min-w-0">
                   <p className="text-[10px] uppercase tracking-wider text-white/75 font-semibold leading-none">
-                    Ganti Akun Anak
+                    Ganti Data Anak
                   </p>
                   <p className="text-xs font-bold text-white truncate mt-0.5">
                     {selectedChild?.student.fullName || "Pilih Anak"}
@@ -520,9 +541,8 @@ export function ParentPanel({
                 </div>
               </div>
               <ChevronDown
-                className={`w-4 h-4 text-white/80 shrink-0 transition-transform ${
-                  childListOpen ? "rotate-180" : ""
-                }`}
+                className={`w-4 h-4 text-white/80 shrink-0 transition-transform ${childListOpen ? "rotate-180" : ""
+                  }`}
               />
             </button>
 
@@ -552,18 +572,16 @@ export function ParentPanel({
                             setChildListOpen(false);
                             onItemClick?.();
                           }}
-                          className={`w-full p-2.5 rounded-xl text-left flex items-center gap-2.5 transition ${
-                            isSelected
-                              ? "bg-primary-soft text-primary"
-                              : "hover:bg-bg-muted text-ink"
-                          }`}
+                          className={`w-full p-2.5 rounded-xl text-left flex items-center gap-2.5 transition ${isSelected
+                            ? "bg-primary-soft text-primary"
+                            : "hover:bg-bg-muted text-ink"
+                            }`}
                         >
                           <div
-                            className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                              isSelected
-                                ? "bg-primary text-white"
-                                : "bg-bg-muted text-ink"
-                            }`}
+                            className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isSelected
+                              ? "bg-primary text-white"
+                              : "bg-bg-muted text-ink"
+                              }`}
                           >
                             {group.primary.student.fullName.charAt(0).toUpperCase()}
                           </div>
@@ -616,14 +634,35 @@ export function ParentPanel({
                   setDataSiswaMsg(null);
                   onItemClick?.();
                 }}
-                className={`w-full min-h-[44px] px-4 rounded-xl flex items-center gap-3 text-sm transition ${
-                  isActive
-                    ? "bg-white/20 text-white font-bold shadow-xs"
-                    : "text-white/80 hover:bg-white/10 hover:text-white font-medium"
-                }`}
+                className={`relative w-full min-h-[48px] pl-4 pr-5 flex items-center gap-3 text-sm font-semibold rounded-l-full transition-colors duration-200 ${isActive
+                  ? "text-primary z-10"
+                  : "text-white/85 hover:bg-white/10 hover:text-white mr-3"
+                  }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{item.label}</span>
+                {isActive && (
+                  <motion.div
+                    layoutId={isMobile ? "parent-sidebar-mobile-pill" : "parent-sidebar-active-pill"}
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="absolute inset-0 bg-bg-muted rounded-l-full pointer-events-none"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="hidden lg:block pointer-events-none absolute right-0 -top-[23px] w-6 h-6 text-bg-muted fill-current"
+                      aria-hidden="true"
+                    >
+                      <path d="M24 0 L24 24 L0 24 A24 24 0 0 0 24 0 Z" />
+                    </svg>
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="hidden lg:block pointer-events-none absolute right-0 -bottom-[23px] w-6 h-6 text-bg-muted fill-current"
+                      aria-hidden="true"
+                    >
+                      <path d="M0 0 L24 0 L24 24 A24 24 0 0 0 0 0 Z" />
+                    </svg>
+                  </motion.div>
+                )}
+                <Icon className="w-4 h-4 shrink-0 relative z-10" />
+                <span className="relative z-10">{item.label}</span>
               </button>
             );
           })}
@@ -631,7 +670,7 @@ export function ParentPanel({
       </div>
 
       {/* 3. Tombol Keluar di Bagian Paling Bawah Sidebar */}
-      <div className="pt-5 mt-6 border-t border-white/15">
+      <div className="pt-5 mt-6 pr-5 border-t border-white/15">
         <button
           type="button"
           onClick={onLogout}
@@ -644,16 +683,13 @@ export function ParentPanel({
     </div>
   );
 
-  return (
-    <div className="min-h-screen bg-white flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col w-68 shrink-0 bg-white sticky top-0 h-screen">
-        <div className="h-18 px-6 flex items-center bg-white shrink-0">
-          <span className="font-poppins font-bold text-2xl text-primary tracking-tight">
-            /nextgen
-          </span>
-        </div>
+  const activeNavLabel =
+    navItems.find((n) => n.id === activeTab)?.label || "Dashboard";
 
+  return (
+    <div className="min-h-screen bg-primary flex lg:p-3 lg:pl-0 overflow-x-clip">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 sticky top-0 h-[calc(100vh-1.5rem)]">
         {renderSidebarContent()}
       </aside>
 
@@ -664,45 +700,32 @@ export function ParentPanel({
             className="fixed inset-0 bg-ink/50"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-white h-full flex flex-col shadow-2xl">
-            <div className="h-16 px-5 flex items-center justify-between bg-white shrink-0">
-              <span className="font-poppins font-bold text-xl text-primary tracking-tight">
-                /nextgen
-              </span>
-              <button
-                type="button"
-                onClick={() => setMobileDrawerOpen(false)}
-                className="p-2 rounded-xl hover:bg-bg-muted text-text-muted"
-                aria-label="Tutup menu"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            {renderSidebarContent(() => setMobileDrawerOpen(false))}
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-primary h-full flex flex-col">
+            {renderSidebarContent(() => setMobileDrawerOpen(false), true)}
           </aside>
         </div>
       )}
 
-      {/* Main Content Column */}
-      <div className="flex-1 min-w-0 flex flex-col bg-bg-muted/50">
-        {/* Top Bar: Tombol menu mobile di kiri + Profil Wali Murid di kanan */}
-        <header className="sticky top-0 z-30 h-18 bg-white border-b border-border px-4 sm:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+      {/* Main Content Rounded Container */}
+      <div className="flex-1 min-w-0 bg-bg-muted lg:rounded-[28px] flex flex-col overflow-hidden">
+        {/* Top Bar inside Content Area */}
+        <header className="sticky top-0 z-30 h-16 bg-bg-muted/95 backdrop-blur-sm border-b border-border px-4 sm:px-7 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden min-h-[40px] min-w-[40px] rounded-xl border border-border flex items-center justify-center text-ink hover:bg-bg-muted"
+              className="lg:hidden min-h-[40px] min-w-[40px] rounded-xl bg-white border border-border flex items-center justify-center text-ink hover:bg-bg-muted"
               aria-label="Buka menu sidebar"
             >
               <Menu className="w-5 h-5" />
             </button>
           </div>
 
-          {/* Profil Wali Murid (ikon orang saja, klik untuk lihat profil & reset kata sandi) */}
+          {/* Profil Wali Murid (klik untuk lihat profil & reset kata sandi) */}
           <button
             type="button"
             onClick={() => setProfileModalOpen(true)}
-            className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-bg-muted transition text-right"
+            className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-border bg-white hover:border-primary/50 hover:shadow-xs transition text-right cursor-pointer"
             title="Lihat Profil & Reset Kata Sandi"
           >
             <div className="hidden sm:block text-right">
@@ -718,979 +741,1009 @@ export function ParentPanel({
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6">
-          {approvedClasses.length === 0 &&
-          activeTab !== "payments" &&
-          activeTab !== "classes" &&
-          activeTab !== "student-data" ? (
-            <PendingApprovalView
-              session={session}
-              enrollments={selectedChildEnrollments}
-              onRefresh={onRefresh}
-              onAddAnotherChild={onAddChild}
-              onLogout={onLogout}
-              embedded
-            />
-          ) : (
-            <>
-              {/* TAB: DASHBOARD (Bento Grid seperti referensi, read-only tanpa tombol interaksi, warna biru-putih-oranye) */}
-              {activeTab === "dashboard" && selectedChild && (
-                <div className="space-y-5">
-                  <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-ink">
-                      Halo, {session.name}
-                    </h1>
-                    <p className="text-sm text-text-muted mt-0.5">
-                      Pantau jadwal, kehadiran, dan status pembayaran untuk{" "}
-                      <strong className="text-ink">
-                        {selectedChild.student.fullName}
-                      </strong>
-                    </p>
-                  </div>
-
-                  {/* BENTO ROW 1: 3 Kolom (Jadwal & Kelas | 2x2 Metrik | Grafik Kehadiran) */}
-                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-                    {/* Kolom Kiri: Pengingat Jadwal & Daftar Mini Kelas */}
-                    <div className="xl:col-span-4 bg-white rounded-3xl border border-border p-5 shadow-xs flex flex-col justify-between gap-4">
+        <main className="flex-1 p-4 sm:p-7 max-w-6xl w-full mx-auto">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="space-y-6"
+            >
+              {approvedClasses.length === 0 &&
+                activeTab !== "payments" &&
+                activeTab !== "classes" &&
+                activeTab !== "student-data" ? (
+                <PendingApprovalView
+                  session={session}
+                  enrollments={selectedChildEnrollments}
+                  onRefresh={onRefresh}
+                  onAddAnotherChild={onAddChild}
+                  onLogout={onLogout}
+                  embedded
+                />
+              ) : (
+                <>
+                  {/* TAB: DASHBOARD (Bento Grid seperti referensi, read-only tanpa tombol interaksi, warna biru-putih-oranye) */}
+                  {activeTab === "dashboard" && selectedChild && (
+                    <div className="space-y-5">
                       <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                            Jadwal Terdekat
-                          </span>
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-accent-soft text-accent-strong">
-                            <BellRing className="w-3 h-3" />
-                            Pengingat
-                          </span>
-                        </div>
-                        {approvedClasses.length > 0 ? (
-                          <>
-                            <p className="text-xl font-bold text-ink leading-snug">
-                              {approvedClasses[0].programTitle}
-                            </p>
-                            <p className="text-xs font-semibold text-primary mt-1">
-                              {approvedClasses[0].selectedSchedule}
-                            </p>
-                            <p className="text-xs text-text-muted mt-0.5">
-                              Pengajar:{" "}
-                              <strong className="text-ink">
-                                {getTeacherByProgramId(approvedClasses[0].programId)}
-                              </strong>
-                            </p>
-                          </>
-                        ) : (
-                          <p className="text-sm text-text-muted">
-                            Belum ada jadwal kelas aktif.
-                          </p>
-                        )}
+                        <h1 className="text-2xl sm:text-3xl font-bold text-ink">
+                          Halo, {session.name}
+                        </h1>
+                        <p className="text-sm text-text-muted mt-0.5">
+                          Pantau jadwal, kehadiran, dan status pembayaran untuk{" "}
+                          <strong className="text-ink">
+                            {selectedChild.student.fullName}
+                          </strong>
+                        </p>
                       </div>
 
-                      <div className="pt-3 border-t border-border space-y-2.5">
-                        <p className="text-xs font-bold text-ink">
-                          Ringkasan Kelas ({selectedChildEnrollments.length})
-                        </p>
-                        <div className="grid grid-cols-2 gap-2.5">
-                          {selectedChildEnrollments.slice(0, 4).map((cls) => (
-                            <div
-                              key={cls.id}
-                              className="p-3 rounded-2xl bg-bg-muted/70 border border-border space-y-1"
-                            >
-                              <p className="text-xs font-bold text-ink truncate">
-                                {cls.programTitle}
-                              </p>
-                              <p className="text-[10px] text-text-muted truncate">
-                                {cls.programTag}
-                              </p>
-                              <span
-                                className={`inline-block text-[10px] font-bold ${
-                                  cls.status === "approved"
-                                    ? "text-success"
-                                    : cls.status === "rejected"
-                                    ? "text-danger"
-                                    : "text-warning"
-                                }`}
-                              >
-                                {cls.status === "approved"
-                                  ? "• Aktif"
-                                  : cls.status === "rejected"
-                                  ? "• Ditolak"
-                                  : "• Menunggu ACC"}
+                      {/* BENTO ROW 1: 3 Kolom (Jadwal & Kelas | 2x2 Metrik | Grafik Kehadiran) */}
+                      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                        {/* Kolom Kiri: Pengingat Jadwal & Daftar Mini Kelas */}
+                        <div className="xl:col-span-4 bg-white rounded-3xl border border-border p-5 shadow-xs flex flex-col justify-between gap-4">
+                          <div>
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
+                                Jadwal Terdekat
+                              </span>
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-accent-soft text-accent-strong">
+                                <BellRing className="w-3 h-3" />
+                                Pengingat
                               </span>
                             </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Kolom Tengah: Grid 2x2 Metrik (Kartu 1 Oranye #E97828 seperti referensi) */}
-                    <div className="xl:col-span-4 grid grid-cols-2 gap-4">
-                      <div className="bg-accent-strong text-white rounded-3xl p-5 shadow-sm flex flex-col justify-between">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-white/90">
-                            Kelas Aktif
-                          </span>
-                          <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">
-                            <BookOpen className="w-4 h-4 text-white" />
-                          </div>
-                        </div>
-                        <div className="mt-4">
-                          <p className="text-3xl font-bold tabular-nums">
-                            {approvedClasses.length}
-                          </p>
-                          <p className="text-[11px] text-white/85 mt-1">
-                            Program berjalan
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="bg-white rounded-3xl border border-border p-5 shadow-xs flex flex-col justify-between">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-text-muted">
-                            Kehadiran
-                          </span>
-                          <div className="w-8 h-8 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
-                            <UserCheck className="w-4 h-4" />
-                          </div>
-                        </div>
-                        <div className="mt-4">
-                          <p className="text-3xl font-bold text-ink tabular-nums">
-                            {overallAttendanceSummary.rate}%
-                          </p>
-                          <p className="text-[11px] text-success font-semibold mt-1">
-                            {overallAttendanceSummary.hadir} sesi hadir
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="bg-white rounded-3xl border border-border p-5 shadow-xs flex flex-col justify-between">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-text-muted">
-                            Total Sesi
-                          </span>
-                          <div className="w-8 h-8 rounded-xl bg-accent-soft text-accent-strong flex items-center justify-center">
-                            <Calendar className="w-4 h-4" />
-                          </div>
-                        </div>
-                        <div className="mt-4">
-                          <p className="text-3xl font-bold text-ink tabular-nums">
-                            {overallAttendanceSummary.total}
-                          </p>
-                          <p className="text-[11px] text-text-muted mt-1">
-                            Pertemuan tercatat
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="bg-white rounded-3xl border border-border p-5 shadow-xs flex flex-col justify-between">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-text-muted">
-                            Pembayaran
-                          </span>
-                          <div className="w-8 h-8 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
-                            <Wallet className="w-4 h-4" />
-                          </div>
-                        </div>
-                        <div className="mt-4">
-                          <p className="text-2xl font-bold text-primary tabular-nums">
-                            {approvedClasses.length} ACC
-                          </p>
-                          <p className="text-[11px] text-text-muted mt-1">
-                            Terverifikasi admin
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Kolom Kanan: Kalender Mini / Dot Matrix Kehadiran (Heatmap 8 Pertemuan + Ikon Filter Kelas) */}
-                    <div className="xl:col-span-4 bg-white rounded-3xl border border-border p-5 shadow-xs flex flex-col justify-between gap-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h2 className="text-base font-bold text-ink">
-                            Kalender Kehadiran
-                          </h2>
-                          <p className="text-xs text-text-muted truncate">
-                            {activeCalendarClass
-                              ? activeCalendarClass.programTitle
-                              : "Peta status Pertemuan 1–8"}
-                          </p>
-                        </div>
-
-                        {approvedClasses.length > 0 && (
-                          <div className="relative shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => setCalendarFilterOpen((prev) => !prev)}
-                              aria-label="Filter kelas kalender kehadiran"
-                              title="Pilih kelas bimbel"
-                              className="w-8 h-8 rounded-xl border border-border bg-bg-muted/60 hover:bg-primary-soft hover:border-primary/40 text-ink hover:text-primary flex items-center justify-center transition"
-                            >
-                              <Filter className="w-3.5 h-3.5" />
-                            </button>
-
-                            {calendarFilterOpen && (
+                            {approvedClasses.length > 0 ? (
                               <>
-                                <div
-                                  className="fixed inset-0 z-40"
-                                  onClick={() => setCalendarFilterOpen(false)}
-                                />
-                                <div className="absolute right-0 top-full mt-1.5 w-52 z-50 p-1.5 rounded-2xl bg-white border border-border shadow-xl space-y-1">
-                                  <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">
-                                    Pilih Kelas Bimbel
-                                  </p>
-                                  {approvedClasses.map((cls) => {
-                                    const isSel = activeCalendarClass?.id === cls.id;
-                                    return (
-                                      <button
-                                        key={cls.id}
-                                        type="button"
-                                        onClick={() => {
-                                          setCalendarClassId(cls.id);
-                                          setCalendarFilterOpen(false);
-                                        }}
-                                        className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition ${
-                                          isSel
-                                            ? "bg-primary-soft text-primary font-bold"
-                                            : "text-ink hover:bg-bg-muted"
-                                        }`}
-                                      >
-                                        {cls.programTitle}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
+                                <p className="text-xl font-bold text-ink leading-snug">
+                                  {approvedClasses[0].programTitle}
+                                </p>
+                                <p className="text-xs font-semibold text-primary mt-1">
+                                  {approvedClasses[0].selectedSchedule}
+                                </p>
+                                <p className="text-xs text-text-muted mt-0.5">
+                                  Pengajar:{" "}
+                                  <strong className="text-ink">
+                                    {getTeacherByProgramId(approvedClasses[0].programId)}
+                                  </strong>
+                                </p>
                               </>
+                            ) : (
+                              <p className="text-sm text-text-muted">
+                                Belum ada jadwal kelas aktif.
+                              </p>
                             )}
                           </div>
-                        )}
-                      </div>
 
-                      <div className="grid grid-cols-4 gap-2.5">
-                        {dashboardMeetings.map(({ meetingNumber, record }) => {
-                          const tileStyle = !record
-                            ? "bg-bg-muted text-text-muted border border-border"
-                            : record.status === "hadir"
-                            ? "bg-primary text-white"
-                            : record.status === "alpa"
-                            ? "bg-danger text-white"
-                            : "bg-accent-strong text-white";
-
-                          const statusShort = !record
-                            ? "Belum"
-                            : record.status === "hadir"
-                            ? "Hadir"
-                            : record.status === "izin"
-                            ? "Izin"
-                            : record.status === "sakit"
-                            ? "Sakit"
-                            : "Alpa";
-
-                          return (
-                            <div
-                              key={meetingNumber}
-                              className={`p-2.5 rounded-2xl flex flex-col items-center justify-center text-center min-h-[68px] ${tileStyle}`}
-                            >
-                              <span className="text-xs font-bold tabular-nums">
-                                P{meetingNumber}
-                              </span>
-                              <span className="text-[10px] opacity-90 mt-0.5">
-                                {statusShort}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      <div className="pt-3 border-t border-border flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-semibold text-text-muted">
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="w-2.5 h-2.5 rounded-full bg-primary" />
-                          Hadir
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="w-2.5 h-2.5 rounded-full bg-accent-strong" />
-                          Izin/Sakit
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="w-2.5 h-2.5 rounded-full bg-danger" />
-                          Alpa
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="w-2.5 h-2.5 rounded-full bg-border" />
-                          Belum Ada
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* BENTO ROW 2: 2 Kolom Asimetris (Kiri: Progress + Kelas Bimbel | Kanan: Tabel Status Pembayaran) */}
-                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-                    {/* Kolom Kiri (4 cols): Progress Kehadiran + Kelas Bimbel yang Diikuti */}
-                    <div className="xl:col-span-4 space-y-5">
-                      <div className="bg-white rounded-3xl border border-border p-5 shadow-xs space-y-3">
-                        <div className="flex items-center justify-between">
-                          <h2 className="text-sm font-bold text-ink">
-                            Capaian Kehadiran Bulan Ini
-                          </h2>
-                          <span className="text-xs font-bold text-accent-strong tabular-nums">
-                            {overallAttendanceSummary.rate}%
-                          </span>
-                        </div>
-                        <div className="h-3 w-full rounded-full bg-bg-muted overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-accent-strong transition-all"
-                            style={{ width: `${overallAttendanceSummary.rate}%` }}
-                          />
-                        </div>
-                        <div className="flex items-center justify-between text-xs text-text-muted tabular-nums">
-                          <span>
-                            <strong className="text-ink">
-                              {overallAttendanceSummary.hadir} sesi
-                            </strong>{" "}
-                            hadir
-                          </span>
-                          <span>dari {overallAttendanceSummary.total} sesi tercatat</span>
-                        </div>
-                      </div>
-
-                      <div className="bg-white rounded-3xl border border-border p-5 shadow-xs space-y-3">
-                        <div>
-                          <h2 className="text-base font-bold text-ink">
-                            Kelas Bimbel yang Diikuti
-                          </h2>
-                          <p className="text-xs text-text-muted">
-                            Program aktif & menunggu verifikasi
-                          </p>
-                        </div>
-                        <div className="space-y-2.5">
-                          {selectedChildEnrollments.map((cls) => (
-                            <div
-                              key={cls.id}
-                              className="p-3.5 rounded-2xl bg-bg-muted/70 border border-border flex items-start justify-between gap-2"
-                            >
-                              <div className="min-w-0">
-                                <p className="text-sm font-bold text-ink truncate">
-                                  {cls.programTitle}
-                                </p>
-                                <p className="text-[11px] text-text-muted truncate">
-                                  {cls.selectedSchedule}
-                                </p>
-                                <p className="text-[11px] text-text-muted">
-                                  {getTeacherByProgramId(cls.programId)}
-                                </p>
-                              </div>
-                              <span
-                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                                  cls.status === "approved"
-                                    ? "bg-success-soft text-success"
-                                    : cls.status === "rejected"
-                                    ? "bg-danger-soft text-danger"
-                                    : "bg-warning-soft text-warning"
-                                }`}
-                              >
-                                {cls.status === "approved"
-                                  ? "Aktif"
-                                  : cls.status === "rejected"
-                                  ? "Ditolak"
-                                  : "Menunggu ACC"}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Kolom Kanan (8 cols): Status Pembayaran Semuanya (Tabel seperti Recent Activities Finexy, read-only) */}
-                    <div className="xl:col-span-8 bg-white rounded-3xl border border-border p-5 shadow-xs space-y-4">
-                      <div>
-                        <h2 className="text-base font-bold text-ink">
-                          Status Pembayaran
-                        </h2>
-                        <p className="text-xs text-text-muted">
-                          Seluruh status verifikasi pembayaran pendaftaran bimbel
-                        </p>
-                      </div>
-
-                      {/* Desktop Table */}
-                      <div className="hidden md:block overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
-                          <thead>
-                            <tr className="bg-bg-muted text-[11px] font-bold uppercase tracking-wider text-text-muted">
-                              <th className="py-3 px-3.5 rounded-l-xl">ID</th>
-                              <th className="py-3 px-3.5">Siswa & Program</th>
-                              <th className="py-3 px-3.5">Metode</th>
-                              <th className="py-3 px-3.5">Nominal</th>
-                              <th className="py-3 px-3.5">Status</th>
-                              <th className="py-3 px-3.5 rounded-r-xl">Tanggal</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-border text-sm">
-                            {enrollments.map((item) => (
-                              <tr key={item.id}>
-                                <td className="py-3.5 px-3.5 text-xs font-bold text-text-muted tabular-nums whitespace-nowrap">
-                                  {item.payment.id}
-                                </td>
-                                <td className="py-3.5 px-3.5">
-                                  <p className="font-bold text-ink text-xs">
-                                    {item.student.fullName}
+                          <div className="pt-3 border-t border-border space-y-2.5">
+                            <p className="text-xs font-bold text-ink">
+                              Ringkasan Kelas ({selectedChildEnrollments.length})
+                            </p>
+                            <div className="grid grid-cols-2 gap-2.5">
+                              {selectedChildEnrollments.slice(0, 4).map((cls) => (
+                                <div
+                                  key={cls.id}
+                                  className="p-3 rounded-2xl bg-bg-muted/70 border border-border space-y-1"
+                                >
+                                  <p className="text-xs font-bold text-ink truncate">
+                                    {cls.programTitle}
                                   </p>
-                                  <p className="text-[11px] text-text-muted">
-                                    {item.programTitle}
+                                  <p className="text-[10px] text-text-muted truncate">
+                                    {cls.programTag}
                                   </p>
-                                </td>
-                                <td className="py-3.5 px-3.5 text-xs text-ink whitespace-nowrap">
-                                  {METHOD_LABELS[item.payment.method]}
-                                </td>
-                                <td className="py-3.5 px-3.5 text-xs font-bold text-ink tabular-nums whitespace-nowrap">
-                                  {formatRupiah(item.payment.amount)}
-                                </td>
-                                <td className="py-3.5 px-3.5 whitespace-nowrap">
                                   <span
-                                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                                      item.status === "approved"
-                                        ? "bg-success-soft text-success"
-                                        : item.status === "rejected"
-                                        ? "bg-danger-soft text-danger"
-                                        : "bg-warning-soft text-warning"
-                                    }`}
+                                    className={`inline-block text-[10px] font-bold ${cls.status === "approved"
+                                      ? "text-success"
+                                      : cls.status === "rejected"
+                                        ? "text-danger"
+                                        : "text-warning"
+                                      }`}
                                   >
-                                    {item.status === "approved"
-                                      ? "Terverifikasi (ACC)"
-                                      : item.status === "rejected"
-                                      ? "Ditolak"
-                                      : "Menunggu ACC"}
+                                    {cls.status === "approved"
+                                      ? "• Aktif"
+                                      : cls.status === "rejected"
+                                        ? "• Ditolak"
+                                        : "• Menunggu ACC"}
                                   </span>
-                                </td>
-                                <td className="py-3.5 px-3.5 text-xs text-text-muted tabular-nums whitespace-nowrap">
-                                  {new Date(item.payment.submittedAt).toLocaleDateString(
-                                    "id-ID"
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      {/* Mobile Cards */}
-                      <div className="md:hidden space-y-3">
-                        {enrollments.map((item) => renderPaymentCard(item, true))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB: KELAS BIMBEL (Daftar Kelas + Presensi 8 Pertemuan per Kelas di dalamnya) */}
-              {activeTab === "classes" && selectedChild && (
-                <div className="space-y-6">
-                  {activeAttendanceClass ? (
-                    /* Tampilan Presensi Per Kelas (8 Pertemuan) */
-                    <div className="space-y-6">
-                      <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setAttendanceClassId(null)}
-                          aria-label="Kembali ke Kelas Bimbel"
-                          className="min-h-[40px] min-w-[40px] rounded-xl border border-border bg-white hover:bg-bg-muted text-ink inline-flex items-center justify-center transition"
-                        >
-                          <ArrowLeft className="w-5 h-5" />
-                        </button>
-                        <div>
-                          <h1 className="text-xl sm:text-2xl font-bold text-ink">
-                            Presensi — {activeAttendanceClass.programTitle}
-                          </h1>
-                          <p className="text-xs text-text-muted">
-                            Siswa: <strong>{selectedChild.student.fullName}</strong> •
-                            Pengajar:{" "}
-                            <strong>
-                              {getTeacherByProgramId(activeAttendanceClass.programId)}
-                            </strong>
-                          </p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Ringkasan Hadir / Izin / Sakit / Alpa */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        {(
-                          ["hadir", "izin", "sakit", "alpa"] as AttendanceStatus[]
-                        ).map((st) => {
-                          const badge = ATTENDANCE_BADGE[st];
-                          const Icon = badge.icon;
-                          return (
-                            <div
-                              key={st}
-                              className="bg-white rounded-2xl border border-border p-4 flex items-center gap-3"
-                            >
-                              <div
-                                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${badge.classes}`}
-                              >
-                                <Icon className="w-5 h-5" />
-                              </div>
-                              <div>
-                                <p className="text-xl font-bold text-ink tabular-nums">
-                                  {classAttendanceSummary[st]}
+                        {/* Kolom Tengah: Grid 2x2 Metrik (Kartu 1 Oranye #E97828 seperti referensi) */}
+                        <div className="xl:col-span-4 grid grid-cols-2 gap-4">
+                          <div className="bg-accent-strong text-white rounded-3xl p-5 shadow-sm flex flex-col justify-between gap-4">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-white">
+                                  Kelas Aktif
                                 </p>
-                                <p className="text-xs text-text-muted">{badge.label}</p>
+                                <p className="text-[11px] text-white/80 mt-0.5 truncate">
+                                  Program berjalan
+                                </p>
+                              </div>
+                              <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                                <BookOpen className="w-4 h-4 text-white" />
                               </div>
                             </div>
-                          );
-                        })}
-                      </div>
-
-                      {/* Grid 8 Pertemuan */}
-                      {classAttendanceRecords.length === 0 ? (
-                        <div className="bg-white rounded-2xl border border-border p-10 text-center">
-                          <CalendarCheck className="w-10 h-10 text-text-muted mx-auto mb-3 opacity-60" />
-                          <p className="text-base font-bold text-ink">
-                            Riwayat kehadiran belum tersedia
-                          </p>
-                          <p className="text-sm text-text-muted mt-1">
-                            Data presensi pertemuan 1–8 akan muncul setelah pengajar
-                            mengisi absensi kelas ini.
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="bg-white rounded-2xl border border-border p-5 space-y-4">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h2 className="text-base font-bold text-ink">
-                              Daftar Pertemuan (1 Bulan / 8 Pertemuan)
-                            </h2>
-                            <span className="text-xs text-text-muted">
-                              Klik kartu pertemuan untuk lihat detail & foto dokumentasi
-                            </span>
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="font-poppins text-4xl font-bold leading-none tracking-tight tabular-nums">
+                                {approvedClasses.length}
+                              </span>
+                              <span className="text-xs font-medium text-white/80">
+                                kelas
+                              </span>
+                            </div>
                           </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                            {eightMeetings.map(({ meetingNumber, record }) => {
-                              if (!record) {
-                                return (
-                                  <div
-                                    key={meetingNumber}
-                                    className="p-4 rounded-2xl border border-dashed border-border bg-bg-muted/40 flex flex-col justify-between min-h-[124px]"
-                                  >
-                                    <div className="flex items-center justify-between">
-                                      <span className="text-xs font-bold text-text-muted">
-                                        Pertemuan {meetingNumber}
-                                      </span>
-                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-bg-muted text-text-muted">
-                                        Belum Diisi
-                                      </span>
-                                    </div>
-                                    <p className="text-xs text-text-muted mt-4">
-                                      Menunggu jadwal pertemuan
-                                    </p>
-                                  </div>
-                                );
-                              }
+                          <div className="bg-white rounded-3xl border border-border p-5 shadow-xs flex flex-col justify-between gap-4">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-ink">
+                                  Kehadiran
+                                </p>
+                                <p className="text-[11px] text-success font-medium mt-0.5 truncate">
+                                  {overallAttendanceSummary.hadir} sesi hadir
+                                </p>
+                              </div>
+                              <div className="w-8 h-8 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
+                                <UserCheck className="w-4 h-4" />
+                              </div>
+                            </div>
+                            <div className="flex items-baseline">
+                              <span className="font-poppins text-4xl font-bold text-ink leading-none tracking-tight tabular-nums">
+                                {overallAttendanceSummary.rate}%
+                              </span>
+                            </div>
+                          </div>
 
-                              const badge = ATTENDANCE_BADGE[record.status];
-                              const Icon = badge.icon;
+                          <div className="bg-white rounded-3xl border border-border p-5 shadow-xs flex flex-col justify-between gap-4">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-ink">
+                                  Total Sesi
+                                </p>
+                                <p className="text-[11px] text-text-muted mt-0.5 truncate">
+                                  Total pertemuan
+                                </p>
+                              </div>
+                              <div className="w-8 h-8 rounded-xl bg-accent-soft text-accent-strong flex items-center justify-center shrink-0">
+                                <Calendar className="w-4 h-4" />
+                              </div>
+                            </div>
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="font-poppins text-4xl font-bold text-ink leading-none tracking-tight tabular-nums">
+                                {overallAttendanceSummary.total}
+                              </span>
+                              <span className="text-xs font-medium text-text-muted">
+                                sesi
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="bg-white rounded-3xl border border-border p-5 shadow-xs flex flex-col justify-between gap-4">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-ink">
+                                  Pembayaran
+                                </p>
+                                <p className="text-[11px] text-text-muted mt-0.5 truncate">
+                                  Sudah diverifikasi
+                                </p>
+                              </div>
+                              <div className="w-8 h-8 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
+                                <Wallet className="w-4 h-4" />
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-poppins text-4xl font-bold text-ink leading-none tracking-tight tabular-nums">
+                                {approvedClasses.length}
+                              </span>
+                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary-soft text-primary">
+                                ACC
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Kolom Kanan: Kalender Mini / Dot Matrix Kehadiran (Heatmap 8 Pertemuan + Ikon Filter Kelas) */}
+                        <div className="xl:col-span-4 bg-white rounded-3xl border border-border p-5 shadow-xs flex flex-col justify-between gap-4">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h2 className="text-base font-bold text-ink">
+                                Kalender Kehadiran
+                              </h2>
+                              <p className="text-xs text-text-muted truncate">
+                                {activeCalendarClass
+                                  ? activeCalendarClass.programTitle
+                                  : "Peta status Pertemuan 1–8"}
+                              </p>
+                            </div>
+
+                            {approvedClasses.length > 0 && (
+                              <div className="relative shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setCalendarFilterOpen((prev) => !prev)}
+                                  aria-label="Filter kelas kalender kehadiran"
+                                  title="Pilih kelas bimbel"
+                                  className="w-8 h-8 rounded-xl border border-border bg-bg-muted/60 hover:bg-primary-soft hover:border-primary/40 text-ink hover:text-primary flex items-center justify-center transition"
+                                >
+                                  <Filter className="w-3.5 h-3.5" />
+                                </button>
+
+                                {calendarFilterOpen && (
+                                  <>
+                                    <div
+                                      className="fixed inset-0 z-40"
+                                      onClick={() => setCalendarFilterOpen(false)}
+                                    />
+                                    <div className="absolute right-0 top-full mt-1.5 w-52 z-50 p-1.5 rounded-2xl bg-white border border-border shadow-xl space-y-1">
+                                      <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">
+                                        Pilih Kelas Bimbel
+                                      </p>
+                                      {approvedClasses.map((cls) => {
+                                        const isSel = activeCalendarClass?.id === cls.id;
+                                        return (
+                                          <button
+                                            key={cls.id}
+                                            type="button"
+                                            onClick={() => {
+                                              setCalendarClassId(cls.id);
+                                              setCalendarFilterOpen(false);
+                                            }}
+                                            className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-semibold transition ${isSel
+                                              ? "bg-primary-soft text-primary font-bold"
+                                              : "text-ink hover:bg-bg-muted"
+                                              }`}
+                                          >
+                                            {cls.programTitle}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-4 gap-2.5">
+                            {dashboardMeetings.map(({ meetingNumber, record }) => {
+                              const tileStyle = !record
+                                ? "bg-bg-muted text-text-muted border border-border"
+                                : record.status === "hadir"
+                                  ? "bg-primary text-white"
+                                  : record.status === "alpa"
+                                    ? "bg-danger text-white"
+                                    : "bg-accent-strong text-white";
+
+                              const statusShort = !record
+                                ? "Belum"
+                                : record.status === "hadir"
+                                  ? "Hadir"
+                                  : record.status === "izin"
+                                    ? "Izin"
+                                    : record.status === "sakit"
+                                      ? "Sakit"
+                                      : "Alpa";
 
                               return (
-                                <button
+                                <div
                                   key={meetingNumber}
-                                  type="button"
-                                  onClick={() => setSelectedMeeting(record)}
-                                  className={`p-4 rounded-2xl border text-left transition hover:shadow-md flex flex-col justify-between min-h-[124px] bg-white ${badge.border}`}
+                                  className={`p-2.5 rounded-2xl flex flex-col items-center justify-center text-center min-h-[68px] ${tileStyle}`}
                                 >
-                                  <div className="flex items-center justify-between gap-2 w-full">
-                                    <span className="text-xs font-bold text-ink">
-                                      Pertemuan {meetingNumber}
-                                    </span>
-                                    <span
-                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${badge.classes}`}
-                                    >
-                                      <Icon className="w-3 h-3" />
-                                      {badge.label}
-                                    </span>
-                                  </div>
-
-                                  <div className="mt-2">
-                                    <p className="text-xs font-semibold text-ink line-clamp-2">
-                                      {record.topic}
-                                    </p>
-                                  </div>
-
-                                  <div className="mt-3 pt-2 border-t border-border w-full flex items-center justify-between text-[11px] text-text-muted">
-                                    <span className="tabular-nums">
-                                      {record.sessionDate}
-                                    </span>
-                                    {record.photoUrl && (
-                                      <span className="inline-flex items-center gap-1 text-primary font-semibold">
-                                        <ImageIcon className="w-3.5 h-3.5" />
-                                        Foto
-                                      </span>
-                                    )}
-                                  </div>
-                                </button>
+                                  <span className="text-xs font-bold tabular-nums">
+                                    P{meetingNumber}
+                                  </span>
+                                  <span className="text-[10px] opacity-90 mt-0.5">
+                                    {statusShort}
+                                  </span>
+                                </div>
                               );
                             })}
                           </div>
+
+                          <div className="pt-3 border-t border-border flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-semibold text-text-muted">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-full bg-primary" />
+                              Hadir
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-full bg-accent-strong" />
+                              Izin/Sakit
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-full bg-danger" />
+                              Alpa
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-full bg-border" />
+                              Belum Ada
+                            </span>
+                          </div>
                         </div>
+                      </div>
+
+                      {/* BENTO ROW 2: 2 Kolom Asimetris (Kiri: Progress + Kelas Bimbel | Kanan: Tabel Status Pembayaran) */}
+                      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                        {/* Kolom Kiri (4 cols): Progress Kehadiran + Kelas Bimbel yang Diikuti */}
+                        <div className="xl:col-span-4 space-y-5">
+                          <div className="bg-white rounded-3xl border border-border p-5 shadow-xs space-y-3">
+                            <div className="flex items-center justify-between">
+                              <h2 className="text-sm font-bold text-ink">
+                                Capaian Kehadiran Bulan Ini
+                              </h2>
+                              <span className="text-xs font-bold text-accent-strong tabular-nums">
+                                {overallAttendanceSummary.rate}%
+                              </span>
+                            </div>
+                            <div className="h-3 w-full rounded-full bg-bg-muted overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-accent-strong transition-all"
+                                style={{ width: `${overallAttendanceSummary.rate}%` }}
+                              />
+                            </div>
+                            <div className="flex items-center justify-between text-xs text-text-muted tabular-nums">
+                              <span>
+                                <strong className="text-ink">
+                                  {overallAttendanceSummary.hadir} sesi
+                                </strong>{" "}
+                                hadir
+                              </span>
+                              <span>dari {overallAttendanceSummary.total} sesi tercatat</span>
+                            </div>
+                          </div>
+
+                          <div className="bg-white rounded-3xl border border-border p-5 shadow-xs space-y-3">
+                            <div>
+                              <h2 className="text-base font-bold text-ink">
+                                Kelas Bimbel yang Diikuti
+                              </h2>
+                              <p className="text-xs text-text-muted">
+                                Program aktif & menunggu verifikasi
+                              </p>
+                            </div>
+                            <div className="space-y-2.5">
+                              {selectedChildEnrollments.map((cls) => (
+                                <div
+                                  key={cls.id}
+                                  className="p-3.5 rounded-2xl bg-bg-muted/70 border border-border flex items-start justify-between gap-2"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-bold text-ink truncate">
+                                      {cls.programTitle}
+                                    </p>
+                                    <p className="text-[11px] text-text-muted truncate">
+                                      {cls.selectedSchedule}
+                                    </p>
+                                    <p className="text-[11px] text-text-muted">
+                                      {getTeacherByProgramId(cls.programId)}
+                                    </p>
+                                  </div>
+                                  <span
+                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${cls.status === "approved"
+                                      ? "bg-success-soft text-success"
+                                      : cls.status === "rejected"
+                                        ? "bg-danger-soft text-danger"
+                                        : "bg-warning-soft text-warning"
+                                      }`}
+                                  >
+                                    {cls.status === "approved"
+                                      ? "Aktif"
+                                      : cls.status === "rejected"
+                                        ? "Ditolak"
+                                        : "Menunggu ACC"}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Kolom Kanan (8 cols): Status Pembayaran Semuanya (Tabel seperti Recent Activities Finexy, read-only) */}
+                        <div className="xl:col-span-8 bg-white rounded-3xl border border-border p-5 shadow-xs space-y-4">
+                          <div>
+                            <h2 className="text-base font-bold text-ink">
+                              Status Pembayaran
+                            </h2>
+                            <p className="text-xs text-text-muted">
+                              Seluruh status verifikasi pembayaran pendaftaran bimbel
+                            </p>
+                          </div>
+
+                          {/* Desktop Table */}
+                          <div className="hidden md:block overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                              <thead>
+                                <tr className="bg-bg-muted text-[11px] font-bold uppercase tracking-wider text-text-muted">
+                                  <th className="py-3 px-3.5 rounded-l-xl">ID</th>
+                                  <th className="py-3 px-3.5">Siswa & Program</th>
+                                  <th className="py-3 px-3.5">Metode</th>
+                                  <th className="py-3 px-3.5">Nominal</th>
+                                  <th className="py-3 px-3.5">Status</th>
+                                  <th className="py-3 px-3.5 rounded-r-xl">Tanggal</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-border text-sm">
+                                {enrollments.map((item) => (
+                                  <tr key={item.id}>
+                                    <td className="py-3.5 px-3.5 text-xs font-bold text-text-muted tabular-nums whitespace-nowrap">
+                                      {item.payment.id}
+                                    </td>
+                                    <td className="py-3.5 px-3.5">
+                                      <p className="font-bold text-ink text-xs">
+                                        {item.student.fullName}
+                                      </p>
+                                      <p className="text-[11px] text-text-muted">
+                                        {item.programTitle}
+                                      </p>
+                                    </td>
+                                    <td className="py-3.5 px-3.5 text-xs text-ink whitespace-nowrap">
+                                      {METHOD_LABELS[item.payment.method]}
+                                    </td>
+                                    <td className="py-3.5 px-3.5 text-xs font-bold text-ink tabular-nums whitespace-nowrap">
+                                      {formatRupiah(item.payment.amount)}
+                                    </td>
+                                    <td className="py-3.5 px-3.5 whitespace-nowrap">
+                                      <span
+                                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${item.status === "approved"
+                                          ? "bg-success-soft text-success"
+                                          : item.status === "rejected"
+                                            ? "bg-danger-soft text-danger"
+                                            : "bg-warning-soft text-warning"
+                                          }`}
+                                      >
+                                        {item.status === "approved"
+                                          ? "Terverifikasi (ACC)"
+                                          : item.status === "rejected"
+                                            ? "Ditolak"
+                                            : "Menunggu ACC"}
+                                      </span>
+                                    </td>
+                                    <td className="py-3.5 px-3.5 text-xs text-text-muted tabular-nums whitespace-nowrap">
+                                      {new Date(item.payment.submittedAt).toLocaleDateString(
+                                        "id-ID"
+                                      )}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+
+                          {/* Mobile Cards */}
+                          <div className="md:hidden space-y-3">
+                            {enrollments.map((item) => renderPaymentCard(item, true))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* TAB: KELAS BIMBEL (Daftar Kelas + Presensi 8 Pertemuan per Kelas di dalamnya) */}
+                  {activeTab === "classes" && selectedChild && (
+                    <div className="space-y-6">
+                      {activeAttendanceClass ? (
+                        /* Tampilan Presensi Per Kelas (8 Pertemuan) */
+                        <div className="space-y-6">
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => setAttendanceClassId(null)}
+                              aria-label="Kembali ke Kelas Bimbel"
+                              className="min-h-[40px] min-w-[40px] rounded-xl border border-border bg-white hover:bg-bg-muted text-ink inline-flex items-center justify-center transition"
+                            >
+                              <ArrowLeft className="w-5 h-5" />
+                            </button>
+                            <div>
+                              <h1 className="text-xl sm:text-2xl font-bold text-ink">
+                                Presensi - {activeAttendanceClass.programTitle}
+                              </h1>
+                              <p className="text-xs text-text-muted">
+                                Siswa: <strong>{selectedChild.student.fullName}</strong> •
+                                Pengajar:{" "}
+                                <strong>
+                                  {getTeacherByProgramId(activeAttendanceClass.programId)}
+                                </strong>
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Ringkasan Hadir / Izin / Sakit / Alpa */}
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            {(
+                              ["hadir", "izin", "sakit", "alpa"] as AttendanceStatus[]
+                            ).map((st) => {
+                              const badge = ATTENDANCE_BADGE[st];
+                              const Icon = badge.icon;
+                              return (
+                                <div
+                                  key={st}
+                                  className="bg-white rounded-2xl border border-border p-4 flex items-center gap-3"
+                                >
+                                  <div
+                                    className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${badge.classes}`}
+                                  >
+                                    <Icon className="w-5 h-5" />
+                                  </div>
+                                  <div>
+                                    <p className="text-xl font-bold text-ink tabular-nums">
+                                      {classAttendanceSummary[st]}
+                                    </p>
+                                    <p className="text-xs text-text-muted">{badge.label}</p>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Grid 8 Pertemuan */}
+                          {classAttendanceRecords.length === 0 ? (
+                            <div className="bg-white rounded-2xl border border-border p-10 text-center">
+                              <CalendarCheck className="w-10 h-10 text-text-muted mx-auto mb-3 opacity-60" />
+                              <p className="text-base font-bold text-ink">
+                                Riwayat kehadiran belum tersedia
+                              </p>
+                              <p className="text-sm text-text-muted mt-1">
+                                Data presensi pertemuan 1–8 akan muncul setelah pengajar
+                                mengisi absensi kelas ini.
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="bg-white rounded-2xl border border-border p-5 space-y-4">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h2 className="text-base font-bold text-ink">
+                                  Daftar Pertemuan (1 Bulan / 8 Pertemuan)
+                                </h2>
+                                <span className="text-xs text-text-muted">
+                                  Klik kartu pertemuan untuk lihat detail & foto dokumentasi
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                {eightMeetings.map(({ meetingNumber, record }) => {
+                                  if (!record) {
+                                    return (
+                                      <div
+                                        key={meetingNumber}
+                                        className="p-4 rounded-2xl border border-dashed border-border bg-bg-muted/40 flex flex-col justify-between min-h-[124px]"
+                                      >
+                                        <div className="flex items-center justify-between">
+                                          <span className="text-xs font-bold text-text-muted">
+                                            Pertemuan {meetingNumber}
+                                          </span>
+                                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-bg-muted text-text-muted">
+                                            Belum Diisi
+                                          </span>
+                                        </div>
+                                        <p className="text-xs text-text-muted mt-4">
+                                          Menunggu jadwal pertemuan
+                                        </p>
+                                      </div>
+                                    );
+                                  }
+
+                                  const badge = ATTENDANCE_BADGE[record.status];
+                                  const Icon = badge.icon;
+
+                                  return (
+                                    <button
+                                      key={meetingNumber}
+                                      type="button"
+                                      onClick={() => setSelectedMeeting(record)}
+                                      className={`p-4 rounded-2xl border text-left transition hover:shadow-md flex flex-col justify-between min-h-[124px] bg-white ${badge.border}`}
+                                    >
+                                      <div className="flex items-center justify-between gap-2 w-full">
+                                        <span className="text-xs font-bold text-ink">
+                                          Pertemuan {meetingNumber}
+                                        </span>
+                                        <span
+                                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${badge.classes}`}
+                                        >
+                                          <Icon className="w-3 h-3" />
+                                          {badge.label}
+                                        </span>
+                                      </div>
+
+                                      <div className="mt-2">
+                                        <p className="text-xs font-semibold text-ink line-clamp-2">
+                                          {record.topic}
+                                        </p>
+                                      </div>
+
+                                      <div className="mt-3 pt-2 border-t border-border w-full flex items-center justify-between text-[11px] text-text-muted">
+                                        <span className="tabular-nums">
+                                          {record.sessionDate}
+                                        </span>
+                                        {record.photoUrl && (
+                                          <span className="inline-flex items-center gap-1 text-primary font-semibold">
+                                            <ImageIcon className="w-3.5 h-3.5" />
+                                            Foto
+                                          </span>
+                                        )}
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        /* Daftar Kelas Bimbel yang Diikuti */
+                        <>
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                              <h1 className="text-2xl font-bold text-ink">Kelas Bimbel</h1>
+                              <p className="text-sm text-text-muted">
+                                Daftar kelas bimbel yang diikuti oleh{" "}
+                                <strong className="text-ink">
+                                  {selectedChild.student.fullName}
+                                </strong>{" "}
+                                ({selectedChildEnrollments.length} kelas)
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => onAddClassForChild(selectedChild)}
+                              className="min-h-[42px] px-4 rounded-xl bg-accent-strong hover:bg-accent-hover text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition shadow-sm w-fit"
+                            >
+                              <Plus className="w-4 h-4" />
+                              Tambah Kelas Bimbel
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {selectedChildEnrollments.map((cls) => {
+                              const clsTeacher = getTeacherByProgramId(cls.programId);
+                              const clsAttendanceCount =
+                                cls.status === "approved"
+                                  ? getAttendanceForEnrollment(cls.id, cls.programTitle).length
+                                  : 0;
+                              return (
+                                <article
+                                  key={cls.id}
+                                  className="bg-white rounded-xl border border-slate-200/90 border-l-[3px] border-l-slate-400/80 p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] flex flex-col justify-between gap-4 hover:shadow-md transition"
+                                >
+                                  <div className="space-y-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span
+                                        className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
+                                          cls.status === "approved"
+                                            ? "bg-slate-100 text-slate-600"
+                                            : cls.status === "rejected"
+                                              ? "bg-danger-soft text-danger"
+                                              : "bg-warning-soft text-warning"
+                                        }`}
+                                      >
+                                        {cls.status === "approved"
+                                          ? "Aktif"
+                                          : cls.status === "rejected"
+                                            ? "Ditolak"
+                                            : "Menunggu ACC"}
+                                      </span>
+                                      <span className="text-[11px] font-semibold text-slate-500">
+                                        {cls.status === "approved"
+                                          ? `${clsAttendanceCount}/8 SESI`
+                                          : "VERIFIKASI"}
+                                      </span>
+                                    </div>
+
+                                    <div>
+                                      <h2 className="text-[15px] font-bold text-ink leading-snug">
+                                        {cls.programTitle}
+                                      </h2>
+                                      <p className="text-xs font-bold text-accent-strong mt-0.5">
+                                        {cls.programTag}
+                                      </p>
+                                      <p className="text-[11px] text-slate-400 mt-1">
+                                        Ruang Kelas NextGen
+                                      </p>
+                                    </div>
+
+                                    <div className="space-y-1.5 text-xs text-slate-600 pt-1">
+                                      <p className="flex items-start gap-2">
+                                        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                                        <span>{cls.selectedSchedule}</span>
+                                      </p>
+                                      <p className="flex items-center gap-2">
+                                        <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                        <span>{clsTeacher}</span>
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  {cls.status === "approved" ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setAttendanceClassId(cls.id)}
+                                      className="w-full min-h-[38px] px-4 rounded-lg bg-accent-strong hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center justify-center gap-1 transition shadow-xs cursor-pointer"
+                                    >
+                                      <span>Lihat Detail</span>
+                                      <ChevronRight className="w-3.5 h-3.5" />
+                                    </button>
+                                  ) : cls.status === "rejected" ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setReuploadTarget(cls);
+                                        setReuploadDataUrl("");
+                                        setReuploadFileName("");
+                                        setReuploadNotes("");
+                                        setReuploadError("");
+                                      }}
+                                      className="w-full min-h-[38px] px-4 rounded-lg bg-danger hover:bg-danger-hover text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                                    >
+                                      <Upload className="w-3.5 h-3.5" />
+                                      Upload Ulang Bukti
+                                    </button>
+                                  ) : (
+                                    <div className="w-full min-h-[38px] px-4 rounded-lg bg-warning-soft text-warning text-xs font-semibold flex items-center justify-center">
+                                      Menunggu Akses Admin
+                                    </div>
+                                  )}
+                                </article>
+                              );
+                            })}
+                          </div>
+                        </>
                       )}
                     </div>
-                  ) : (
-                    /* Daftar Kelas Bimbel yang Diikuti */
-                    <>
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  )}
+
+                  {/* TAB: DATA SISWA (Edit Data Anak & Wali di Sidebar) */}
+                  {activeTab === "student-data" &&
+                    selectedChild &&
+                    currentStudentForm &&
+                    currentGuardianForm && (
+                      <div className="space-y-6">
                         <div>
-                          <h1 className="text-2xl font-bold text-ink">Kelas Bimbel</h1>
+                          <h1 className="text-2xl font-bold text-ink">Data Siswa & Wali</h1>
                           <p className="text-sm text-text-muted">
-                            Daftar kelas bimbel yang diikuti oleh{" "}
+                            Perbarui data diri{" "}
                             <strong className="text-ink">
                               {selectedChild.student.fullName}
                             </strong>{" "}
-                            ({selectedChildEnrollments.length} kelas)
+                            atau data wali murid jika ada kesalahan penulisan.
                           </p>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => onAddClassForChild(selectedChild)}
-                          className="min-h-[42px] px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition shadow-sm w-fit"
+                        <form
+                          onSubmit={handleSaveDataSiswa}
+                          className="bg-white rounded-2xl border border-border p-6 shadow-xs space-y-6"
                         >
-                          <Plus className="w-4 h-4" />
-                          Tambah Kelas Bimbel
-                        </button>
+                          <div>
+                            <h2 className="text-base font-bold text-ink mb-4">
+                              1. Data Diri Anak
+                            </h2>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div className="sm:col-span-2">
+                                <label className="block text-xs font-semibold text-ink mb-1.5">
+                                  Nama Lengkap Anak <span className="text-danger">*</span>
+                                </label>
+                                <input
+                                  type="text"
+                                  value={currentStudentForm.fullName}
+                                  onChange={(e) => {
+                                    setEditChildKey(selectedChildKey);
+                                    setEditGuardian(currentGuardianForm);
+                                    setEditStudent({
+                                      ...currentStudentForm,
+                                      fullName: e.target.value,
+                                    });
+                                  }}
+                                  className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm outline-none focus:border-primary"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-xs font-semibold text-ink mb-1.5">
+                                  Jenjang <span className="text-danger">*</span>
+                                </label>
+                                <select
+                                  value={currentStudentForm.level}
+                                  onChange={(e) => {
+                                    setEditChildKey(selectedChildKey);
+                                    setEditGuardian(currentGuardianForm);
+                                    setEditStudent({
+                                      ...currentStudentForm,
+                                      level: e.target.value as EducationLevel,
+                                    });
+                                  }}
+                                  className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm bg-white outline-none focus:border-primary"
+                                >
+                                  {(
+                                    ["Preschool", "TK", "SD", "SMP", "SMA"] as EducationLevel[]
+                                  ).map((lvl) => (
+                                    <option key={lvl} value={lvl}>
+                                      {lvl}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              <div>
+                                <label className="block text-xs font-semibold text-ink mb-1.5">
+                                  Kelas / Usia <span className="text-danger">*</span>
+                                </label>
+                                <input
+                                  type="text"
+                                  value={currentStudentForm.schoolGrade}
+                                  onChange={(e) => {
+                                    setEditChildKey(selectedChildKey);
+                                    setEditGuardian(currentGuardianForm);
+                                    setEditStudent({
+                                      ...currentStudentForm,
+                                      schoolGrade: e.target.value,
+                                    });
+                                  }}
+                                  className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm outline-none focus:border-primary"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-xs font-semibold text-ink mb-1.5">
+                                  Tanggal Lahir
+                                </label>
+                                <input
+                                  type="date"
+                                  value={currentStudentForm.birthDate}
+                                  onClick={(e) => {
+                                    try {
+                                      e.currentTarget.showPicker?.();
+                                    } catch {
+                                      // Abaikan jika browser tidak mendukung showPicker()
+                                    }
+                                  }}
+                                  onChange={(e) => {
+                                    setEditChildKey(selectedChildKey);
+                                    setEditGuardian(currentGuardianForm);
+                                    setEditStudent({
+                                      ...currentStudentForm,
+                                      birthDate: e.target.value,
+                                    });
+                                  }}
+                                  className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm outline-none focus:border-primary cursor-pointer"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-xs font-semibold text-ink mb-1.5">
+                                  Asal Sekolah <span className="text-danger">*</span>
+                                </label>
+                                <input
+                                  type="text"
+                                  value={currentStudentForm.schoolName}
+                                  onChange={(e) => {
+                                    setEditChildKey(selectedChildKey);
+                                    setEditGuardian(currentGuardianForm);
+                                    setEditStudent({
+                                      ...currentStudentForm,
+                                      schoolName: e.target.value,
+                                    });
+                                  }}
+                                  className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm outline-none focus:border-primary"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="pt-4 border-t border-border">
+                            <h2 className="text-base font-bold text-ink mb-4">
+                              2. Data Diri Wali / Orang Tua
+                            </h2>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div>
+                                <label className="block text-xs font-semibold text-ink mb-1.5">
+                                  Nama Lengkap Wali <span className="text-danger">*</span>
+                                </label>
+                                <input
+                                  type="text"
+                                  value={currentGuardianForm.fullName}
+                                  onChange={(e) => {
+                                    setEditChildKey(selectedChildKey);
+                                    setEditStudent(currentStudentForm);
+                                    setEditGuardian({
+                                      ...currentGuardianForm,
+                                      fullName: e.target.value,
+                                    });
+                                  }}
+                                  className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm outline-none focus:border-primary"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-xs font-semibold text-ink mb-1.5">
+                                  Nomor WhatsApp <span className="text-danger">*</span>
+                                </label>
+                                <input
+                                  type="text"
+                                  value={currentGuardianForm.phone}
+                                  onChange={(e) => {
+                                    setEditChildKey(selectedChildKey);
+                                    setEditStudent(currentStudentForm);
+                                    setEditGuardian({
+                                      ...currentGuardianForm,
+                                      phone: e.target.value,
+                                    });
+                                  }}
+                                  className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm outline-none focus:border-primary"
+                                />
+                              </div>
+
+                              <div className="sm:col-span-2">
+                                <label className="block text-xs font-semibold text-ink mb-1.5">
+                                  Alamat Lengkap <span className="text-danger">*</span>
+                                </label>
+                                <textarea
+                                  rows={2}
+                                  value={currentGuardianForm.address}
+                                  onChange={(e) => {
+                                    setEditChildKey(selectedChildKey);
+                                    setEditStudent(currentStudentForm);
+                                    setEditGuardian({
+                                      ...currentGuardianForm,
+                                      address: e.target.value,
+                                    });
+                                  }}
+                                  className="w-full p-3.5 rounded-xl border border-border text-sm outline-none focus:border-primary"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {dataSiswaMsg && (
+                            <div
+                              className={`p-3.5 rounded-xl text-xs font-semibold flex items-center gap-2 ${dataSiswaMsg.type === "success"
+                                ? "bg-success-soft text-success"
+                                : "bg-danger-soft text-danger"
+                                }`}
+                            >
+                              {dataSiswaMsg.type === "success" ? (
+                                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                              ) : (
+                                <AlertCircle className="w-4 h-4 shrink-0" />
+                              )}
+                              <span>{dataSiswaMsg.text}</span>
+                            </div>
+                          )}
+
+                          <div className="flex justify-end">
+                            <button
+                              type="submit"
+                              className="min-h-[44px] px-6 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold transition shadow-sm"
+                            >
+                              Simpan Data Siswa
+                            </button>
+                          </div>
+                        </form>
+                      </div>
+                    )}
+
+                  {/* TAB: STATUS PEMBAYARAN */}
+                  {activeTab === "payments" && (
+                    <div className="space-y-6">
+                      <div>
+                        <h1 className="text-2xl font-bold text-ink">Status Pembayaran</h1>
+                        <p className="text-sm text-text-muted">
+                          Riwayat pembayaran dan verifikasi admin untuk semua pendaftaran anak
+                          Anda.
+                        </p>
                       </div>
 
                       <div className="space-y-4">
-                        {selectedChildEnrollments.map((cls) => {
-                          const clsTeacher = getTeacherByProgramId(cls.programId);
-                          const clsAttendanceCount =
-                            cls.status === "approved"
-                              ? getAttendanceForEnrollment(cls.id, cls.programTitle).length
-                              : 0;
-                          return (
-                            <div
-                              key={cls.id}
-                              className="bg-white rounded-2xl border border-border overflow-hidden shadow-xs"
-                            >
-                              <div
-                                className={`h-1.5 ${
-                                  cls.status === "approved"
-                                    ? "bg-primary"
-                                    : cls.status === "rejected"
-                                    ? "bg-danger"
-                                    : "bg-warning-soft"
-                                }`}
-                              />
-                              <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                <div className="space-y-1.5">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-primary-soft text-primary uppercase">
-                                      {cls.programTag}
-                                    </span>
-                                    <span
-                                      className={`px-3 py-1 rounded-full text-[11px] font-bold ${
-                                        cls.status === "approved"
-                                          ? "bg-success-soft text-success"
-                                          : cls.status === "rejected"
-                                          ? "bg-danger-soft text-danger"
-                                          : "bg-warning-soft text-warning"
-                                      }`}
-                                    >
-                                      {cls.status === "approved"
-                                        ? "Status: Aktif"
-                                        : cls.status === "rejected"
-                                        ? "Status: Ditolak"
-                                        : "Status: Menunggu ACC Admin"}
-                                    </span>
-                                  </div>
-                                  <h2 className="text-xl font-bold text-ink">
-                                    {cls.programTitle}
-                                  </h2>
-                                  <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-text-muted pt-1">
-                                    <span className="inline-flex items-center gap-1.5">
-                                      <GraduationCap className="w-4 h-4 text-primary" />
-                                      Pengajar:{" "}
-                                      <strong className="text-ink">{clsTeacher}</strong>
-                                    </span>
-                                    <span className="inline-flex items-center gap-1.5">
-                                      <Calendar className="w-4 h-4 text-primary" />
-                                      {cls.selectedSchedule}
-                                    </span>
-                                  </div>
-                                </div>
-
-                                {cls.status === "approved" ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => setAttendanceClassId(cls.id)}
-                                    className="min-h-[44px] px-5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition shrink-0 inline-flex items-center gap-2"
-                                  >
-                                    <CalendarCheck className="w-4 h-4" />
-                                    Lihat Presensi Kelas ({clsAttendanceCount}/8)
-                                  </button>
-                                ) : cls.status === "rejected" ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setReuploadTarget(cls);
-                                      setReuploadDataUrl("");
-                                      setReuploadFileName("");
-                                      setReuploadNotes("");
-                                      setReuploadError("");
-                                    }}
-                                    className="min-h-[40px] px-4 rounded-xl bg-accent-strong text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
-                                  >
-                                    <Upload className="w-3.5 h-3.5" />
-                                    Upload Ulang Bukti
-                                  </button>
-                                ) : (
-                                  <span className="text-xs font-semibold text-warning bg-warning-soft px-3.5 py-2 rounded-xl shrink-0">
-                                    Menunggu akses Admin
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
+                        {enrollments.map((item) => renderPaymentCard(item))}
                       </div>
-                    </>
-                  )}
-                </div>
-              )}
-
-              {/* TAB: DATA SISWA (Edit Data Anak & Wali di Sidebar) */}
-              {activeTab === "student-data" &&
-                selectedChild &&
-                currentStudentForm &&
-                currentGuardianForm && (
-                  <div className="space-y-6">
-                    <div>
-                      <h1 className="text-2xl font-bold text-ink">Data Siswa & Wali</h1>
-                      <p className="text-sm text-text-muted">
-                        Perbarui data diri{" "}
-                        <strong className="text-ink">
-                          {selectedChild.student.fullName}
-                        </strong>{" "}
-                        atau data wali murid jika ada kesalahan penulisan.
-                      </p>
                     </div>
-
-                    <form
-                      onSubmit={handleSaveDataSiswa}
-                      className="bg-white rounded-2xl border border-border p-6 shadow-xs space-y-6"
-                    >
-                      <div>
-                        <h2 className="text-base font-bold text-ink mb-4">
-                          1. Data Diri Anak
-                        </h2>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="sm:col-span-2">
-                            <label className="block text-xs font-semibold text-ink mb-1.5">
-                              Nama Lengkap Anak <span className="text-danger">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              value={currentStudentForm.fullName}
-                              onChange={(e) => {
-                                setEditChildKey(selectedChildKey);
-                                setEditGuardian(currentGuardianForm);
-                                setEditStudent({
-                                  ...currentStudentForm,
-                                  fullName: e.target.value,
-                                });
-                              }}
-                              className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm outline-none focus:border-primary"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-semibold text-ink mb-1.5">
-                              Jenjang <span className="text-danger">*</span>
-                            </label>
-                            <select
-                              value={currentStudentForm.level}
-                              onChange={(e) => {
-                                setEditChildKey(selectedChildKey);
-                                setEditGuardian(currentGuardianForm);
-                                setEditStudent({
-                                  ...currentStudentForm,
-                                  level: e.target.value as EducationLevel,
-                                });
-                              }}
-                              className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm bg-white outline-none focus:border-primary"
-                            >
-                              {(
-                                ["Preschool", "TK", "SD", "SMP", "SMA"] as EducationLevel[]
-                              ).map((lvl) => (
-                                <option key={lvl} value={lvl}>
-                                  {lvl}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-semibold text-ink mb-1.5">
-                              Kelas / Usia <span className="text-danger">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              value={currentStudentForm.schoolGrade}
-                              onChange={(e) => {
-                                setEditChildKey(selectedChildKey);
-                                setEditGuardian(currentGuardianForm);
-                                setEditStudent({
-                                  ...currentStudentForm,
-                                  schoolGrade: e.target.value,
-                                });
-                              }}
-                              className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm outline-none focus:border-primary"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-semibold text-ink mb-1.5">
-                              Tanggal Lahir
-                            </label>
-                            <input
-                              type="date"
-                              value={currentStudentForm.birthDate}
-                              onChange={(e) => {
-                                setEditChildKey(selectedChildKey);
-                                setEditGuardian(currentGuardianForm);
-                                setEditStudent({
-                                  ...currentStudentForm,
-                                  birthDate: e.target.value,
-                                });
-                              }}
-                              className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm outline-none focus:border-primary"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-semibold text-ink mb-1.5">
-                              Asal Sekolah <span className="text-danger">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              value={currentStudentForm.schoolName}
-                              onChange={(e) => {
-                                setEditChildKey(selectedChildKey);
-                                setEditGuardian(currentGuardianForm);
-                                setEditStudent({
-                                  ...currentStudentForm,
-                                  schoolName: e.target.value,
-                                });
-                              }}
-                              className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm outline-none focus:border-primary"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="pt-4 border-t border-border">
-                        <h2 className="text-base font-bold text-ink mb-4">
-                          2. Data Diri Wali / Orang Tua
-                        </h2>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-xs font-semibold text-ink mb-1.5">
-                              Nama Lengkap Wali <span className="text-danger">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              value={currentGuardianForm.fullName}
-                              onChange={(e) => {
-                                setEditChildKey(selectedChildKey);
-                                setEditStudent(currentStudentForm);
-                                setEditGuardian({
-                                  ...currentGuardianForm,
-                                  fullName: e.target.value,
-                                });
-                              }}
-                              className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm outline-none focus:border-primary"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-semibold text-ink mb-1.5">
-                              Nomor WhatsApp <span className="text-danger">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              value={currentGuardianForm.phone}
-                              onChange={(e) => {
-                                setEditChildKey(selectedChildKey);
-                                setEditStudent(currentStudentForm);
-                                setEditGuardian({
-                                  ...currentGuardianForm,
-                                  phone: e.target.value,
-                                });
-                              }}
-                              className="w-full min-h-[44px] px-4 rounded-xl border border-border text-sm outline-none focus:border-primary"
-                            />
-                          </div>
-
-                          <div className="sm:col-span-2">
-                            <label className="block text-xs font-semibold text-ink mb-1.5">
-                              Alamat Lengkap <span className="text-danger">*</span>
-                            </label>
-                            <textarea
-                              rows={2}
-                              value={currentGuardianForm.address}
-                              onChange={(e) => {
-                                setEditChildKey(selectedChildKey);
-                                setEditStudent(currentStudentForm);
-                                setEditGuardian({
-                                  ...currentGuardianForm,
-                                  address: e.target.value,
-                                });
-                              }}
-                              className="w-full p-3.5 rounded-xl border border-border text-sm outline-none focus:border-primary"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {dataSiswaMsg && (
-                        <div
-                          className={`p-3.5 rounded-xl text-xs font-semibold flex items-center gap-2 ${
-                            dataSiswaMsg.type === "success"
-                              ? "bg-success-soft text-success"
-                              : "bg-danger-soft text-danger"
-                          }`}
-                        >
-                          {dataSiswaMsg.type === "success" ? (
-                            <CheckCircle2 className="w-4 h-4 shrink-0" />
-                          ) : (
-                            <AlertCircle className="w-4 h-4 shrink-0" />
-                          )}
-                          <span>{dataSiswaMsg.text}</span>
-                        </div>
-                      )}
-
-                      <div className="flex justify-end">
-                        <button
-                          type="submit"
-                          className="min-h-[44px] px-6 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold transition shadow-sm"
-                        >
-                          Simpan Data Siswa
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                )}
-
-              {/* TAB: STATUS PEMBAYARAN */}
-              {activeTab === "payments" && (
-                <div className="space-y-6">
-                  <div>
-                    <h1 className="text-2xl font-bold text-ink">Status Pembayaran</h1>
-                    <p className="text-sm text-text-muted">
-                      Riwayat pembayaran dan verifikasi admin untuk semua pendaftaran anak
-                      Anda.
-                    </p>
-                  </div>
-
-                  <div className="space-y-4">
-                    {enrollments.map((item) => renderPaymentCard(item))}
-                  </div>
-                </div>
+                  )}
+                </>
               )}
-            </>
-          )}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
 
@@ -1786,7 +1839,7 @@ export function ParentPanel({
                   Upload Ulang Bukti Pembayaran
                 </h3>
                 <p className="text-xs text-text-muted">
-                  {reuploadTarget.student.fullName} — {reuploadTarget.programTitle}
+                  {reuploadTarget.student.fullName} - {reuploadTarget.programTitle}
                 </p>
               </div>
               <button
@@ -1891,7 +1944,7 @@ export function ParentPanel({
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
-                Bukti Pembayaran — {previewProof.payment.id}
+                Bukti Pembayaran - {previewProof.payment.id}
               </h3>
               <button
                 type="button"
@@ -2005,11 +2058,10 @@ export function ParentPanel({
 
               {passwordMsg && (
                 <div
-                  className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
-                    passwordMsg.type === "success"
-                      ? "bg-success-soft text-success"
-                      : "bg-danger-soft text-danger"
-                  }`}
+                  className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${passwordMsg.type === "success"
+                    ? "bg-success-soft text-success"
+                    : "bg-danger-soft text-danger"
+                    }`}
                 >
                   {passwordMsg.type === "success" ? (
                     <CheckCircle2 className="w-4 h-4 shrink-0" />

@@ -1,8 +1,8 @@
-# PRD — Website NextGen Bimbingan Belajar (MVP Prototype)
+# PRD - Website NextGen Bimbingan Belajar (MVP Prototype)
 
 | Item | Isi |
 |---|---|
-| ID Tim | A26-CS009 (Asah 2026 — Capstone) |
+| ID Tim | A26-CS009 (Asah 2026 - Capstone) |
 | UMKM | NextGen (dulu NextGen Academy), Loa Bakung, Samarinda |
 | PIC UMKM | Vina Zahrotun Kamila |
 | Judul Use Case | Digitalisasi Administrasi dan Perluasan Jangkauan Pemasaran Bimbingan Belajar NextGen |
@@ -81,7 +81,7 @@ UX principle: pengguna terbiasa kertas, jadi UI harus sederhana, label bahasa In
 
 ## 6. Kebutuhan Fungsional & Acceptance Criteria
 
-### F3 — Autentikasi & Role
+### F3 - Autentikasi & Role
 - FR-3.1 Login dengan email + password. Redirect sesuai role: admin → `/admin`, pengajar → `/teacher`, orang tua → `/parent`.
 - FR-3.2 Password disimpan ter-hash (bcrypt/argon2) atau memakai provider auth (lihat Bagian 9).
 - FR-3.3 Setiap route & endpoint dilindungi sesuai role; akses terlarang → 403 / redirect.
@@ -89,14 +89,14 @@ UX principle: pengguna terbiasa kertas, jadi UI harus sederhana, label bahasa In
 - AC: password kosong/salah → ditolak dengan pesan validasi; pengajar tidak bisa membuka `/admin`; orang tua hanya bisa melihat data anaknya sendiri.
 - `[ASUMSI]` Akun dibuat oleh admin / seed. Tidak ada registrasi mandiri & lupa password pada MVP.
 
-### F4 — Landing Page Publik (`/`)
+### F4 - Landing Page Publik (`/`)
 - FR-4.1 Bagian: Hero, Tentang NextGen, Program (Calistung, Bahasa Inggris, Tutor VIP ke rumah, Coding 3 bulan), Jenjang (Preschool, TK, SD, SMP, SMA), Jam Operasional, Lokasi (alamat teks + peta embed/gambar statis), Kontak, Chatbot widget.
 - FR-4.2 Tombol login ke sistem.
 - FR-4.3 Responsif (mobile-first), SEO dasar (title, meta description, Open Graph).
 - AC: dapat diakses tanpa login; semua info sesuai data wawancara; tidak ada data siswa.
 - `[PERLU KONFIRMASI]` jam operasional, alamat lengkap, kontak, harga (tampilkan atau tidak), logo & foto resmi.
 
-### F5 — Data Siswa, Pendaftaran, Kelas/Program (Admin)
+### F5 - Data Siswa, Pendaftaran, Kelas/Program (Admin)
 - FR-5.1 Siswa: tambah, lihat daftar (pagination), detail, ubah, hapus/nonaktifkan, **cari** (nama).
 - FR-5.2 Kelas/Program: CRUD program & kelas (nama, program, jenjang, pengajar, jadwal hari/jam).
 - FR-5.3 Pendaftaran: daftarkan siswa ke satu atau lebih kelas (enrollment), status aktif/selesai.
@@ -104,7 +104,7 @@ UX principle: pengguna terbiasa kertas, jadi UI harus sederhana, label bahasa In
 - FR-5.5 Validasi: kolom wajib tidak boleh kosong; format tanggal/email valid; tidak boleh enrollment ganda siswa+kelas.
 - AC: data tersimpan di DB, tampil benar, dapat diubah & dicari; input tidak valid ditolak dengan pesan jelas.
 
-### F6 — Presensi per Kelas per Sesi (Pengajar)
+### F6 - Presensi per Kelas per Sesi (Pengajar)
 - FR-6.1 Pengajar hanya melihat kelas yang diampunya.
 - FR-6.2 Pilih kelas → pilih/buat sesi (tanggal, jam, topik opsional) → daftar siswa terdaftar tampil dengan pilihan status: **Hadir / Izin / Sakit / Alpa**, catatan opsional.
 - FR-6.3 Simpan seluruh presensi sekali kirim (bulk). Edit presensi sesi yang sama diizinkan (upsert).
@@ -112,20 +112,20 @@ UX principle: pengguna terbiasa kertas, jadi UI harus sederhana, label bahasa In
 - FR-6.5 Kegagalan unggah foto tidak boleh membatalkan penyimpanan presensi teks.
 - AC: presensi tersimpan sesuai siswa+kelas+sesi; input belum lengkap (ada siswa belum diberi status / kelas/sesi belum dipilih) ditolak dengan pesan validasi.
 
-### F7 — Riwayat Kehadiran Anak (Orang Tua)
+### F7 - Riwayat Kehadiran Anak (Orang Tua)
 - FR-7.1 Daftar anak milik orang tua login → pilih anak.
 - FR-7.2 Tabel/list riwayat: tanggal, kelas, status, catatan, foto (jika ada). Filter bulan/kelas.
 - FR-7.3 Ringkasan sederhana (jumlah hadir/izin/sakit/alpa, % kehadiran).
 - AC: data identik dengan input pengajar; jika belum ada data → tampil "Riwayat kehadiran belum tersedia".
 
-### F8 — Dashboard Rekap & Visualisasi (Admin, tambahan)
+### F8 - Dashboard Rekap & Visualisasi (Admin, tambahan)
 - FR-8.1 Kartu ringkasan: total siswa aktif, total kelas, rata-rata kehadiran.
 - FR-8.2 Grafik: % kehadiran per kelas/program (bar), tren kehadiran per minggu/bulan (line), distribusi status (pie/donut).
 - FR-8.3 Filter: program, kelas, rentang tanggal.
 - FR-8.4 Data kosong → pesan "Riwayat kehadiran belum tersedia".
 - Catatan: agregasi dilakukan di SQL/endpoint (`/api/admin/attendance/summary`). Skrip eksplorasi/analisis (Python/Pandas/Colab) tetap dibuat tim Data Science sebagai bagian Main Quest, dan logika finalnya dipindahkan ke query/endpoint.
 
-### F9 — Chatbot Info Layanan (tambahan)
+### F9 - Chatbot Info Layanan (tambahan)
 - FR-9.1 Widget chat mengambang di landing page, tanpa login.
 - FR-9.2 Menjawab seputar: program, jenjang, jam operasional, lokasi, alur pendaftaran umum.
 - FR-9.3 Jawaban **grounded** pada basis pengetahuan (`faq_entries` / dokumen info NextGen). Pertanyaan di luar cakupan/tidak jelas → "Maaf, informasi tersebut belum tersedia. Silakan hubungi admin NextGen." Tidak boleh mengarang harga/jadwal/janji.
@@ -149,7 +149,7 @@ faq_entries      (id PK, category, question, answer, keywords TEXT[])      -- ba
 chat_logs        (id PK, question, answer, source ENUM[llm,fallback], created_at)   -- opsional, tanpa PII
 ```
 Index: `students(full_name)`, `attendance(student_id, session_id)`, `class_sessions(class_id, session_date)`.
-Relasi: orang tua 1—N siswa; kelas 1—N sesi; siswa N—N kelas via enrollments.
+Relasi: orang tua 1-N siswa; kelas 1-N sesi; siswa N-N kelas via enrollments.
 `[ASUMSI]` Foto disimpan per sesi (`class_sessions.photo_url`). Bila per siswa, pindahkan ke `attendance.photo_url`.
 
 ### Data dummy (seed script)
@@ -174,7 +174,7 @@ Semua respons: `{ "data": ..., "error": null | { "code", "message", "fields?" } 
 | GET | `/api/teacher/classes` | teacher | Kelas yang diampu |
 | GET/POST | `/api/classes/:id/sessions` | teacher/admin | List/buat sesi |
 | GET | `/api/sessions/:id/attendance` | teacher/admin | Daftar siswa + status |
-| PUT | `/api/sessions/:id/attendance` | teacher | Simpan presensi bulk (+ foto multipart opsional) |
+| PUT | `/api/sessions/:id/attendance` | teacher | Simpan bulk (+ foto multipart opsional) |
 | GET | `/api/parent/children` | parent | Daftar anak |
 | GET | `/api/parent/children/:id/attendance` | parent (hanya anaknya) | Riwayat kehadiran |
 | GET | `/api/admin/attendance/summary` | admin | Agregasi untuk dashboard |
@@ -221,7 +221,7 @@ Aturan: validasi input di server (schema validator, mis. Zod), otorisasi per-rol
 /admin/students/[id]   Detail + enrollment
 /admin/classes         Program & kelas
 /admin/users           Akun pengajar & orang tua
-/teacher               Kelas saya
+/teacher               Kelas Mengajar
 /teacher/classes/[id]  Daftar sesi + buat sesi
 /teacher/sessions/[id] Form presensi (+ unggah foto)
 /parent                Pilih anak

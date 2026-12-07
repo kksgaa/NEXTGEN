@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { X } from "lucide-react";
+import { LogOut, X } from "lucide-react";
+import { LogoutConfirmModal } from "@/components/ui/logout-confirm-modal";
 import {
   clearSession,
   formatRupiah,
@@ -28,6 +29,7 @@ export default function AdminVerificationPage() {
   const [previewItem, setPreviewItem] = useState<ParentEnrollment | null>(null);
   const [rejectTarget, setRejectTarget] = useState<ParentEnrollment | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const loadData = useCallback(() => {
     const s = getSession();
@@ -61,7 +63,8 @@ export default function AdminVerificationPage() {
     setRejectReason("");
   };
 
-  const handleLogout = () => {
+  const handleConfirmLogout = () => {
+    setShowLogoutConfirm(false);
     clearSession();
     router.push("/login");
   };
@@ -88,9 +91,10 @@ export default function AdminVerificationPage() {
 
           <button
             type="button"
-            onClick={handleLogout}
-            className="min-h-[38px] px-4 rounded-xl bg-danger hover:bg-danger-hover text-white text-xs font-bold transition"
+            onClick={() => setShowLogoutConfirm(true)}
+            className="min-h-[38px] px-4 rounded-xl bg-danger hover:bg-danger-hover text-white text-xs font-bold inline-flex items-center gap-2 transition shadow-sm"
           >
+            <LogOut className="w-4 h-4" />
             Keluar
           </button>
         </div>
@@ -128,11 +132,10 @@ export default function AdminVerificationPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
-                className={`pb-3 text-sm font-semibold whitespace-nowrap border-b-2 transition ${
-                  isActive
+                className={`pb-3 text-sm font-semibold whitespace-nowrap border-b-2 transition ${isActive
                     ? "border-primary text-primary"
                     : "border-transparent text-text-muted hover:text-ink"
-                }`}
+                  }`}
               >
                 {tab.label}
               </button>
@@ -201,19 +204,18 @@ export default function AdminVerificationPage() {
 
                       <td className="py-4 px-4 align-top whitespace-nowrap">
                         <span
-                          className={`text-xs font-bold ${
-                            item.status === "approved"
+                          className={`text-xs font-bold ${item.status === "approved"
                               ? "text-success"
                               : item.status === "rejected"
-                              ? "text-danger"
-                              : "text-warning"
-                          }`}
+                                ? "text-danger"
+                                : "text-warning"
+                            }`}
                         >
                           {item.status === "approved"
                             ? "• Disetujui"
                             : item.status === "rejected"
-                            ? "• Ditolak"
-                            : "• Menunggu ACC"}
+                              ? "• Ditolak"
+                              : "• Menunggu ACC"}
                         </span>
                       </td>
 
@@ -257,19 +259,18 @@ export default function AdminVerificationPage() {
                       <p className="text-xs text-text-muted">{item.programTitle}</p>
                     </div>
                     <span
-                      className={`text-xs font-bold shrink-0 ${
-                        item.status === "approved"
+                      className={`text-xs font-bold shrink-0 ${item.status === "approved"
                           ? "text-success"
                           : item.status === "rejected"
-                          ? "text-danger"
-                          : "text-warning"
-                      }`}
+                            ? "text-danger"
+                            : "text-warning"
+                        }`}
                     >
                       {item.status === "approved"
                         ? "Disetujui"
                         : item.status === "rejected"
-                        ? "Ditolak"
-                        : "Menunggu ACC"}
+                          ? "Ditolak"
+                          : "Menunggu ACC"}
                     </span>
                   </div>
 
@@ -329,7 +330,7 @@ export default function AdminVerificationPage() {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
-                Bukti Pembayaran — {previewItem.student.fullName}
+                Bukti Pembayaran - {previewItem.student.fullName}
               </h3>
               <button
                 type="button"
@@ -399,6 +400,12 @@ export default function AdminVerificationPage() {
           </form>
         </div>
       )}
+
+      <LogoutConfirmModal
+        open={showLogoutConfirm}
+        onCancel={() => setShowLogoutConfirm(false)}
+        onConfirm={handleConfirmLogout}
+      />
     </div>
   );
 }

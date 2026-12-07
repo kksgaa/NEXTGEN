@@ -1,7 +1,7 @@
-# STYLEGUIDE — Tampilan Website NextGen
+# STYLEGUIDE - Tampilan Website NextGen
 
 > **Fungsi file ini:** menjelaskan *bagaimana tampilannya*. Semua nilai warna/ukuran dipakai sebagai **design token** (CSS variable / Tailwind theme). Jangan menulis nilai hex langsung di komponen.
-> Versi 0.2 — palet diambil dari **logo resmi NextGen** (diukur langsung dari gambar logo), lalu dilengkapi varian gelap agar lolos kontras aksesibilitas.
+> Versi 0.2 - palet diambil dari **logo resmi NextGen** (diukur langsung dari gambar logo), lalu dilengkapi varian gelap agar lolos kontras aksesibilitas.
 
 ## 1. Identitas Visual dari Logo
 
@@ -39,7 +39,7 @@ Logo NextGen berupa huruf **N** dan **G** yang tersusun dari blok-blok puzzle be
 | **Hijau** | `#84BC44` | `#4A7A1C` | `#EDF6E1` | Sukses, status Hadir |
 | **Teal** | `#3AADA6` | `#1F7A75` | `#E3F4F3` | Info, status Sakit, hiasan |
 | **Ungu** | `#70458C` | `#5A3573` | `#EFE8F4` | Hiasan, program Coding |
-| **Merah** *(bukan dari logo)* | `#C62828` | — | `#FBE9E9` | **Error/bahaya**, status Alpa, hapus |
+| **Merah** *(bukan dari logo)* | `#C62828` | - | `#FBE9E9` | **Error/bahaya**, status Alpa, hapus |
 
 Merah ditambahkan karena oranye logo terlalu dekat dengan peringatan/aksen dan tidak cukup jelas sebagai tanda error.
 
@@ -185,7 +185,7 @@ Recharts; garis tipis, tanpa 3D, grid horizontal halus; judul, label sumbu, lege
 | Error | Pesan ramah + tombol "Coba lagi" |
 | 403/404 | Halaman khusus dengan tautan kembali ke beranda role |
 
-## 10. Landing Page — Struktur Visual
+## 10. Landing Page - Struktur Visual
 1. **Hero:** latar putih + doodle tipis (6–10%), logo/judul besar, subjudul, CTA oranye "Tanya Kami" (membuka chatbot) + tombol sekunder "Lihat Program".
 2. **Tentang:** 2–3 kalimat + ikon poin keunggulan dalam lingkaran warna logo.
 3. **Program:** 4 kartu dengan garis aksen warna (Calistung, Bahasa Inggris, Tutor VIP, Coding 3 bulan).
@@ -204,7 +204,7 @@ Foto/ilustrasi: milik NextGen atau bebas hak cipta; tidak boleh memuat foto anak
 
 ## 12. Nada Bahasa (Microcopy)
 - Sopan, singkat, hangat; gunakan "Anda".
-- Tombol berupa kata kerja: "Simpan presensi", "Tambah siswa", "Masuk".
+- Tombol berupa kata kerja: "Simpan", "Tambah siswa", "Masuk".
 - Error: sebut masalah + cara memperbaiki. Sukses: konfirmasi singkat ("Presensi tersimpan").
 - Hindari istilah teknis di UI pengguna.
 - Format tanggal `Senin, 8 Desember 2026`; waktu 24 jam `15.30`; zona WITA.
