@@ -7,7 +7,13 @@ export function LenisProvider({ children }: { children: ReactNode }) {
   return (
     <ReactLenis
       root
-      options={{ lerp: 0.1, duration: 1.5, smoothWheel: true, autoResize: true }}
+      options={{
+        lerp: 0.1,
+        duration: 1.5,
+        smoothWheel: true,
+        autoResize: true,
+        anchors: true,
+      }}
     >
       {children}
     </ReactLenis>

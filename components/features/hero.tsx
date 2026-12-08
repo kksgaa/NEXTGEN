@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { motion } from "framer-motion";
 import { FlowButton } from "@/components/ui/flow-button";
 
@@ -28,9 +27,6 @@ export default function Hero() {
           transition={{ duration: 0.6 }}
           className="mb-6 inline-block"
         >
-          <span className="inline-block px-4 py-1.5 bg-white/20 backdrop-blur-md border border-white/30 text-white text-xs font-medium rounded-full shadow-sm">
-            NEXTGEN • 
-          </span>
         </motion.div>
 
         <motion.h1 
@@ -57,13 +53,16 @@ export default function Hero() {
           transition={{ duration: 0.8, delay: 0.6 }}
           className="mt-12 flex flex-col sm:flex-row justify-center items-center gap-6"
         >
-          <Link href="#program-jenjang" className="w-full sm:w-auto">
-            <FlowButton text="Lihat Program" />
-          </Link>
-          
-          <Link href="/register">
-             <FlowButton text="Daftar Akun" />
-          </Link>
+          <FlowButton
+            text="Daftar Sekarang"
+            href="/register"
+            variant="primary"
+          />
+          <FlowButton
+            text="Lihat Program"
+            href="#program-jenjang"
+            variant="secondary"
+          />
         </motion.div>
       </div>
     </section>

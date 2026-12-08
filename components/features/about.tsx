@@ -49,7 +49,7 @@ export default function AboutTabs() {
   };
 
   return (
-    <section id="tentang" className="py-24 px-6 bg-slate-50">
+    <section id="tentang" className="py-24 px-6 bg-slate-50 scroll-mt-24">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-16">
           <h2 className="text-4xl md:text-5xl font-poppins font-bold text-ink mb-4">

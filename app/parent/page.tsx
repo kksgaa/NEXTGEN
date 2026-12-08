@@ -25,6 +25,12 @@ export default function ParentPage() {
   const [loading, setLoading] = useState(true);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
+  const [prefillProgramId] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    const params = new URLSearchParams(window.location.search);
+    return params.get("program") ?? "";
+  });
+
   const loadData = useCallback(() => {
     const currentSession = getSession();
     if (!currentSession || currentSession.role !== "parent") {
@@ -78,6 +84,7 @@ export default function ParentPage() {
         <ParentOnboarding
           session={session}
           isAddingChild={enrollments.length > 0 && !addingClassForChild}
+          prefillProgramId={prefillProgramId}
           prefillStudent={addingClassForChild?.student}
           prefillGuardian={addingClassForChild?.guardian}
           onCancel={

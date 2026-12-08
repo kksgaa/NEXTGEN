@@ -38,6 +38,7 @@ interface ParentOnboardingProps {
   onCancel?: () => void;
   onLogout: () => void;
   isAddingChild?: boolean;
+  prefillProgramId?: string;
   prefillStudent?: StudentProfile;
   prefillGuardian?: GuardianProfile;
 }
@@ -65,15 +66,25 @@ export function ParentOnboarding({
   onCancel,
   onLogout,
   isAddingChild = false,
+  prefillProgramId,
   prefillStudent,
   prefillGuardian,
 }: ParentOnboardingProps) {
+  const initialProgram = prefillProgramId
+    ? (BIMBEL_PROGRAMS.find((p) => p.id === prefillProgramId) ?? null)
+    : null;
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [levelFilter, setLevelFilter] = useState<"Semua" | EducationLevel>(
-    prefillStudent?.level || "Semua"
+    initialProgram
+      ? initialProgram.levels[0]
+      : prefillStudent?.level || "Semua"
   );
-  const [selectedProgram, setSelectedProgram] = useState<BimbelProgram | null>(null);
-  const [selectedSchedule, setSelectedSchedule] = useState("");
+  const [selectedProgram, setSelectedProgram] = useState<BimbelProgram | null>(
+    initialProgram
+  );
+  const [selectedSchedule, setSelectedSchedule] = useState(
+    initialProgram?.scheduleOptions[0] ?? ""
+  );
   const birthDateRef = useRef<HTMLInputElement>(null);
 
   const openDatePicker = () => {
@@ -89,7 +100,7 @@ export function ParentOnboarding({
       ? { ...prefillStudent }
       : {
         fullName: "",
-        level: "SD",
+        level: initialProgram ? initialProgram.levels[0] : "SD",
         schoolGrade: "",
         birthDate: "",
         schoolName: "",
