@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff, CheckCircle2 } from "lucide-react";
+import { Eye, EyeOff, CheckCircle2, ArrowLeft } from "lucide-react";
 import {
   getEffectivePassword,
   getProfileAvatar,
@@ -22,15 +22,29 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<UserRole>("parent");
+  const [selectedRole, setSelectedRole] = useState<UserRole>(() => {
+    if (typeof window === "undefined") return "parent";
+    const params = new URLSearchParams(window.location.search);
+    const role = params.get("role");
+    if (role === "parent" || role === "teacher" || role === "admin") {
+      return role;
+    }
+    if (params.get("registered") === "true") return "parent";
+    return "parent";
+  });
   const [error, setError] = useState("");
-  const [justRegistered, setJustRegistered] = useState(false);
+  const [justRegistered] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const params = new URLSearchParams(window.location.search);
+    return params.get("registered") === "true";
+  });
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("registered") === "true") {
-      setJustRegistered(true);
-      setSelectedRole("parent");
+    const preselectProgram = params.get("program");
+    if (preselectProgram) {
+      localStorage.setItem("nextgen_preselected_program", preselectProgram);
     }
   }, []);
 
@@ -71,9 +85,21 @@ export default function LoginPage() {
         role: user.role,
         avatarDataUrl: getProfileAvatar(user.email),
       });
-      if (user.role === "admin") router.push("/admin");
-      else if (user.role === "teacher") router.push("/teacher");
-      else router.push("/parent");
+      if (user.role === "admin") {
+        localStorage.removeItem("nextgen_preselected_program");
+        router.push("/admin");
+      } else if (user.role === "teacher") {
+        localStorage.removeItem("nextgen_preselected_program");
+        router.push("/teacher");
+      } else {
+        const preselectedProgram = localStorage.getItem("nextgen_preselected_program");
+        localStorage.removeItem("nextgen_preselected_program");
+        if (preselectedProgram) {
+          router.push(`/parent?program=${encodeURIComponent(preselectedProgram)}`);
+        } else {
+          router.push("/parent");
+        }
+      }
     } else {
       setError("Email, kata sandi, atau pilihan role tidak sesuai.");
     }
@@ -81,6 +107,14 @@ export default function LoginPage() {
 
   return (
     <>
+      <button
+        type="button"
+        onClick={() => router.back()}
+        className="mb-4 flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-biru-primer transition-colors focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none rounded"
+      >
+        <ArrowLeft size={16} />
+        Kembali
+      </button>
       <h2 className="text-center text-2xl font-bold text-slate-900 mb-6">Masuk ke Sistem</h2>
 
       {justRegistered && (

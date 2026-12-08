@@ -1,8 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import AnimatedTitle from "@/components/ui/animated-title";
+
+function openChatbotAboutProgram(programTitle: string) {
+  window.dispatchEvent(
+    new CustomEvent("open-nextgen-chat", {
+      detail: {
+        question: `Halo, saya ingin bertanya tentang program ${programTitle} di NextGen. Bisa jelaskan detailnya?`,
+      },
+    })
+  );
+}
 
 export default function ProgramsAndLevels() {
   const [activeTab, setActiveTab] = useState("Preschool");
@@ -17,6 +28,7 @@ export default function ProgramsAndLevels() {
 
   const programs = [
     {
+      id: "bimbel-mapel",
       title: "Bimbel Mata Pelajaran",
       subtitle: "Matematika & IPAS untuk SD - SMA",
       tag: "SD, SMP, SMA",
@@ -29,6 +41,7 @@ export default function ProgramsAndLevels() {
       levels: ["SD", "SMP", "SMA"]
     },
     {
+      id: "kelas-coding",
       title: "Kelas Coding",
       subtitle: "Computational Thinking & Logika",
       tag: "Mulai Usia 5 Tahun",
@@ -42,6 +55,7 @@ export default function ProgramsAndLevels() {
       levels: ["SD", "SMP", "SMA"]
     },
     {
+      id: "kelas-calistung",
       title: "Kelas Calistung",
       subtitle: "Baca, Tulis, Hitung Montessori",
       tag: "Usia 4-8 Tahun",
@@ -54,6 +68,7 @@ export default function ProgramsAndLevels() {
       levels: ["Preschool", "TK"]
     },
     {
+      id: "kelas-inggris",
       title: "Kelas Bahasa Inggris",
       subtitle: "Interactive English for Kids",
       tag: "Pre-School to Beginner",
@@ -66,6 +81,7 @@ export default function ProgramsAndLevels() {
       levels: ["Preschool", "TK", "SD"]
     },
     {
+      id: "pengembangan-karir",
       title: "Pengembangan Karir",
       subtitle: "Skill Digital & Daya Saing",
       tag: "Umum & Profesional",
@@ -105,7 +121,7 @@ export default function ProgramsAndLevels() {
                 key={lvl.id}
                 onClick={() => setActiveTab(lvl.id)}
                 aria-pressed={activeTab === lvl.id}
-                className={`px-8 py-3 rounded-full font-bold transition-all duration-300 text-sm border-2 whitespace-nowrap ${
+                className={`px-8 py-3 rounded-full font-bold transition-all duration-300 text-sm border-2 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none ${
                   activeTab === lvl.id
                     ? "bg-biru-primer text-white border-biru-primer shadow-lg shadow-biru-primer/20"
                     : "bg-white text-ink border-slate-200 hover:border-biru-primer/50 hover:bg-slate-50"
@@ -133,7 +149,7 @@ export default function ProgramsAndLevels() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: idx * 0.1 }}
-              className={`relative flex flex-col p-8 rounded-3xl text-left transition-shadow border ${prog.highlight ? 'bg-biru-primer text-white shadow-xl' : 'bg-white border-border text-ink hover:shadow-lg'}`}
+              className={`relative flex flex-col h-full p-8 rounded-3xl text-left transition-shadow border ${prog.highlight ? 'bg-biru-primer text-white shadow-xl' : 'bg-white border-border text-ink hover:shadow-lg'}`}
             >
               {prog.highlight && (
                 <div className="absolute -top-3 right-6 bg-aksen-oranye text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
@@ -169,9 +185,22 @@ export default function ProgramsAndLevels() {
                   ))}
                 </ul>
 
-                <button className={`w-full py-3 font-bold rounded-xl transition text-sm ${prog.highlight ? 'bg-white text-biru-primer hover:bg-white/90' : 'bg-ink text-white hover:bg-ink/90'}`}>
-                  {prog.cta}
-                </button>
+                {prog.id === "pengembangan-karir" ? (
+                  <button
+                    type="button"
+                    onClick={() => openChatbotAboutProgram(prog.title)}
+                    className={`flex items-center justify-center w-full py-3 font-bold rounded-xl transition text-sm focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none ${prog.highlight ? 'bg-white text-biru-primer hover:bg-white/90' : 'bg-ink text-white hover:bg-ink/90'}`}
+                  >
+                    {prog.cta}
+                  </button>
+                ) : (
+                  <Link
+                    href={`/register?program=${encodeURIComponent(prog.id)}`}
+                    className={`flex items-center justify-center w-full py-3 font-bold rounded-xl transition text-sm focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none ${prog.highlight ? 'bg-white text-biru-primer hover:bg-white/90' : 'bg-ink text-white hover:bg-ink/90'}`}
+                  >
+                    {prog.cta}
+                  </Link>
+                )}
               </div>
             </motion.article>
           ))}
@@ -194,7 +223,11 @@ export default function ProgramsAndLevels() {
             <p className="text-sm text-text-muted leading-relaxed mb-12">
               Tim konselor akademik NextGen siap membantu memilihkan kelas tatap muka atau program yang paling cocok untuk putra-putri Anda.
             </p>
-            <button className="mt-auto w-full py-3 bg-white border border-border text-ink font-bold rounded-xl hover:bg-gray-100 transition text-sm">
+            <button
+              type="button"
+              onClick={() => openChatbotAboutProgram(activeTab)}
+              className="mt-auto flex items-center justify-center w-full py-3 bg-white border border-border text-ink font-bold rounded-xl hover:bg-gray-100 transition text-sm focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none"
+            >
               Konsultasi Sekarang
             </button>
           </motion.article>
@@ -202,4 +235,4 @@ export default function ProgramsAndLevels() {
       </div>
     </section>
   );
-} 
+}

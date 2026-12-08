@@ -187,16 +187,23 @@ export function AIChatCard({
           <textarea
             ref={textareaRef}
             value={userMessage}
-            onChange={(event) => setUserMessage(event.target.value)}
+            onChange={(event) =>
+              setUserMessage(event.target.value.slice(0, 300))
+            }
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
             disabled={isLoading}
             rows={2}
+            maxLength={300}
             className="w-full resize-none bg-transparent text-sm leading-5 text-ink outline-none placeholder:text-text-muted disabled:opacity-60"
             aria-label="Ketik pesan"
           />
           <div className="mt-2 flex items-center justify-between">
-            <motion.button
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-text-muted tabular-nums">
+                {userMessage.length}/300
+              </span>
+              <motion.button
               type="button"
               onClick={onAttach}
               whileHover={{ rotate: 90 }}
@@ -207,6 +214,7 @@ export function AIChatCard({
             >
               <Plus className="h-4 w-4" />
             </motion.button>
+            </div>
             <motion.button
               type="button"
               onClick={() => handleSend(userMessage)}

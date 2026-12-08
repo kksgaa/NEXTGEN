@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const preselectedProgram = searchParams.get("program");
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -51,11 +54,23 @@ export default function RegisterPage() {
 
     localStorage.setItem("nextgen_users", JSON.stringify([...storedUsers, newUser]));
 
+    if (preselectedProgram) {
+      localStorage.setItem("nextgen_preselected_program", preselectedProgram);
+    }
+
     router.push("/login?registered=true");
   };
 
   return (
     <>
+      <button
+        type="button"
+        onClick={() => router.back()}
+        className="mb-4 flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-biru-primer transition-colors focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none rounded"
+      >
+        <ArrowLeft size={16} />
+        Kembali
+      </button>
       <h2 className="text-center text-2xl font-bold text-slate-900 mb-8">Daftar Akun Orang Tua</h2>
       <form onSubmit={handleRegister} className="space-y-4">
         <div>
@@ -105,7 +120,7 @@ export default function RegisterPage() {
         {error && <p className="text-red-500 text-sm font-medium">{error}</p>}
         <button
           type="submit"
-          className="w-full bg-biru-primer text-white py-3 rounded-xl font-bold hover:opacity-90 active:scale-95 transition-all shadow-md mt-4"
+          className="w-full bg-biru-primer text-white py-3 rounded-xl font-bold hover:opacity-90 active:scale-95 transition-all shadow-md mt-4 focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none"
         >
           Daftar
         </button>
@@ -117,5 +132,13 @@ export default function RegisterPage() {
         </Link>
       </p>
     </>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={null}>
+      <RegisterForm />
+    </Suspense>
   );
 }

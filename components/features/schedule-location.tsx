@@ -31,7 +31,7 @@ export default function ScheduleLocation() {
   ];
 
   return (
-    <section className="py-20 px-4 bg-slate-50" id="jadwal">
+    <section className="py-20 px-4 bg-slate-50 scroll-mt-24" id="jadwal">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16">
           <AnimatedTitle

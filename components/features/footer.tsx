@@ -16,9 +16,9 @@ export default function Footer() {
             <h4 className="text-base font-semibold text-white mb-4">Tautan Cepat</h4>
             <ul className="space-y-2 text-sm">
               <li><a href="#tentang" className="hover:text-white transition">Tentang</a></li>
-              <li><a href="#program" className="hover:text-white transition">Program</a></li>
-              <li><a href="#jenjang" className="hover:text-white transition">Jenjang</a></li>
-              <li><a href="#lokasi" className="hover:text-white transition">Lokasi & Jam</a></li>
+              <li><a href="#program-jenjang" className="hover:text-white transition">Program</a></li>
+              <li><a href="#program-jenjang" className="hover:text-white transition">Jenjang</a></li>
+              <li><a href="#jadwal" className="hover:text-white transition">Lokasi & Jam</a></li>
             </ul>
           </div>
 
@@ -28,7 +28,7 @@ export default function Footer() {
             <ul className="space-y-2 text-sm">
               <li>Telepon: +62 877-6689-2354</li>
               <li>Email: info@nextgen.id</li>
-              <li>Jl. Lorem Ipsum No. 123</li>
+              <li>Jl. Jakarta, Perum Korpri Blok AB No. 8, Kel. Loa Bakung, Kec. Sungai Kunjang, Kota Samarinda, Kalimantan Timur</li>
             </ul>
           </div>
         </div>
