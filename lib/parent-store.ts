@@ -520,6 +520,47 @@ export function getEffectivePassword(email: string, fallbackPassword: string): s
   }
 }
 
+/**
+ * Reset kata sandi pengguna oleh admin, tanpa perlu mengetahui kata sandi lama.
+ * Privilege admin: langsung tulis override, tidak memvalidasi currentPassword.
+ */
+export function adminResetUserPassword(
+  email: string,
+  newPassword: string
+): { ok: boolean; message: string } {
+  if (typeof window === "undefined") {
+    return { ok: false, message: "Tidak tersedia di server." };
+  }
+
+  if (newPassword.length < 8) {
+    return { ok: false, message: "Kata sandi baru minimal 8 karakter." };
+  }
+
+  const emailLower = email.toLowerCase();
+  const storedUsers = JSON.parse(localStorage.getItem("nextgen_users") || "[]") as {
+    email: string;
+    password: string;
+    role: string;
+    name: string;
+  }[];
+
+  const userIndex = storedUsers.findIndex(
+    (u) => u.email.toLowerCase() === emailLower
+  );
+
+  if (userIndex >= 0) {
+    storedUsers[userIndex].password = newPassword;
+    localStorage.setItem("nextgen_users", JSON.stringify(storedUsers));
+  } else {
+    const raw = localStorage.getItem(PASSWORD_OVERRIDE_KEY);
+    const map = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    map[emailLower] = newPassword;
+    localStorage.setItem(PASSWORD_OVERRIDE_KEY, JSON.stringify(map));
+  }
+
+  return { ok: true, message: "Kata sandi berhasil direset oleh admin." };
+}
+
 export function resetUserPassword(
   email: string,
   currentPassword: string,
@@ -594,6 +635,13 @@ export function getParentEnrollments(parentEmail: string): ParentEnrollment[] {
 export function addParentEnrollment(enrollment: ParentEnrollment): ParentEnrollment[] {
   const current = getAllEnrollments();
   const updated = [enrollment, ...current];
+  localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(updated));
+  return updated;
+}
+
+export function deleteEnrollment(enrollmentId: string): ParentEnrollment[] {
+  const current = getAllEnrollments();
+  const updated = current.filter((item) => item.id !== enrollmentId);
   localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(updated));
   return updated;
 }

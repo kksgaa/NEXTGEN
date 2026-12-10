@@ -1,0 +1,218 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  LayoutDashboard,
+  Users,
+  BookOpen,
+  BadgeCheck,
+  UserCircle2,
+  LogOut,
+  Menu,
+  X,
+} from "lucide-react";
+import type { SessionUser } from "@/lib/parent-store";
+import { DashboardTab } from "./tabs/dashboard-tab";
+import { StudentsTab } from "./tabs/students-tab";
+import { VerificationsTab } from "./tabs/verifications-tab";
+import { ClassesTab } from "./tabs/classes-tab";
+import { UsersTab } from "./tabs/users-tab";
+
+type AdminTab = "dashboard" | "students" | "verifications" | "classes" | "users";
+
+interface AdminPanelProps {
+  session: SessionUser;
+  onRefresh: () => void;
+  onLogout: () => void;
+}
+
+export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
+  const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  const navItems: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
+    { id: "dashboard", label: "Dashboard Rekap", icon: LayoutDashboard },
+    { id: "verifications", label: "Verifikasi Pendaftaran", icon: BadgeCheck },
+    { id: "students", label: "Data Siswa", icon: Users },
+    { id: "classes", label: "Kelas & Program", icon: BookOpen },
+    { id: "users", label: "Pengguna", icon: UserCircle2 },
+  ];
+
+  const activeNavLabel =
+    navItems.find((n) => n.id === activeTab)?.label || "Dashboard Rekap";
+
+  const content = useMemo(() => {
+    switch (activeTab) {
+      case "dashboard":
+        return <DashboardTab onNavigate={setActiveTab} />;
+      case "students":
+        return <StudentsTab />;
+      case "verifications":
+        return <VerificationsTab onRefresh={onRefresh} />;
+      case "classes":
+        return <ClassesTab onRefresh={onRefresh} />;
+      case "users":
+        return <UsersTab />;
+      default:
+        return null;
+    }
+  }, [activeTab, onRefresh]);
+
+  const renderSidebarContent = (isMobile: boolean) => (
+    <div className="flex flex-col h-full justify-between py-6 pl-5 pr-0 bg-primary text-white overflow-y-auto overflow-x-hidden">
+      <div className="space-y-6">
+        <div className="pr-5 pb-4 border-b border-white/15 flex items-center justify-between">
+          <div>
+            <span className="font-poppins font-bold text-2xl tracking-tight text-white">
+              /nextgen
+            </span>
+            <p className="text-xs text-white/75 mt-0.5">Portal Admin</p>
+          </div>
+          {isMobile && (
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(false)}
+              className="p-2 rounded-xl hover:bg-white/15 text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+              aria-label="Tutup menu"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+
+        <nav aria-label="Menu Admin" className="space-y-1.5">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setMobileDrawerOpen(false);
+                }}
+                aria-current={isActive ? "page" : undefined}
+                className={`relative w-full min-h-12 pl-4 pr-5 text-sm font-semibold flex items-center gap-3 rounded-l-full transition-colors duration-200 ${isActive
+                  ? "text-primary z-10"
+                  : "text-white/85 hover:bg-white/10 hover:text-white mr-3"
+                }`}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId={isMobile ? "admin-sidebar-mobile-pill" : "admin-sidebar-active-pill"}
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="absolute inset-0 bg-bg-muted rounded-l-full pointer-events-none"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="hidden lg:block pointer-events-none absolute right-0 -top-5.75 w-6 h-6 text-bg-muted fill-current"
+                      aria-hidden="true"
+                    >
+                      <path d="M24 0 L24 24 L0 24 A24 24 0 0 0 24 0 Z" />
+                    </svg>
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="hidden lg:block pointer-events-none absolute right-0 -bottom-5.75 w-6 h-6 text-bg-muted fill-current"
+                      aria-hidden="true"
+                    >
+                      <path d="M0 0 L24 0 L24 24 A24 24 0 0 0 0 0 Z" />
+                    </svg>
+                  </motion.div>
+                )}
+                <Icon className="w-4 h-4 shrink-0 relative z-10" />
+                <span className="relative z-10">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="pt-5 mt-6 pr-5 border-t border-white/15">
+        <button
+          type="button"
+          onClick={onLogout}
+          className="w-full min-h-11 px-4 rounded-xl bg-danger hover:bg-danger-hover text-white text-sm font-bold flex items-center justify-center gap-2 transition shadow-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+        >
+          <LogOut className="w-4 h-4" />
+          Keluar
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-primary flex lg:p-3 lg:pl-0 overflow-x-clip">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 sticky top-0 h-[calc(100vh-1.5rem)]">
+        {renderSidebarContent(false)}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileDrawerOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-ink/50"
+            onClick={() => setMobileDrawerOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-primary h-full flex flex-col">
+            {renderSidebarContent(true)}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Rounded Container */}
+      <div className="flex-1 min-w-0 bg-bg-muted lg:rounded-[28px] flex flex-col overflow-hidden">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-30 h-16 bg-bg-muted/95 backdrop-blur-sm border-b border-border px-4 sm:px-7 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              className="lg:hidden min-h-10 min-w-10 rounded-xl bg-white border border-border flex items-center justify-center text-ink hover:bg-bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              aria-label="Buka menu sidebar"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Profil Admin */}
+          <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-border bg-white">
+            <div className="hidden sm:block text-right">
+              <p className="text-sm font-semibold text-ink leading-tight">{session.name}</p>
+              <p className="text-xs text-text-muted">Admin</p>
+            </div>
+            <div className="w-9 h-9 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
+              <UserCircle2 className="w-6 h-6" />
+            </div>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="flex-1 px-4 sm:px-7 py-6 max-w-7xl w-full mx-auto">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="space-y-6"
+            >
+              {/* Judul Halaman Aktif */}
+              <div className="flex items-center gap-3">
+                <h1 className="text-xl sm:text-2xl font-bold text-primary tracking-tight uppercase">
+                  {activeNavLabel}
+                </h1>
+              </div>
+
+              {content}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+    </div>
+  );
+}
