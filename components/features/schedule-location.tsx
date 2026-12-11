@@ -128,6 +128,7 @@ export default function ScheduleLocation() {
                 allowFullScreen={true}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
+                title="Peta lokasi NextGen, Loa Bakung, Samarinda"
                 className="absolute inset-0"
               ></iframe>
             </motion.div>

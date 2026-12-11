@@ -172,8 +172,14 @@ export default function ProgramsAndLevels() {
 
               <div className="mt-auto">
                 <div className="mb-6">
-                  <span className={`font-bold text-lg ${prog.highlight ? 'text-white' : 'text-primary'}`}>Mulai Rp {prog.price.replace("Rp ", "")}</span>
-                  <span className={`text-xs ${prog.highlight ? 'text-white/70' : 'text-text-muted'}`}>{prog.priceSuffix || "/ bulan"}</span>
+                  {prog.price.startsWith("Rp") ? (
+                    <>
+                      <span className={`font-bold text-lg ${prog.highlight ? 'text-white' : 'text-primary'}`}>Mulai {prog.price}</span>
+                      <span className={`text-xs ${prog.highlight ? 'text-white/70' : 'text-text-muted'}`}>{prog.priceSuffix || "/ bulan"}</span>
+                    </>
+                  ) : (
+                    <span className={`font-bold text-lg ${prog.highlight ? 'text-white' : 'text-primary'}`}>{prog.price}</span>
+                  )}
                 </div>
 
                 <ul className="space-y-3 mb-8">

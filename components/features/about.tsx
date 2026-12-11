@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import AnimatedTitle from "@/components/ui/animated-title";
 
 const aboutData = [
@@ -35,6 +35,9 @@ export default function AboutTabs() {
   const [displayId, setDisplayId] = useState(1);
   const [isAnimating, setIsAnimating] = useState(false);
 
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   const activeContent = aboutData.find(item => item.id === displayId);
 
   const handleSelect = (id: number) => {
@@ -48,6 +51,20 @@ export default function AboutTabs() {
     }, 200);
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const idx = aboutData.findIndex((i) => i.id === activeId);
+      const nextIdx = idx === 0 ? aboutData.length - 1 : idx - 1;
+      handleSelect(aboutData[nextIdx].id);
+    } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const idx = aboutData.findIndex((i) => i.id === activeId);
+      const nextIdx = idx === aboutData.length - 1 ? 0 : idx + 1;
+      handleSelect(aboutData[nextIdx].id);
+    }
+  };
+
   return (
     <section id="tentang" className="py-24 px-6 bg-slate-50 scroll-mt-24">
       <div className="max-w-6xl mx-auto">
@@ -59,11 +76,14 @@ export default function AboutTabs() {
         </div>
 
         <div className="grid md:grid-cols-12 gap-8 items-start">
-          <div className="md:col-span-5 space-y-3">
+          <div className="md:col-span-5 space-y-3" role="tablist" onKeyDown={handleKeyDown}>
             {aboutData.map((item) => (
               <button
                 key={item.id}
                 onClick={() => handleSelect(item.id)}
+                role="tab"
+                aria-selected={activeId === item.id}
+                aria-controls={`tab-panel-${item.id}`}
                 className={`w-full text-left p-5 rounded-2xl transition-all duration-300 border flex items-center justify-between ${
                   activeId === item.id 
                     ? "bg-biru-primer text-white shadow-lg ring-1 ring-white/10" 
@@ -94,7 +114,12 @@ export default function AboutTabs() {
             ))}
           </div>
 
-          <div className="md:col-span-7 bg-white p-12 rounded-3xl border border-gray-100 shadow-sm min-h-[320px] flex items-center overflow-hidden">
+          <div
+            id={mounted ? `tab-panel-${activeContent?.id}` : "tab-panel-1"}
+            role="tabpanel"
+            aria-labelledby={mounted ? `tab-${activeContent?.id}` : "tab-1"}
+            className="md:col-span-7 bg-white p-12 rounded-3xl border border-gray-100 shadow-sm min-h-80 flex items-center overflow-hidden"
+          >
             <div className={`transition-opacity duration-200 ease-in-out ${isAnimating ? "opacity-0" : "opacity-100"}`}>
               <AnimatedTitle 
                 text={`${activeContent?.title || ""} Detail`} 

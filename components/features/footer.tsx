@@ -1,3 +1,5 @@
+import { NEXTGEN_CONTACT } from "@/lib/contact";
+
 export default function Footer() {
   return (
     <footer className="bg-slate-900 text-slate-300 py-12">
@@ -16,8 +18,7 @@ export default function Footer() {
             <h4 className="text-base font-semibold text-white mb-4">Tautan Cepat</h4>
             <ul className="space-y-2 text-sm">
               <li><a href="#tentang" className="hover:text-white transition">Tentang</a></li>
-              <li><a href="#program-jenjang" className="hover:text-white transition">Program</a></li>
-              <li><a href="#program-jenjang" className="hover:text-white transition">Jenjang</a></li>
+              <li><a href="#program-jenjang" className="hover:text-white transition">Program & Jenjang</a></li>
               <li><a href="#jadwal" className="hover:text-white transition">Lokasi & Jam</a></li>
             </ul>
           </div>
@@ -26,9 +27,19 @@ export default function Footer() {
           <div>
             <h4 className="text-base font-semibold text-white mb-4">Kontak</h4>
             <ul className="space-y-2 text-sm">
-              <li>Telepon: +62 877-6689-2354</li>
-              <li>Email: info@nextgen.id</li>
-              <li>Jl. Jakarta, Perum Korpri Blok AB No. 8, Kel. Loa Bakung, Kec. Sungai Kunjang, Kota Samarinda, Kalimantan Timur</li>
+              <li>
+                Telepon:{" "}
+                <a href={`tel:${NEXTGEN_CONTACT.phone.replace(/[\s()+-]/g, "")}`} className="hover:text-white transition">
+                  {NEXTGEN_CONTACT.phone}
+                </a>
+              </li>
+              <li>
+                Email:{" "}
+                <a href={`mailto:${NEXTGEN_CONTACT.email}`} className="hover:text-white transition">
+                  {NEXTGEN_CONTACT.email}
+                </a>
+              </li>
+              <li>{NEXTGEN_CONTACT.address}</li>
             </ul>
           </div>
         </div>
