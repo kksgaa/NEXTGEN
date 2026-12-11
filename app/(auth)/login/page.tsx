@@ -107,14 +107,14 @@ export default function LoginPage() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => router.back()}
+      <Link
+        href="/"
         className="mb-4 flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-biru-primer transition-colors focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none rounded"
+        aria-label="Kembali ke Beranda"
       >
         <ArrowLeft size={16} />
-        Kembali
-      </button>
+        Kembali ke Beranda
+      </Link>
       <h2 className="text-center text-2xl font-bold text-slate-900 mb-6">Masuk ke Sistem</h2>
 
       {justRegistered && (

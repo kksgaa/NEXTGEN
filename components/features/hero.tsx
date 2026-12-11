@@ -1,17 +1,21 @@
 "use client";
 
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { FlowButton } from "@/components/ui/flow-button";
 
 export default function Hero() {
   return (
-    <section className="relative min-h-screen overflow-hidden flex items-center">
+    <section id="hero" className="relative min-h-svh overflow-hidden flex items-center">
       {/* Background layer */}
       <div className="absolute inset-0">
-        <img
-          src="/assets/hero-bg.jpg"
+        <Image
+          src="/assets/hero-bg.jpeg"
           alt=""
-          className="absolute inset-0 w-full h-full object-cover"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover"
         />
         {/* Color Overlay */}
         <div className="absolute inset-0 bg-biru-primer/80"></div>
