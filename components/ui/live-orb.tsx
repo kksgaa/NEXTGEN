@@ -302,7 +302,7 @@ export function createLiveOrb(
     depth: false,
     stencil: false,
     premultipliedAlpha: false,
-    powerPreference: "high-performance",
+    powerPreference: "default",
   })
   if (!gl) return null
 
@@ -591,8 +591,10 @@ export function createLiveOrb(
       // Free the GPU context once the canvas has left the page; browsers cap
       // live contexts at about 16. A canvas still in the page (a React
       // Strict Mode replay) keeps it, so a new engine can reuse it.
-      const lose = gl.getExtension("WEBGL_lose_context")
-      if (lose) lose.loseContext()
+      if (!canvas.isConnected) {
+        const lose = gl.getExtension("WEBGL_lose_context")
+        if (lose) lose.loseContext()
+      }
     },
   }
 }

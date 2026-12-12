@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import AnimatedTitle from "@/components/ui/animated-title";
 
 function openChatbotAboutProgram(programTitle: string) {
   window.dispatchEvent(
@@ -17,6 +16,10 @@ function openChatbotAboutProgram(programTitle: string) {
 
 export default function ProgramsAndLevels() {
   const [activeTab, setActiveTab] = useState("Preschool");
+
+  useEffect(() => {
+    void fetch("/api/programs").catch(() => {});
+  }, []);
 
   const levels = [
     { id: "Preschool", label: "Preschool" },
@@ -37,7 +40,7 @@ export default function ProgramsAndLevels() {
       priceSuffix: "/ bulan",
       features: ["Matematika & IPAS", "3x seminggu (1 jam/sesi)", "Kelas Sore - Malam & VIP"],
       color: "border-primary",
-      cta: "Pilih Bimbel",
+      cta: "Pilih Kelas Bimbel",
       levels: ["SD", "SMP", "SMA"]
     },
     {
@@ -50,7 +53,7 @@ export default function ProgramsAndLevels() {
       priceSuffix: "/ bulan",
       features: ["Perangkat disediakan", "1x seminggu (75 menit/sesi)", "Kelas Siang, Malam, & Weekend"],
       color: "border-purple-600",
-      cta: "Pilih Kelas Coding",
+      cta: "Pilih Kelas Bimbel",
       highlight: "PROGRAM UNGGULAN",
       levels: ["SD", "SMP", "SMA"]
     },
@@ -64,7 +67,7 @@ export default function ProgramsAndLevels() {
       priceSuffix: "/ bulan",
       features: ["Mitra Resmi BACAIS Avicena", "3x seminggu (1 jam/sesi)", "Kelas Pagi - Siang & VIP"],
       color: "border-aksen-oranye",
-      cta: "Pilih Calistung",
+      cta: "Pilih Kelas Bimbel",
       levels: ["Preschool", "TK"]
     },
     {
@@ -77,7 +80,7 @@ export default function ProgramsAndLevels() {
       priceSuffix: "/ bulan",
       features: ["Mitra Resmi High5 English", "2x seminggu (1 jam/sesi)", "Kelas intensif tersedia"],
       color: "border-green-500",
-      cta: "Pilih Bahasa Inggris",
+      cta: "Pilih Kelas Bimbel",
       levels: ["Preschool", "TK", "SD"]
     },
     {
@@ -98,18 +101,23 @@ export default function ProgramsAndLevels() {
   const filteredPrograms = programs.filter(p => p.levels.includes(activeTab));
 
   return (
-    <section className="py-24 px-4 bg-white" id="program-jenjang">
-      <div className="max-w-7xl mx-auto text-center">
-        <span className="text-sm font-bold text-primary uppercase tracking-widest mb-4 block">PROGRAM & JENJANG</span>
-        <AnimatedTitle 
-          text="Pilihan Jenjang & Program Bimbel Lengkap" 
-          className="text-4xl md:text-5xl font-poppins font-bold text-ink mb-12"
-        />
+    <section className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-b" id="program-jenjang">
+      <div className="relative z-10 max-w-7xl mx-auto text-center">
+        <div className="inline-flex items-center justify-center gap-3.5 mb-2">
+          <span className="w-12 sm:w-24 h-[2px] rounded-full bg-accent-strong shrink-0" aria-hidden="true" />
+          <h2 className="text-3xl sm:text-4xl font-poppins font-bold text-ink leading-tight">
+            Program &amp; Jenjang
+          </h2>
+          <span className="w-12 sm:w-24 h-[2px] rounded-full bg-accent-strong shrink-0" aria-hidden="true" />
+        </div>
+        <p className="text-base sm:text-lg font-medium text-text-muted mb-10">
+          Pilihan Jenjang &amp; Program Bimbel Lengkap
+        </p>
 
         {/* Tab Selection */}
-        <div className="flex flex-col items-center mb-16">
-          <div className="flex items-center gap-2 mb-6 text-ink font-bold text-sm uppercase tracking-wider">
-            <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="flex flex-col items-center mb-14">
+          <div className="flex items-center gap-2 mb-5 text-text-muted font-bold text-xs uppercase tracking-[0.14em]">
+            <svg className="w-4 h-4 text-accent-strong" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z" />
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
             </svg>
@@ -133,13 +141,13 @@ export default function ProgramsAndLevels() {
           </div>
         </div>
 
-        {/* Programs Grid */}
+        {/* Programs Grid (centered flex-wrap so >3 cards wrap centered) */}
           <motion.div 
             layout
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.4 }}
-            className="grid grid-cols-1 md:grid-cols-3 gap-6"
+            className="flex flex-wrap justify-center items-stretch gap-6"
           >
           {filteredPrograms.map((prog, idx) => (
             <motion.article 
@@ -149,7 +157,7 @@ export default function ProgramsAndLevels() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: idx * 0.1 }}
-              className={`relative flex flex-col h-full p-8 rounded-3xl text-left transition-shadow border ${prog.highlight ? 'bg-biru-primer text-white shadow-xl' : 'bg-white border-border text-ink hover:shadow-lg'}`}
+              className={`relative flex flex-col w-full md:w-[calc((100%-3rem)/3)] p-8 rounded-3xl text-left transition-shadow border ${prog.highlight ? 'bg-biru-primer text-white shadow-xl' : 'bg-white border-border text-ink hover:shadow-lg'}`}
             >
               {prog.highlight && (
                 <div className="absolute -top-3 right-6 bg-aksen-oranye text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
@@ -201,7 +209,7 @@ export default function ProgramsAndLevels() {
                   </button>
                 ) : (
                   <Link
-                    href={`/register?program=${encodeURIComponent(prog.id)}`}
+                    href={`/register?program=${encodeURIComponent(prog.id)}&level=${encodeURIComponent(activeTab)}`}
                     className={`flex items-center justify-center w-full py-3 font-bold rounded-xl transition text-sm focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none ${prog.highlight ? 'bg-white text-biru-primer hover:bg-white/90' : 'bg-ink text-white hover:bg-ink/90'}`}
                   >
                     {prog.cta}
@@ -218,7 +226,7 @@ export default function ProgramsAndLevels() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: 0.3 }}
-            className="bg-gray-50 border border-border rounded-3xl p-8 flex flex-col text-left items-start hover:shadow-lg transition-shadow"
+            className="w-full md:w-[calc((100%-3rem)/3)] bg-gray-50 border border-border rounded-3xl p-8 flex flex-col text-left items-start hover:shadow-lg transition-shadow"
           >
             <div className="w-12 h-12 bg-biru-primer rounded-2xl flex items-center justify-center text-white mb-6">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

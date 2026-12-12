@@ -71,4 +71,18 @@ body {
   .hero-glass {
     @apply bg-white/10 backdrop-blur-md border border-white/20 shadow-sm;
   }
+
+  .bg-nextgen-soft-a {
+    background-color: #ffffff;
+    background-image:
+      radial-gradient(ellipse 36% 52% at 0% 22%, rgba(162, 214, 249, 0.55) 0%, rgba(255, 255, 255, 0) 75%),
+      radial-gradient(ellipse 36% 52% at 100% 78%, rgba(253, 198, 154, 0.50) 0%, rgba(255, 255, 255, 0) 75%);
+  }
+
+  .bg-nextgen-soft-b {
+    background-color: #ffffff;
+    background-image:
+      radial-gradient(ellipse 36% 52% at 100% 22%, rgba(253, 198, 154, 0.50) 0%, rgba(255, 255, 255, 0) 75%),
+      radial-gradient(ellipse 36% 52% at 0% 78%, rgba(162, 214, 249, 0.55) 0%, rgba(255, 255, 255, 0) 75%);
+  }
 }

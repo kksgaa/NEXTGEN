@@ -39,6 +39,7 @@ interface ParentOnboardingProps {
   onLogout: () => void;
   isAddingChild?: boolean;
   prefillProgramId?: string;
+  prefillLevel?: string;
   prefillStudent?: StudentProfile;
   prefillGuardian?: GuardianProfile;
 }
@@ -67,17 +68,24 @@ export function ParentOnboarding({
   onLogout,
   isAddingChild = false,
   prefillProgramId,
+  prefillLevel,
   prefillStudent,
   prefillGuardian,
 }: ParentOnboardingProps) {
   const initialProgram = prefillProgramId
     ? (BIMBEL_PROGRAMS.find((p) => p.id === prefillProgramId) ?? null)
     : null;
+  const resolvedPrefillLevel =
+    prefillLevel && LEVELS.includes(prefillLevel as EducationLevel)
+      ? (prefillLevel as EducationLevel)
+      : null;
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [levelFilter, setLevelFilter] = useState<"Semua" | EducationLevel>(
-    initialProgram
-      ? initialProgram.levels[0]
-      : prefillStudent?.level || "Semua"
+    resolvedPrefillLevel
+      ? resolvedPrefillLevel
+      : initialProgram
+        ? initialProgram.levels[0]
+        : prefillStudent?.level || "Semua"
   );
   const [selectedProgram, setSelectedProgram] = useState<BimbelProgram | null>(
     initialProgram
@@ -100,7 +108,11 @@ export function ParentOnboarding({
       ? { ...prefillStudent }
       : {
         fullName: "",
-        level: initialProgram ? initialProgram.levels[0] : "SD",
+        level: resolvedPrefillLevel
+          ? resolvedPrefillLevel
+          : initialProgram
+            ? initialProgram.levels[0]
+            : "SD",
         schoolGrade: "",
         birthDate: "",
         schoolName: "",

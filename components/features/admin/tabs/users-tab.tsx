@@ -43,7 +43,7 @@ export function UsersTab() {
 
     const admin: AccountRow = {
       key: "admin",
-      name: "Admin NextGen",
+      name: "Pengelola NextGen",
       email: "admin@nextgen.com",
       role: "admin",
       detail: "Akun pengelola",
@@ -136,7 +136,7 @@ export function UsersTab() {
                               : "bg-primary-soft text-primary"
                         }`}
                       >
-                        {acc.role === "teacher" ? "Pengajar" : acc.role === "parent" ? "Orang Tua" : "Admin"}
+                        {acc.role === "teacher" ? "Pengajar" : acc.role === "parent" ? "Orang Tua" : "Pengelola"}
                       </span>
                     </td>
                     <td className="py-4 px-4 text-text-muted">{acc.detail}</td>
@@ -179,7 +179,7 @@ export function UsersTab() {
                           : "bg-primary-soft text-primary"
                     }`}
                   >
-                    {acc.role === "teacher" ? "Pengajar" : acc.role === "parent" ? "Orang Tua" : "Admin"}
+                    {acc.role === "teacher" ? "Pengajar" : acc.role === "parent" ? "Orang Tua" : "Pengelola"}
                   </span>
                 </div>
                 <p className="text-xs text-text-muted">{acc.detail}</p>
@@ -220,7 +220,7 @@ export function UsersTab() {
               Reset Password - {resetTarget.name}
             </h3>
             <p className="text-xs text-text-muted">
-              Buat kata sandi baru minimal 8 karakter. Kata sandi lama tidak diperlukan karena reset ini diinisiasi admin.
+              Buat kata sandi baru minimal 8 karakter. Kata sandi lama tidak diperlukan karena reset ini diinisiasi pengelola.
             </p>
 
             <div>

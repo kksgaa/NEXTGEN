@@ -25,7 +25,7 @@ import {
   getAllEnrollments,
 } from "@/lib/parent-store";
 
-type AdminTab = "dashboard" | "students" | "verifications" | "classes" | "users";
+type AdminTab = "dashboard" | "students" | "verifications" | "classes";
 
 interface DashboardTabProps {
   onNavigate: (tab: AdminTab) => void;

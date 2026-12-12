@@ -17,10 +17,8 @@ export default function Hero() {
           sizes="100vw"
           className="object-cover"
         />
-        {/* Color Overlay */}
-        <div className="absolute inset-0 bg-biru-primer/80"></div>
-        {/* Gradient for depth */}
-        <div className="absolute inset-0 bg-linear-to-b from-black/20 via-transparent to-biru-primer/40"></div>
+        {/* Blue Gradient Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-br from-[#0F2C59]/88 via-primary/82 to-[#1E6EA3]/80"></div>
       </div>
 
       {/* Main content */}

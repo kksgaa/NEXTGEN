@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { createLiveOrb, LiveOrbInstance } from "../ui/live-orb";
 import AIChatCard, { ChatMessage } from "../ui/ai-chat-card";
-import { Bot } from "lucide-react";
+import { X } from "lucide-react";
 
 const ORB_SIZE = 56; // px
 
@@ -18,6 +18,7 @@ export default function ChatbotWidget() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [orbError, setOrbError] = useState(false);
+  const [isBubbleDismissed, setIsBubbleDismissed] = useState(false);
 
   const handleReset = () => {
     abortRef.current?.abort();
@@ -56,28 +57,32 @@ export default function ChatbotWidget() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    let disposed = false;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = ORB_SIZE * dpr;
     canvas.height = ORB_SIZE * dpr;
 
     const rafId = requestAnimationFrame(() => {
-      const instance = createLiveOrb(canvas, { 
-        interactive: true, 
+      if (disposed) return;
+      const instance = createLiveOrb(canvas, {
+        interactive: true,
         blink: true,
         variant: "webgl",
-        colors: ["#7C6AF7", "#7DD3C7", "#E8B4D4"],
+        colors: ["#FF6B1A", "#2589C8", "#FF9A3C"],
         onHasGl: (ok) => {
-          if (!ok) setOrbError(true);
+          if (!disposed) setOrbError(!ok);
         },
       });
       if (!instance) {
-        setOrbError(true);
+        if (!disposed) setOrbError(true);
       } else {
+        setOrbError(false);
         orbRef.current = instance;
       }
     });
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(rafId);
       orbRef.current?.destroy();
       orbRef.current = null;
@@ -177,24 +182,115 @@ export default function ChatbotWidget() {
 
   return (
     <>
-      <button
-        type="button"
-        className="chatbot-orb-trigger fixed bottom-5 right-5 z-50 flex h-14 w-14 cursor-pointer select-none items-center justify-center rounded-full shadow-lg focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none"
-        onClick={handleOrbClick}
-        aria-label={isChatOpen ? "Tutup chat" : "Buka chat"}
-        aria-expanded={isChatOpen}
-        aria-controls="ai-chat-card"
-      >
-        <div className="h-full w-full overflow-hidden rounded-full flex items-center justify-center">
-          {orbError ? (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#7C6AF7] to-[#7DD3C7] text-white">
-              <Bot className="h-7 w-7" />
-            </div>
-          ) : (
-            <canvas ref={canvasRef} className="h-full w-full" />
+      <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3">
+        <AnimatePresence>
+          {!isChatOpen && !isBubbleDismissed && (
+            <motion.div
+              key="chatbot-greeting-bubble"
+              initial={{ opacity: 0, x: 12, scale: 0.92 }}
+              animate={{ opacity: 1, x: 0, scale: 1, y: [0, -3, 0] }}
+              exit={{ opacity: 0, x: 10, scale: 0.92 }}
+              transition={{
+                opacity: { duration: 0.25 },
+                scale: { duration: 0.25 },
+                y: { repeat: Infinity, duration: 2.6, ease: "easeInOut" },
+              }}
+              className="relative flex items-center gap-2 rounded-2xl rounded-br-sm border border-border bg-white/95 backdrop-blur-md px-3.5 py-2 shadow-lg"
+            >
+              <button
+                type="button"
+                onClick={handleOrbClick}
+                className="text-left cursor-pointer focus:outline-none"
+              >
+                <p className="text-xs sm:text-[13px] font-semibold text-ink whitespace-nowrap">
+                  <motion.span
+                    className="inline-block mr-1.5 origin-[70%_70%]"
+                    animate={{ rotate: [0, 18, -10, 18, 0] }}
+                    transition={{ repeat: Infinity, repeatDelay: 2.2, duration: 1.1, ease: "easeInOut" }}
+                  >
+                    👋
+                  </motion.span>
+                  Hai, ada yang bisa saya bantu?
+                </p>
+                <p className="text-[11px] text-accent-strong font-medium">
+                  Klik untuk tanya jadwal &amp; program
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsBubbleDismissed(true);
+                }}
+                aria-label="Tutup sapaan Nexplore"
+                className="p-0.5 rounded-full text-text-muted hover:text-ink hover:bg-slate-100 transition cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+              {/* Speech bubble arrow pointing right toward orb */}
+              <span
+                aria-hidden="true"
+                className="absolute -right-1.5 bottom-3 w-3 h-3 rotate-45 bg-white border-r border-b border-border"
+              />
+            </motion.div>
           )}
-        </div>
-      </button>
+        </AnimatePresence>
+
+        <motion.button
+          type="button"
+          className="chatbot-orb-trigger relative flex h-14 w-14 shrink-0 cursor-pointer select-none items-center justify-center rounded-full shadow-lg focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none"
+          onClick={handleOrbClick}
+          whileHover={{ scale: 1.07 }}
+          whileTap={{ scale: 0.95 }}
+          animate={
+            !isChatOpen
+              ? {
+                  y: [0, -5, 0],
+                  rotate: [0, -8, 8, -5, 4, 0],
+                }
+              : { y: 0, rotate: 0 }
+          }
+          transition={
+            !isChatOpen
+              ? {
+                  repeat: Infinity,
+                  repeatDelay: 2.2,
+                  duration: 1.4,
+                  ease: "easeInOut",
+                }
+              : { duration: 0.2 }
+          }
+          aria-label={isChatOpen ? "Tutup chat" : "Buka chat"}
+          aria-expanded={isChatOpen}
+          aria-controls="ai-chat-card"
+        >
+          {!isChatOpen && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-accent-strong/25 animate-ping"
+              style={{ animationDuration: "2.8s" }}
+            />
+          )}
+          <div className="relative h-full w-full overflow-hidden rounded-full flex items-center justify-center ring-2 ring-white/90">
+            <canvas ref={canvasRef} className={orbError ? "hidden" : "h-full w-full"} />
+            {orbError && (
+              <div
+                aria-hidden="true"
+                className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full"
+                style={{
+                  background:
+                    "radial-gradient(circle at 28% 28%, #FF9A3C 0%, #FF6B1A 38%, #2589C8 72%, #FF6B1A 100%)",
+                }}
+              >
+                <div className="flex items-center gap-2.5 translate-y-[-1px]">
+                  <span className="h-3 w-1 rounded-full bg-slate-950" />
+                  <span className="h-3 w-1 rounded-full bg-slate-950" />
+                </div>
+              </div>
+            )}
+          </div>
+        </motion.button>
+      </div>
 
       <AnimatePresence>
         {isChatOpen && (
@@ -208,8 +304,8 @@ export default function ChatbotWidget() {
           >
             <AIChatCard
               className="max-h-[70vh]"
-              title="Asisten NextGen"
-              subtitle="Silakan ketik pertanyaanmu di bawah."
+              title="Nexplore"
+              subtitle="Asisten NextGen • Silakan ketik pertanyaanmu di bawah."
               chips={[
                 "Jadwal kelas coding",
                 "Cara pendaftaran",

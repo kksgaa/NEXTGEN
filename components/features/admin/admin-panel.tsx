@@ -17,9 +17,8 @@ import { DashboardTab } from "./tabs/dashboard-tab";
 import { StudentsTab } from "./tabs/students-tab";
 import { VerificationsTab } from "./tabs/verifications-tab";
 import { ClassesTab } from "./tabs/classes-tab";
-import { UsersTab } from "./tabs/users-tab";
 
-type AdminTab = "dashboard" | "students" | "verifications" | "classes" | "users";
+type AdminTab = "dashboard" | "students" | "verifications" | "classes";
 
 interface AdminPanelProps {
   session: SessionUser;
@@ -36,7 +35,6 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
     { id: "verifications", label: "Verifikasi Pendaftaran", icon: BadgeCheck },
     { id: "students", label: "Data Siswa", icon: Users },
     { id: "classes", label: "Kelas & Program", icon: BookOpen },
-    { id: "users", label: "Pengguna", icon: UserCircle2 },
   ];
 
   const activeNavLabel =
@@ -52,22 +50,20 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
         return <VerificationsTab onRefresh={onRefresh} />;
       case "classes":
         return <ClassesTab onRefresh={onRefresh} />;
-      case "users":
-        return <UsersTab />;
       default:
         return null;
     }
   }, [activeTab, onRefresh]);
 
   const renderSidebarContent = (isMobile: boolean) => (
-    <div className="flex flex-col h-full justify-between py-6 pl-5 pr-0 bg-primary text-white overflow-y-auto overflow-x-hidden">
+    <div className="flex flex-col h-full justify-between py-6 pl-5 pr-0 bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] lg:bg-none lg:bg-transparent text-white overflow-y-auto overflow-x-hidden">
       <div className="space-y-6">
         <div className="pr-5 pb-4 border-b border-white/15 flex items-center justify-between">
           <div>
             <span className="font-poppins font-bold text-2xl tracking-tight text-white">
               /nextgen
             </span>
-            <p className="text-xs text-white/75 mt-0.5">Portal Admin</p>
+            <p className="text-xs text-white/75 mt-0.5">Portal Pengelola</p>
           </div>
           {isMobile && (
             <button
@@ -81,7 +77,7 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
           )}
         </div>
 
-        <nav aria-label="Menu Admin" className="space-y-1.5">
+        <nav aria-label="Menu Pengelola" className="space-y-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -143,7 +139,7 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
   );
 
   return (
-    <div className="min-h-screen bg-primary flex lg:p-3 lg:pl-0 overflow-x-clip">
+    <div className="min-h-screen bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] bg-fixed flex lg:p-3 lg:pl-0 overflow-x-clip">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 sticky top-0 h-[calc(100vh-1.5rem)]">
         {renderSidebarContent(false)}
@@ -182,7 +178,7 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
           <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-border bg-white">
             <div className="hidden sm:block text-right">
               <p className="text-sm font-semibold text-ink leading-tight">{session.name}</p>
-              <p className="text-xs text-text-muted">Admin</p>
+              <p className="text-xs text-text-muted">Pengelola</p>
             </div>
             <div className="w-9 h-9 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
               <UserCircle2 className="w-6 h-6" />

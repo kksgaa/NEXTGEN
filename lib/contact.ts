@@ -17,6 +17,6 @@ export const NEXTGEN_CONTACT: NextGenContact = {
   hours: [
     { days: "Senin - Jumat", time: "08.00 - 18.00 WITA", status: "Buka", note: "Sesi Pagi & Siang/Sore" },
     { days: "Sabtu", time: "08.30 - 16.00 WITA", status: "Buka", note: "Kelas Intensif & Sesi Privat" },
-    { days: "Minggu & Libur Nasional", time: "Tutup", status: "Tutup", note: "Kelas tatap muka libur; chatbot & portal tetap aktif" },
+    { days: "Minggu & Libur Nasional", time: "Tutup", status: "Tutup", note: "Kelas tatap muka libur; Nexplore & portal tetap aktif" },
   ],
 };

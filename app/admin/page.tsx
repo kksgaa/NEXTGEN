@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   clearSession,
   getSession,
+  syncStoreFromBackend,
   type SessionUser,
 } from "@/lib/parent-store";
 import { AdminPanel } from "@/components/features/admin/admin-panel";
@@ -12,19 +13,21 @@ import { LogoutConfirmModal } from "@/components/ui/logout-confirm-modal";
 
 export default function AdminPage() {
   const router = useRouter();
-  const [session] = useState<SessionUser | null>(() => {
-    if (typeof window === "undefined") return null;
-    const s = getSession();
-    return s && s.role === "admin" ? s : null;
-  });
+  const [session, setSession] = useState<SessionUser | null>(null);
+  const [loading, setLoading] = useState(true);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    if (!session) {
+    const s = getSession();
+    if (!s || s.role !== "admin") {
       router.replace("/login");
+      return;
     }
-  }, [session, router]);
+    setSession(s);
+    setLoading(false);
+    void syncStoreFromBackend().then(() => setRefreshKey((k) => k + 1));
+  }, [router]);
 
   const handleRefresh = useCallback(() => {
     setRefreshKey((k) => k + 1);
@@ -36,7 +39,7 @@ export default function AdminPage() {
     router.push("/login");
   };
 
-  if (!session) return null;
+  if (loading || !session) return null;
 
   return (
     <>

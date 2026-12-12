@@ -1,0 +1,68 @@
+import { NextResponse } from "next/server";
+import {
+  deleteServerEnrollment,
+  resubmitServerPayment,
+  updateServerEnrollmentStatus,
+  updateServerProfile,
+} from "@/lib/server-store";
+import type { ApprovalStatus, GuardianProfile, StudentProfile } from "@/lib/parent-store";
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await context.params;
+    const body = (await request.json()) as {
+      action?: "status" | "resubmit_payment" | "update_profile";
+      status?: ApprovalStatus;
+      adminNote?: string;
+      proofDataUrl?: string;
+      proofFileName?: string;
+      notes?: string;
+      parentEmail?: string;
+      previousStudentName?: string;
+      student?: StudentProfile;
+      guardian?: GuardianProfile;
+    };
+
+    if (body.action === "resubmit_payment") {
+      if (!body.proofDataUrl || !body.proofFileName) {
+        return NextResponse.json({ error: "Bukti pembayaran wajib dilampirkan." }, { status: 400 });
+      }
+      const updated = resubmitServerPayment(id, body.proofDataUrl, body.proofFileName, body.notes);
+      return NextResponse.json({ enrollment: updated });
+    }
+
+    if (body.action === "update_profile") {
+      if (!body.parentEmail || !body.previousStudentName || !body.student || !body.guardian) {
+        return NextResponse.json({ error: "Data profil tidak lengkap." }, { status: 400 });
+      }
+      const updatedList = updateServerProfile(
+        body.parentEmail,
+        body.previousStudentName,
+        body.student,
+        body.guardian
+      );
+      return NextResponse.json({ enrollments: updatedList });
+    }
+
+    if (body.status) {
+      const updated = updateServerEnrollmentStatus(id, body.status, body.adminNote);
+      return NextResponse.json({ enrollment: updated });
+    }
+
+    return NextResponse.json({ error: "Aksi pembaruan tidak dikenali." }, { status: 400 });
+  } catch {
+    return NextResponse.json({ error: "Gagal memperbarui data pendaftaran." }, { status: 400 });
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const deleted = deleteServerEnrollment(id);
+  return NextResponse.json({ deleted });
+}

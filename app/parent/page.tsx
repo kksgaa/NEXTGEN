@@ -6,6 +6,7 @@ import {
   clearSession,
   getParentEnrollments,
   getSession,
+  syncStoreFromBackend,
   type ParentEnrollment,
   type SessionUser,
 } from "@/lib/parent-store";
@@ -13,6 +14,7 @@ import { ParentOnboarding } from "@/components/features/parent/parent-onboarding
 import { PendingApprovalView } from "@/components/features/parent/pending-approval-view";
 import { ParentPanel } from "@/components/features/parent/parent-panel";
 import { LogoutConfirmModal } from "@/components/ui/logout-confirm-modal";
+import ChatbotWidget from "@/components/features/chatbot-widget";
 
 export default function ParentPage() {
   const router = useRouter();
@@ -29,6 +31,11 @@ export default function ParentPage() {
     if (typeof window === "undefined") return "";
     const params = new URLSearchParams(window.location.search);
     return params.get("program") ?? "";
+  });
+  const [prefillLevel] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    const params = new URLSearchParams(window.location.search);
+    return params.get("level") ?? "";
   });
 
   const loadData = useCallback(() => {
@@ -51,6 +58,7 @@ export default function ParentPage() {
 
   useEffect(() => {
     loadData();
+    void syncStoreFromBackend().then(() => loadData());
   }, [loadData]);
 
   const handleRequestLogout = () => {
@@ -85,6 +93,7 @@ export default function ParentPage() {
           session={session}
           isAddingChild={enrollments.length > 0 && !addingClassForChild}
           prefillProgramId={prefillProgramId}
+          prefillLevel={prefillLevel}
           prefillStudent={addingClassForChild?.student}
           prefillGuardian={addingClassForChild?.guardian}
           onCancel={
@@ -109,6 +118,7 @@ export default function ParentPage() {
           onCancel={() => setShowLogoutConfirm(false)}
           onConfirm={handleConfirmLogout}
         />
+        <ChatbotWidget />
       </>
     );
   }
@@ -129,6 +139,7 @@ export default function ParentPage() {
           onCancel={() => setShowLogoutConfirm(false)}
           onConfirm={handleConfirmLogout}
         />
+        <ChatbotWidget />
       </>
     );
   }
@@ -151,6 +162,7 @@ export default function ParentPage() {
         onCancel={() => setShowLogoutConfirm(false)}
         onConfirm={handleConfirmLogout}
       />
+      <ChatbotWidget />
     </>
   );
 }

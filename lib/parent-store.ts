@@ -215,7 +215,7 @@ const ENROLLMENTS_KEY = "nextgen_enrollments";
 const ATTENDANCE_KEY = "nextgen_attendance";
 
 // Dummy seed untuk akun demo parent@nextgen.com agar evaluator bisa langsung mencoba Panel Orang Tua
-const SEED_ENROLLMENTS: ParentEnrollment[] = [
+export const SEED_ENROLLMENTS: ParentEnrollment[] = [
   {
     id: "enr-seed-1",
     parentEmail: "parent@nextgen.com",
@@ -321,7 +321,7 @@ const DUMMY_SESSION_PHOTO_2 =
     </svg>`
   );
 
-const SEED_ATTENDANCE: AttendanceRecord[] = [
+export const SEED_ATTENDANCE: AttendanceRecord[] = [
   {
     id: "att-1",
     enrollmentId: "enr-seed-1",
@@ -475,6 +475,7 @@ export function setSession(user: SessionUser): void {
 export function clearSession(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(SESSION_KEY);
+  void fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
 }
 
 const PROFILE_META_KEY = "nextgen_profile_meta";
@@ -636,6 +637,11 @@ export function addParentEnrollment(enrollment: ParentEnrollment): ParentEnrollm
   const current = getAllEnrollments();
   const updated = [enrollment, ...current];
   localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(updated));
+  void fetch("/api/enrollments", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enrollment }),
+  }).catch(() => {});
   return updated;
 }
 
@@ -643,6 +649,9 @@ export function deleteEnrollment(enrollmentId: string): ParentEnrollment[] {
   const current = getAllEnrollments();
   const updated = current.filter((item) => item.id !== enrollmentId);
   localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(updated));
+  void fetch(`/api/enrollments/${encodeURIComponent(enrollmentId)}`, {
+    method: "DELETE",
+  }).catch(() => {});
   return updated;
 }
 
@@ -663,6 +672,11 @@ export function updateEnrollmentStatus(
       : item
   );
   localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(updated));
+  void fetch(`/api/enrollments/${encodeURIComponent(enrollmentId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "status", status, adminNote }),
+  }).catch(() => {});
   return updated;
 }
 
@@ -688,6 +702,17 @@ export function updateChildAndGuardianProfile(
       : item
   );
   localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(updated));
+  void fetch("/api/enrollments/profile", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "update_profile",
+      parentEmail,
+      previousStudentName,
+      student: updatedStudent,
+      guardian: updatedGuardian,
+    }),
+  }).catch(() => {});
   return updated;
 }
 
@@ -715,6 +740,16 @@ export function resubmitPaymentProof(
       : item
   );
   localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(updated));
+  void fetch(`/api/enrollments/${encodeURIComponent(enrollmentId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "resubmit_payment",
+      proofDataUrl,
+      proofFileName,
+      notes,
+    }),
+  }).catch(() => {});
   return updated;
 }
 
@@ -762,6 +797,11 @@ export function upsertSessionAttendance(
   }
 
   localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(next));
+  void fetch("/api/attendance", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ records: incoming }),
+  }).catch(() => {});
   return next;
 }
 
@@ -918,5 +958,75 @@ export function upsertTeacherAttendanceRecord(
   }
 
   localStorage.setItem(TEACHER_ATTENDANCE_KEY, JSON.stringify(all));
+  void fetch("/api/teacher/attendance", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ record }),
+  }).catch(() => {});
   return all;
+}
+
+export async function syncStoreFromBackend(): Promise<void> {
+  if (typeof window === "undefined") return;
+  try {
+    const [enrRes, attRes, teacherAttRes] = await Promise.all([
+      fetch("/api/enrollments", { cache: "no-store" }),
+      fetch("/api/attendance", { cache: "no-store" }),
+      fetch("/api/teacher/attendance", { cache: "no-store" }),
+    ]);
+
+    if (enrRes.ok) {
+      const data = (await enrRes.json()) as { enrollments?: ParentEnrollment[] };
+      if (Array.isArray(data.enrollments)) {
+        const local = getAllEnrollments();
+        const merged = [...data.enrollments];
+        for (const item of local) {
+          if (!merged.some((m) => m.id === item.id)) {
+            merged.push(item);
+          }
+        }
+        localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(merged));
+      }
+    }
+
+    if (attRes.ok) {
+      const data = (await attRes.json()) as { records?: AttendanceRecord[] };
+      if (Array.isArray(data.records)) {
+        const local = getAllAttendanceRecords();
+        const merged = [...data.records];
+        for (const item of local) {
+          if (
+            !merged.some(
+              (m) =>
+                m.id === item.id ||
+                (m.enrollmentId === item.enrollmentId &&
+                  m.meetingNumber === item.meetingNumber)
+            )
+          ) {
+            merged.push(item);
+          }
+        }
+        localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(merged));
+      }
+    }
+
+    if (teacherAttRes.ok) {
+      const data = (await teacherAttRes.json()) as {
+        records?: TeacherAttendanceRecord[];
+      };
+      if (Array.isArray(data.records)) {
+        const raw = localStorage.getItem(TEACHER_ATTENDANCE_KEY);
+        const local: TeacherAttendanceRecord[] = raw ? JSON.parse(raw) : [];
+        const merged = [...data.records];
+        for (const item of local) {
+          if (!merged.some((m) => m.id === item.id)) {
+            merged.push(item);
+          }
+        }
+        localStorage.setItem(TEACHER_ATTENDANCE_KEY, JSON.stringify(merged));
+      }
+    }
+  } catch {
+    // Tetap gunakan data localStorage jika offline
+  }
 }

@@ -6,6 +6,7 @@ import {
   clearSession,
   getAllEnrollments,
   getSession,
+  syncStoreFromBackend,
   type ParentEnrollment,
   type SessionUser,
 } from "@/lib/parent-store";
@@ -32,6 +33,7 @@ export default function TeacherPage() {
 
   useEffect(() => {
     loadData();
+    void syncStoreFromBackend().then(() => loadData());
   }, [loadData]);
 
   const handleConfirmLogout = () => {

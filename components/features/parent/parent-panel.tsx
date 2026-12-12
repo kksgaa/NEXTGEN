@@ -497,7 +497,7 @@ export function ParentPanel({
   );
 
   const renderSidebarContent = (onItemClick?: () => void, isMobile = false) => (
-    <div className="bg-primary text-white flex-1 flex flex-col justify-between py-6 pl-5 pr-0 overflow-y-auto overflow-x-hidden">
+    <div className="bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] lg:bg-none lg:bg-transparent text-white flex-1 flex flex-col justify-between py-6 pl-5 pr-0 overflow-y-auto overflow-x-hidden">
       <div className="space-y-5">
         <div className="pr-5 pb-4 border-b border-white/15 flex items-center justify-between">
           <div>
@@ -687,7 +687,7 @@ export function ParentPanel({
     navItems.find((n) => n.id === activeTab)?.label || "Dashboard";
 
   return (
-    <div className="min-h-screen bg-primary flex lg:p-3 lg:pl-0 overflow-x-clip">
+    <div className="min-h-screen bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] bg-fixed flex lg:p-3 lg:pl-0 overflow-x-clip">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 sticky top-0 h-[calc(100vh-1.5rem)]">
         {renderSidebarContent()}
