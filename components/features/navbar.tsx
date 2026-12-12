@@ -60,6 +60,7 @@ export function Navbar() {
             <span>Tentang</span>
           </Link>
           <Link href="#jadwal" className="hover:opacity-100 transition">Jadwal</Link>
+          <Link href="#faq" className="hover:opacity-100 transition">FAQ</Link>
         </nav>
 
         <div className="flex items-center gap-4">
@@ -108,6 +109,9 @@ export function Navbar() {
               </Link>
               <Link href="#jadwal" onClick={closeMobileMenu} className="p-3 hover:bg-slate-50 rounded-lg">
                 Jadwal
+              </Link>
+              <Link href="#faq" onClick={closeMobileMenu} className="p-3 hover:bg-slate-50 rounded-lg">
+                FAQ
               </Link>
               <div className="h-px bg-slate-100 my-2" />
               <Link href="/login" onClick={closeMobileMenu} className="p-3 hover:bg-slate-50 rounded-lg">

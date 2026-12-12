@@ -20,6 +20,7 @@ export default function Footer() {
               <li><a href="#tentang" className="hover:text-white transition">Tentang</a></li>
               <li><a href="#program-jenjang" className="hover:text-white transition">Program & Jenjang</a></li>
               <li><a href="#jadwal" className="hover:text-white transition">Lokasi & Jam</a></li>
+              <li><a href="#faq" className="hover:text-white transition">FAQ</a></li>
             </ul>
           </div>
 

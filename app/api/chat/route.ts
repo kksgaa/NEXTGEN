@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import OpenAI from "openai"
+import { GoogleGenerativeAI } from "@google/generative-ai"
 import { BIMBEL_PROGRAMS, formatRupiah } from "@/lib/parent-store"
 import { NEXTGEN_CONTACT } from "@/lib/contact"
 
@@ -157,7 +157,7 @@ export async function POST(req: Request) {
     )
   }
 
-  const apiKey = process.env.OPENAI_API_KEY
+  const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) {
     // API key tidak tersedia: jawab lewat fallback rule-based FAQ,
     // agar chatbot tetap berfungsi dasar.
@@ -173,29 +173,26 @@ export async function POST(req: Request) {
   // Data pengguna (nama siswa, NISN, nilai, kontak, alamat) tidak dikirim ke LLM.
   // Hanya pesan percakapan teks yang dikirim.
   const userMessages = parsed.data.messages.map((msg) => ({
-    role: msg.role,
-    content: msg.content,
+    role: msg.role === "user" ? "user" : "model",
+    parts: [{ text: msg.content }],
   }))
 
-  const openai = new OpenAI({ apiKey })
-
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 15_000)
+  const genAI = new GoogleGenerativeAI(apiKey)
+  const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash-lite" })
 
   try {
-    const response = await openai.chat.completions.create(
-      {
-        model: "gpt-4o-mini",
-        max_tokens: 300,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          ...userMessages,
-        ],
-      },
-      { signal: controller.signal },
-    )
+    const chat = model.startChat({
+      history: [
+        { role: "user", parts: [{ text: SYSTEM_PROMPT }] },
+        { role: "model", parts: [{ text: "Siap, saya mengerti peran saya sebagai asisten NextGen." }] },
+        ...userMessages.slice(0, -1),
+      ],
+    })
 
-    const reply = response.choices[0]?.message?.content?.trim()
+    const result = await chat.sendMessage(userMessages[userMessages.length - 1]!.parts[0]!.text)
+    const response = await result.response
+    const reply = response.text()?.trim()
+
     const safeReply =
       reply && reply.length > 0
         ? reply
@@ -208,8 +205,8 @@ export async function POST(req: Request) {
       error instanceof Error ? error.message : "Terjadi kesalahan tak terduga."
     console.error("[/api/chat] error:", message)
 
-    // Fallback rule-based untuk semua kegagalan LLM: timeout, error OpenAI
-    // (termasuk 429 credit_balance_exhausted), atau error tak terduga.
+    // Fallback rule-based untuk semua kegagalan LLM: timeout, error Gemini,
+    // atau error tak terduga.
     const lastUserMsg = parsed.data.messages
       .filter((m) => m.role === "user")
       .pop()?.content ?? ""
@@ -217,7 +214,5 @@ export async function POST(req: Request) {
       ? matchFaq(lastUserMsg)
       : DEFAULT_FAQ_ANSWER
     return NextResponse.json({ reply: fallbackReply, source: "fallback" })
-  } finally {
-    clearTimeout(timeout)
   }
 }
