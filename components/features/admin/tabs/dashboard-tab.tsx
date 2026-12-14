@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -25,7 +25,40 @@ import {
   getAllEnrollments,
 } from "@/lib/parent-store";
 
-type AdminTab = "dashboard" | "students" | "verifications" | "classes";
+type AdminTab = "dashboard" | "students" | "verifications" | "classes" | "accounts";
+
+interface DbSummary {
+  totalStudents: number;
+  activeStudents: number;
+  totalClasses: number;
+  totalSessions: number;
+  totalPresensi: number;
+  hadir: number;
+  sakit: number;
+  izin: number;
+  alpha: number;
+  avgAttendance: number;
+}
+
+interface DbClassDetail {
+  kode_kelas: string;
+  program: string;
+  tipe_layanan: string;
+  active_students: number;
+}
+
+interface DbMonthlyRecap {
+  kode_kelas: string;
+  program: string;
+  tipe_layanan: string;
+  bulan: string;
+  total_presensi: number;
+  hadir: number;
+  sakit: number;
+  izin: number;
+  alpha: number;
+  persen_hadir: number;
+}
 
 interface DashboardTabProps {
   onNavigate: (tab: AdminTab) => void;
@@ -34,6 +67,23 @@ interface DashboardTabProps {
 export function DashboardTab({ onNavigate }: DashboardTabProps) {
   const enrollments = useMemo(() => getAllEnrollments(), []);
   const attendance = useMemo(() => getAllAttendanceRecords(), []);
+  const [dbSummary, setDbSummary] = useState<DbSummary | null>(null);
+  const [dbClasses, setDbClasses] = useState<DbClassDetail[]>([]);
+  const [monthlyRecap, setMonthlyRecap] = useState<DbMonthlyRecap[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/admin/overview", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || data.source !== "supabase") return;
+        if (data.summary) setDbSummary(data.summary);
+        if (Array.isArray(data.classes)) setDbClasses(data.classes);
+        if (Array.isArray(data.classMonthlyRecap)) setMonthlyRecap(data.classMonthlyRecap);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
 
   const stats = useMemo(() => {
     const students = new Set(
@@ -54,14 +104,22 @@ export function DashboardTab({ onNavigate }: DashboardTabProps) {
     const pending = enrollments.filter((e) => e.status === "pending_approval").length;
 
     return {
-      totalStudents: students.size,
-      totalClasses: activeClasses.size,
-      avgAttendance,
+      totalStudents: dbSummary ? dbSummary.totalStudents : students.size,
+      totalClasses: dbSummary ? dbSummary.totalClasses : activeClasses.size,
+      avgAttendance: dbSummary ? dbSummary.avgAttendance : avgAttendance,
       pending,
     };
-  }, [enrollments, attendance]);
+  }, [enrollments, attendance, dbSummary]);
 
   const statusData = useMemo(() => {
+    if (dbSummary && dbSummary.totalPresensi > 0) {
+      return [
+        { name: "Hadir", value: dbSummary.hadir, color: "#4A7A1C" },
+        { name: "Izin", value: dbSummary.izin, color: "#8A5A00" },
+        { name: "Sakit", value: dbSummary.sakit, color: "#1F7A75" },
+        { name: "Alpa", value: dbSummary.alpha, color: "#C62828" },
+      ].filter((d) => d.value > 0);
+    }
     const counts = { hadir: 0, izin: 0, sakit: 0, alpa: 0 };
     for (const r of attendance) counts[r.status] += 1;
     return [
@@ -70,9 +128,17 @@ export function DashboardTab({ onNavigate }: DashboardTabProps) {
       { name: "Sakit", value: counts.sakit, color: "#1F7A75" },
       { name: "Alpa", value: counts.alpa, color: "#C62828" },
     ].filter((d) => d.value > 0);
-  }, [attendance]);
+  }, [attendance, dbSummary]);
 
   const programData = useMemo(() => {
+    if (dbClasses.length > 0) {
+      return dbClasses
+        .filter((c) => c.active_students > 0)
+        .map((c) => ({
+          name: `${c.kode_kelas} · ${c.program}`,
+          value: c.active_students,
+        }));
+    }
     const map = new Map<string, number>();
     for (const e of enrollments) {
       if (e.status !== "approved") continue;
@@ -82,7 +148,7 @@ export function DashboardTab({ onNavigate }: DashboardTabProps) {
     return order
       .filter((t) => map.has(t))
       .map((t) => ({ name: t, value: map.get(t)! }));
-  }, [enrollments]);
+  }, [enrollments, dbClasses]);
 
   const cards = [
     {
@@ -116,6 +182,24 @@ export function DashboardTab({ onNavigate }: DashboardTabProps) {
   ];
 
   const totalStatus = statusData.reduce((a, d) => a + d.value, 0);
+
+  if (loading) {
+    return (
+      <div className="space-y-6 animate-pulse">
+        <div className="h-12 bg-white rounded-xl border border-border" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="h-32 bg-white rounded-2xl border border-border" />
+          <div className="h-32 bg-white rounded-2xl border border-border" />
+          <div className="h-32 bg-white rounded-2xl border border-border" />
+          <div className="h-32 bg-white rounded-2xl border border-border" />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="h-72 bg-white rounded-2xl border border-border" />
+          <div className="h-72 bg-white rounded-2xl border border-border" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -259,6 +343,62 @@ export function DashboardTab({ onNavigate }: DashboardTabProps) {
           )}
         </section>
       </div>
+
+      {monthlyRecap.length > 0 && (
+        <section className="bg-white rounded-2xl border border-border p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-ink">
+                Rekap Kehadiran Kelas per Bulan
+              </h2>
+              <p className="text-xs text-text-muted mt-0.5">
+                Data langsung dari Supabase view <span className="font-mono">vw_rekap_kehadiran_kelas_bulan</span>
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-primary bg-primary-soft px-3 py-1 rounded-full w-fit">
+              {monthlyRecap.length} Baris Rekap
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr className="border-b border-border text-text-muted">
+                  <th className="py-2.5 px-3 font-semibold">Kelas</th>
+                  <th className="py-2.5 px-3 font-semibold">Program</th>
+                  <th className="py-2.5 px-3 font-semibold">Bulan</th>
+                  <th className="py-2.5 px-3 font-semibold text-right">Total</th>
+                  <th className="py-2.5 px-3 font-semibold text-right">Hadir</th>
+                  <th className="py-2.5 px-3 font-semibold text-right">Sakit</th>
+                  <th className="py-2.5 px-3 font-semibold text-right">Izin</th>
+                  <th className="py-2.5 px-3 font-semibold text-right">Alpa</th>
+                  <th className="py-2.5 px-3 font-semibold text-right">% Hadir</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {monthlyRecap.slice(0, 15).map((row) => (
+                  <tr key={`${row.kode_kelas}-${row.bulan}`} className="hover:bg-slate-50/70">
+                    <td className="py-2.5 px-3 font-bold text-primary">{row.kode_kelas}</td>
+                    <td className="py-2.5 px-3 font-medium text-ink">
+                      {row.program} <span className="text-text-muted">({row.tipe_layanan})</span>
+                    </td>
+                    <td className="py-2.5 px-3 text-text-muted tabular-nums">
+                      {row.bulan.slice(0, 7)}
+                    </td>
+                    <td className="py-2.5 px-3 text-right tabular-nums">{row.total_presensi}</td>
+                    <td className="py-2.5 px-3 text-right text-success font-semibold tabular-nums">{row.hadir}</td>
+                    <td className="py-2.5 px-3 text-right text-info tabular-nums">{row.sakit}</td>
+                    <td className="py-2.5 px-3 text-right text-warning tabular-nums">{row.izin}</td>
+                    <td className="py-2.5 px-3 text-right text-danger tabular-nums">{row.alpha}</td>
+                    <td className="py-2.5 px-3 text-right font-bold text-ink tabular-nums">
+                      {row.persen_hadir}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

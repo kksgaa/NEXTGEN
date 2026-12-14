@@ -47,24 +47,20 @@
 }
 
 html,
-body {
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 #f8fafc;
+body,
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
 *::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  display: none;
 }
 
-*::-webkit-scrollbar-track {
-  background: #f8fafc;
-  border-radius: 4px;
-}
-
-*::-webkit-scrollbar-thumb {
-  background-color: #cbd5e1;
-  border-radius: 4px;
+html[data-scroll-locked="true"] [data-panel-scroll] {
+  overflow: hidden !important;
 }
 
 @layer utilities {
@@ -84,5 +80,13 @@ body {
     background-image:
       radial-gradient(ellipse 36% 52% at 100% 22%, rgba(253, 198, 154, 0.50) 0%, rgba(255, 255, 255, 0) 75%),
       radial-gradient(ellipse 36% 52% at 0% 78%, rgba(162, 214, 249, 0.55) 0%, rgba(255, 255, 255, 0) 75%);
+  }
+
+  .bg-nextgen-panel {
+    background-color: #ffffff;
+    background-image:
+      radial-gradient(ellipse 55% 50% at 88% 12%, rgba(162, 214, 249, 0.38) 0%, rgba(255, 255, 255, 0) 72%),
+      radial-gradient(ellipse 52% 48% at 85% 90%, rgba(253, 198, 154, 0.36) 0%, rgba(255, 255, 255, 0) 72%),
+      radial-gradient(ellipse 42% 40% at 35% 55%, rgba(162, 214, 249, 0.16) 0%, rgba(255, 255, 255, 0) 70%);
   }
 }

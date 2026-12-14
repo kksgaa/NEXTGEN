@@ -6,6 +6,8 @@ import {
   clearSession,
   getParentEnrollments,
   getSession,
+  restoreSessionFromCookie,
+  syncSessionCookie,
   syncStoreFromBackend,
   type ParentEnrollment,
   type SessionUser,
@@ -38,8 +40,13 @@ export default function ParentPage() {
     return params.get("level") ?? "";
   });
 
-  const loadData = useCallback(() => {
-    const currentSession = getSession();
+  const loadData = useCallback(async () => {
+    let currentSession = getSession();
+    if (!currentSession || currentSession.role !== "parent") {
+      currentSession = await restoreSessionFromCookie("parent");
+    } else {
+      syncSessionCookie(currentSession);
+    }
     if (!currentSession || currentSession.role !== "parent") {
       router.replace("/login");
       return;
@@ -56,19 +63,25 @@ export default function ParentPage() {
     setLoading(false);
   }, [router]);
 
+  const handleRefreshStatus = useCallback(async () => {
+    await syncStoreFromBackend();
+    await loadData();
+  }, [loadData]);
+
   useEffect(() => {
-    loadData();
-    void syncStoreFromBackend().then(() => loadData());
+    void loadData();
+    void syncStoreFromBackend().then(() => void loadData());
   }, [loadData]);
 
   const handleRequestLogout = () => {
     setShowLogoutConfirm(true);
   };
 
-  const handleConfirmLogout = () => {
+  const handleConfirmLogout = async () => {
     setShowLogoutConfirm(false);
-    clearSession();
-    router.push("/login");
+    setSession(null);
+    await clearSession();
+    window.location.assign("/login");
   };
 
   if (loading || !session) {
@@ -130,7 +143,7 @@ export default function ParentPage() {
         <PendingApprovalView
           session={session}
           enrollments={enrollments}
-          onRefresh={loadData}
+          onRefresh={handleRefreshStatus}
           onAddAnotherChild={() => setIsAddingChild(true)}
           onLogout={handleRequestLogout}
         />
@@ -148,13 +161,14 @@ export default function ParentPage() {
   return (
     <>
       <ParentPanel
+        key={`${session.role}:${session.email}`}
         session={session}
         enrollments={enrollments}
         selectedEnrollmentId={selectedEnrollmentId}
         onSelectEnrollment={setSelectedEnrollmentId}
         onAddChild={() => setIsAddingChild(true)}
         onAddClassForChild={(childSample) => setAddingClassForChild(childSample)}
-        onRefresh={loadData}
+        onRefresh={handleRefreshStatus}
         onLogout={handleRequestLogout}
       />
       <LogoutConfirmModal

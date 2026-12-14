@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, ChevronDown, Eye, EyeOff } from "lucide-react";
 import {
+  clearPanelTabs,
   getEffectivePassword,
   getProfileAvatar,
   setSession,
+  syncSessionCookie,
   type UserRole,
 } from "@/lib/parent-store";
 
@@ -18,7 +20,6 @@ const MOCK_USERS: { email: string; password: string; role: UserRole; name: strin
 ];
 
 export default function AuthSlider({ initialMode }: { initialMode: "login" | "register" }) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [isRegister, setIsRegister] = useState(initialMode === "register");
 
@@ -32,11 +33,12 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
     return "parent";
   });
   const [loginError, setLoginError] = useState("");
-  const [justRegistered, setJustRegistered] = useState(
-    () => searchParams.get("registered") === "true"
+  const [justRegistered, setJustRegistered] = useState<false | "parent" | "teacher">(
+    () => (searchParams.get("registered") === "true" ? "parent" : false)
   );
 
-  // Register states (Orang Tua only)
+  // Register states (Orang Tua & Pengajar)
+  const [registerRole, setRegisterRole] = useState<"parent" | "teacher">("parent");
   const [registerData, setRegisterData] = useState({
     name: "",
     email: "",
@@ -73,8 +75,16 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
     setLoginError("");
 
     const emailNormalized = loginEmail.trim().toLowerCase();
-    let user: { email: string; role: UserRole; name: string } | null = null;
+    let user: {
+      email: string;
+      role: UserRole;
+      name: string;
+      aktif?: boolean;
+      approvalStatus?: "pending" | "approved" | "rejected" | "deactivated";
+      rejectionReason?: string;
+    } | null = null;
 
+    let serverAnswered = false;
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
@@ -85,19 +95,27 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
           role: selectedRole,
         }),
       });
+      serverAnswered = true;
       if (res.ok) {
         const data = (await res.json()) as {
-          user?: { email: string; role: UserRole; name: string };
+          user?: {
+            email: string;
+            role: UserRole;
+            name: string;
+            aktif?: boolean;
+            approvalStatus?: "pending" | "approved" | "rejected" | "deactivated";
+            rejectionReason?: string;
+          };
         };
         if (data.user) {
           user = data.user;
         }
       }
     } catch {
-      // Fallback ke store lokal bila server belum merespons
+      // Fallback ke store lokal hanya bila server tidak merespons (offline)
     }
 
-    if (!user) {
+    if (!user && !serverAnswered) {
       const mockMatch = MOCK_USERS.find(
         (u) =>
           u.email === emailNormalized &&
@@ -105,42 +123,49 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
           u.role === selectedRole
       );
       if (mockMatch) {
-        user = { email: mockMatch.email, role: mockMatch.role, name: mockMatch.name };
+        user = { email: mockMatch.email, role: mockMatch.role, name: mockMatch.name, aktif: true };
       }
     }
 
-    if (!user && selectedRole === "parent") {
+    if (!user && !serverAnswered && (selectedRole === "parent" || selectedRole === "teacher")) {
       const storedUsers = JSON.parse(localStorage.getItem("nextgen_users") || "[]");
       const found = storedUsers.find(
-        (u: { email: string; password: string; role: string; name: string }) =>
+        (u: { email: string; password: string; role: string; name: string; aktif?: boolean }) =>
           u.email.toLowerCase() === emailNormalized &&
           u.password === loginPassword &&
-          u.role === "parent"
+          u.role === selectedRole
       );
       if (found) {
         user = {
           email: found.email,
-          role: "parent",
-          name: found.name || "Orang Tua",
+          role: selectedRole,
+          name: found.name || (selectedRole === "teacher" ? "Pengajar" : "Orang Tua"),
+          aktif: found.aktif ?? (selectedRole === "teacher" ? false : true),
         };
       }
     }
 
     if (user) {
-      setSession({
+      clearPanelTabs();
+      const sessionPayload = {
         email: user.email,
         name: user.name,
         role: user.role,
         avatarDataUrl: getProfileAvatar(user.email),
-      });
+        aktif: user.aktif ?? true,
+        approvalStatus: user.approvalStatus,
+        rejectionReason: user.rejectionReason,
+      };
+      setSession(sessionPayload);
+      await syncSessionCookie(sessionPayload);
       if (user.role === "admin") {
         localStorage.removeItem("nextgen_preselected_program");
         localStorage.removeItem("nextgen_preselected_level");
-        router.push("/admin");
+        window.location.assign("/admin");
       } else if (user.role === "teacher") {
         localStorage.removeItem("nextgen_preselected_program");
         localStorage.removeItem("nextgen_preselected_level");
-        router.push("/teacher");
+        window.location.assign("/teacher");
       } else {
         const storedProgram = localStorage.getItem("nextgen_preselected_program");
         const storedLevel = localStorage.getItem("nextgen_preselected_level");
@@ -148,9 +173,9 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
         localStorage.removeItem("nextgen_preselected_level");
         if (storedProgram) {
           const levelQuery = storedLevel ? `&level=${encodeURIComponent(storedLevel)}` : "";
-          router.push(`/parent?program=${encodeURIComponent(storedProgram)}${levelQuery}`);
+          window.location.assign(`/parent?program=${encodeURIComponent(storedProgram)}${levelQuery}`);
         } else {
-          router.push("/parent");
+          window.location.assign("/parent");
         }
       }
     } else {
@@ -176,16 +201,11 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
     }
 
     const emailLower = registerData.email.trim().toLowerCase();
-    const storedUsers = JSON.parse(localStorage.getItem("nextgen_users") || "[]");
-    const existsLocally =
-      emailLower === "parent@nextgen.com" ||
-      storedUsers.some((u: { email: string }) => u.email.toLowerCase() === emailLower);
+    const storedUsers = JSON.parse(localStorage.getItem("nextgen_users") || "[]") as {
+      email: string;
+    }[];
 
-    if (existsLocally) {
-      setRegisterError("Email sudah terdaftar. Silakan masuk menggunakan akun Anda.");
-      return;
-    }
-
+    let registerServerAnswered = false;
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
@@ -194,35 +214,45 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
           name: registerData.name.trim(),
           email: emailLower,
           password: registerData.password,
+          role: registerRole,
         }),
       });
+      registerServerAnswered = true;
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         setRegisterError(data.error || "Email sudah terdaftar atau tidak valid.");
         return;
       }
     } catch {
-      // Lanjut simpan lokal jika jaringan terputus
+      const existsLocally =
+        emailLower === "parent@nextgen.com" ||
+        storedUsers.some((u) => u.email.toLowerCase() === emailLower);
+      if (existsLocally) {
+        setRegisterError("Email sudah terdaftar. Silakan masuk menggunakan akun Anda.");
+        return;
+      }
     }
 
-    const newUser = {
-      name: registerData.name.trim(),
-      email: emailLower,
-      password: registerData.password,
-      role: "parent",
-    };
-
-    localStorage.setItem("nextgen_users", JSON.stringify([...storedUsers, newUser]));
-
-    if (preselectedProgram) {
+    if (!registerServerAnswered) {
+      const newUser = {
+        name: registerData.name.trim(),
+        email: emailLower,
+        password: registerData.password,
+        role: registerRole,
+        aktif: registerRole === "parent",
+      };
+      const filteredLocal = storedUsers.filter((u) => u.email.toLowerCase() !== emailLower);
+      localStorage.setItem("nextgen_users", JSON.stringify([...filteredLocal, newUser]));
+    }
+    if (registerRole === "parent" && preselectedProgram) {
       localStorage.setItem("nextgen_preselected_program", preselectedProgram);
     }
 
-    setSelectedRole("parent");
+    setSelectedRole(registerRole);
     setLoginEmail(emailLower);
     setLoginPassword("");
     setRegisterData({ name: "", email: "", password: "", confirmPassword: "" });
-    setJustRegistered(true);
+    setJustRegistered(registerRole);
     switchMode(false);
   };
 
@@ -249,7 +279,11 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
               className="mb-4 flex items-start gap-2.5 rounded-xl bg-success-soft border border-success/20 p-3 text-xs text-success"
             >
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>Akun orang tua berhasil dibuat! Silakan masuk.</span>
+              <span>
+                {justRegistered === "teacher"
+                  ? "Akun pengajar berhasil didaftarkan! Menunggu Persetujuan dari Pengelola sebelum dapat masuk."
+                  : "Akun orang tua berhasil dibuat! Silakan masuk."}
+              </span>
             </div>
           )}
 
@@ -340,9 +374,29 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
           <span className="text-lg font-bold tracking-tight text-primary mb-1">
             /nextgen
           </span>
-          <h2 className="text-2xl font-bold text-slate-900 mb-1">Daftar Akun Orang Tua</h2>
-          <p className="text-xs text-slate-500 mb-4">
-            Khusus pendaftaran akun orang tua / wali siswa NextGen.
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">
+            {registerRole === "teacher" ? "Daftar Akun Pengajar" : "Daftar Akun Orang Tua"}
+          </h2>
+          <div className="grid grid-cols-2 gap-1.5 mb-3 p-1 bg-slate-100 rounded-xl">
+            {(["parent", "teacher"] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRegisterRole(r)}
+                className={`py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  registerRole === r
+                    ? "bg-biru-primer text-white shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                {r === "parent" ? "Orang Tua" : "Pengajar"}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-slate-500 mb-3">
+            {registerRole === "teacher"
+              ? "Akun pengajar aktif setelah disetujui (ACC) oleh Pengelola."
+              : "Khusus pendaftaran akun orang tua / wali siswa NextGen."}
           </p>
 
           <form onSubmit={handleRegister} className="space-y-3">
@@ -415,7 +469,7 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
               type="submit"
               className="w-full bg-accent-strong hover:bg-accent-hover text-white py-2.5 rounded-xl text-sm font-bold active:scale-[0.99] transition-all shadow-md cursor-pointer"
             >
-              Daftar Akun Orang Tua
+              {registerRole === "teacher" ? "Daftar Akun Pengajar" : "Daftar Akun Orang Tua"}
             </button>
           </form>
 
@@ -456,9 +510,9 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
               </div>
             ) : (
               <div className="space-y-4 max-w-xs">
-                <h3 className="text-2xl font-bold leading-snug">Halo, Ayah &amp; Bunda!</h3>
+                <h3 className="text-2xl font-bold leading-snug">Bergabung di NextGen!</h3>
                 <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
-                  Daftar akun orang tua untuk memilih program bimbel dan memantau perkembangan anak.
+                  Buat akun orang tua atau pengajar untuk mengakses layanan belajar dan portal NextGen.
                 </p>
                 <button
                   type="button"
@@ -487,7 +541,11 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
                 className="mb-4 flex items-start gap-2.5 rounded-xl bg-success-soft border border-success/20 p-3 text-xs text-success"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>Akun orang tua berhasil dibuat! Silakan masuk.</span>
+                <span>
+                {justRegistered === "teacher"
+                  ? "Akun pengajar berhasil didaftarkan! Menunggu Persetujuan dari Pengelola sebelum dapat masuk."
+                  : "Akun orang tua berhasil dibuat! Silakan masuk."}
+              </span>
               </div>
             )}
             <form onSubmit={handleLogin} className="space-y-4">
@@ -566,9 +624,29 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
             <span className="text-base font-bold tracking-tight text-primary block mb-1">
               /nextgen
             </span>
-            <h2 className="text-2xl font-bold text-slate-900 mb-1">Daftar Akun Orang Tua</h2>
-            <p className="text-xs text-slate-500 mb-5">
-              Khusus pendaftaran akun orang tua / wali siswa NextGen.
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">
+              {registerRole === "teacher" ? "Daftar Akun Pengajar" : "Daftar Akun Orang Tua"}
+            </h2>
+            <div className="grid grid-cols-2 gap-1.5 mb-3 p-1 bg-slate-100 rounded-xl">
+              {(["parent", "teacher"] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setRegisterRole(r)}
+                  className={`py-1.5 text-xs font-bold rounded-lg transition-all ${
+                    registerRole === r
+                      ? "bg-biru-primer text-white shadow-sm"
+                      : "text-slate-500 hover:text-slate-700"
+                  }`}
+                >
+                  {r === "parent" ? "Orang Tua" : "Pengajar"}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-slate-500 mb-4">
+              {registerRole === "teacher"
+                ? "Akun pengajar aktif setelah disetujui (ACC) oleh Pengelola."
+                : "Khusus pendaftaran akun orang tua / wali siswa NextGen."}
             </p>
             <form onSubmit={handleRegister} className="space-y-3.5">
               <div>
@@ -630,7 +708,7 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
                 type="submit"
                 className="w-full bg-accent-strong text-white py-3 rounded-xl font-bold"
               >
-                Daftar Akun Orang Tua
+                {registerRole === "teacher" ? "Daftar Akun Pengajar" : "Daftar Akun Orang Tua"}
               </button>
             </form>
             <div className="mt-4 flex justify-center">

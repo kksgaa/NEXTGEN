@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { PanelSmoothScroll } from "@/components/providers/panel-smooth-scroll";
 import {
   LayoutDashboard,
   BookOpen,
@@ -41,6 +42,7 @@ import {
   type ParentEnrollment,
   type SessionUser,
   type StudentProfile,
+  PANEL_TAB_KEYS,
   formatRupiah,
   getAttendanceForEnrollment,
   getChildKey,
@@ -110,7 +112,48 @@ export function ParentPanel({
   onRefresh,
   onLogout,
 }: ParentPanelProps) {
-  const [activeTab, setActiveTab] = useState<TabId>("dashboard");
+  const [activeTab, setActiveTabState] = useState<TabId>(() => {
+    if (typeof window === "undefined") return "dashboard";
+    try {
+      const saved = sessionStorage.getItem(PANEL_TAB_KEYS.parent) as TabId | null;
+      if (
+        saved === "dashboard" ||
+        saved === "classes" ||
+        saved === "student-data" ||
+        saved === "payments"
+      ) {
+        return saved;
+      }
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
+    return "dashboard";
+  });
+
+  const setActiveTab = useCallback((tab: TabId) => {
+    setActiveTabState(tab);
+    try {
+      sessionStorage.setItem(PANEL_TAB_KEYS.parent, tab);
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(PANEL_TAB_KEYS.parent) as TabId | null;
+      if (
+        saved !== "dashboard" &&
+        saved !== "classes" &&
+        saved !== "student-data" &&
+        saved !== "payments"
+      ) {
+        setActiveTabState("dashboard");
+      }
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
+  }, [session.email]);
   const [childListOpen, setChildListOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [previewProof, setPreviewProof] = useState<ParentEnrollment | null>(null);
@@ -433,7 +476,7 @@ export function ParentPanel({
             ) : (
               <>
                 <Clock className="w-3.5 h-3.5" />
-                Menunggu ACC Admin
+                Menunggu Persetujuan Admin
               </>
             )}
           </span>
@@ -591,7 +634,7 @@ export function ParentPanel({
                             </p>
                             <p className="text-[10px] text-text-muted truncate">
                               {group.primary.student.level} • {group.items.length} Kelas
-                              {activeCount === 0 ? " (Menunggu ACC)" : ""}
+                              {activeCount === 0 ? " (Menunggu Persetujuan)" : ""}
                             </p>
                           </div>
                         </button>
@@ -643,18 +686,18 @@ export function ParentPanel({
                   <motion.div
                     layoutId={isMobile ? "parent-sidebar-mobile-pill" : "parent-sidebar-active-pill"}
                     transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 bg-bg-muted rounded-l-full pointer-events-none"
+                    className="absolute inset-0 bg-white rounded-l-full pointer-events-none"
                   >
                     <svg
                       viewBox="0 0 24 24"
-                      className="hidden lg:block pointer-events-none absolute right-0 -top-[23px] w-6 h-6 text-bg-muted fill-current"
+                      className="hidden lg:block pointer-events-none absolute right-0 -top-[23px] w-6 h-6 text-white fill-current"
                       aria-hidden="true"
                     >
                       <path d="M24 0 L24 24 L0 24 A24 24 0 0 0 24 0 Z" />
                     </svg>
                     <svg
                       viewBox="0 0 24 24"
-                      className="hidden lg:block pointer-events-none absolute right-0 -bottom-[23px] w-6 h-6 text-bg-muted fill-current"
+                      className="hidden lg:block pointer-events-none absolute right-0 -bottom-[23px] w-6 h-6 text-white fill-current"
                       aria-hidden="true"
                     >
                       <path d="M0 0 L24 0 L24 24 A24 24 0 0 0 0 0 Z" />
@@ -687,9 +730,9 @@ export function ParentPanel({
     navItems.find((n) => n.id === activeTab)?.label || "Dashboard";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] bg-fixed flex lg:p-3 lg:pl-0 overflow-x-clip">
+    <div className="h-dvh overflow-hidden bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] flex lg:p-3 lg:pl-0">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 sticky top-0 h-[calc(100vh-1.5rem)]">
+      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 h-full overflow-y-auto">
         {renderSidebarContent()}
       </aside>
 
@@ -700,16 +743,17 @@ export function ParentPanel({
             className="fixed inset-0 bg-ink/50"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-primary h-full flex flex-col">
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-primary h-full flex flex-col overflow-y-auto">
             {renderSidebarContent(() => setMobileDrawerOpen(false), true)}
           </aside>
         </div>
       )}
 
       {/* Main Content Rounded Container */}
-      <div className="flex-1 min-w-0 bg-bg-muted lg:rounded-[28px] flex flex-col overflow-hidden">
+      <div className="flex-1 min-w-0 bg-nextgen-panel lg:rounded-[28px] flex flex-col overflow-hidden">
+        <PanelSmoothScroll activeKey={activeTab}>
         {/* Top Bar inside Content Area */}
-        <header className="sticky top-0 z-30 h-16 bg-bg-muted/95 backdrop-blur-sm border-b border-border px-4 sm:px-7 flex items-center justify-between gap-4">
+        <header className="relative z-30 h-16 bg-transparent px-4 sm:px-7 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -844,7 +888,7 @@ export function ParentPanel({
                                       ? "• Aktif"
                                       : cls.status === "rejected"
                                         ? "• Ditolak"
-                                        : "• Menunggu ACC"}
+                                        : "• Menunggu Persetujuan"}
                                   </span>
                                 </div>
                               ))}
@@ -1135,7 +1179,7 @@ export function ParentPanel({
                                       ? "Aktif"
                                       : cls.status === "rejected"
                                         ? "Ditolak"
-                                        : "Menunggu ACC"}
+                                        : "Menunggu Persetujuan"}
                                   </span>
                                 </div>
                               ))}
@@ -1200,7 +1244,7 @@ export function ParentPanel({
                                           ? "Terverifikasi (ACC)"
                                           : item.status === "rejected"
                                             ? "Ditolak"
-                                            : "Menunggu ACC"}
+                                            : "Menunggu Persetujuan"}
                                       </span>
                                     </td>
                                     <td className="py-3.5 px-3.5 text-xs text-text-muted tabular-nums whitespace-nowrap">
@@ -1424,7 +1468,7 @@ export function ParentPanel({
                                           ? "Aktif"
                                           : cls.status === "rejected"
                                             ? "Ditolak"
-                                            : "Menunggu ACC"}
+                                            : "Menunggu Persetujuan"}
                                       </span>
                                       <span className="text-[11px] font-semibold text-slate-500">
                                         {cls.status === "approved"
@@ -1745,6 +1789,7 @@ export function ParentPanel({
             </motion.div>
           </AnimatePresence>
         </main>
+        </PanelSmoothScroll>
       </div>
 
       {/* Modal Detail Pertemuan & Foto Dokumentasi Sesi */}

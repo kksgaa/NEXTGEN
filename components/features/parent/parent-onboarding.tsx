@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -46,7 +46,6 @@ interface ParentOnboardingProps {
 
 const LEVELS: ("Semua" | EducationLevel)[] = [
   "Semua",
-  "Preschool",
   "TK",
   "SD",
   "SMP",
@@ -72,6 +71,7 @@ export function ParentOnboarding({
   prefillStudent,
   prefillGuardian,
 }: ParentOnboardingProps) {
+  const [programs, setPrograms] = useState<BimbelProgram[]>(BIMBEL_PROGRAMS);
   const initialProgram = prefillProgramId
     ? (BIMBEL_PROGRAMS.find((p) => p.id === prefillProgramId) ?? null)
     : null;
@@ -90,9 +90,37 @@ export function ParentOnboarding({
   const [selectedProgram, setSelectedProgram] = useState<BimbelProgram | null>(
     initialProgram
   );
-  const [selectedSchedule, setSelectedSchedule] = useState(
-    initialProgram?.scheduleOptions[0] ?? ""
-  );
+  const [selectedSchedule, setSelectedSchedule] = useState("");
+
+  useEffect(() => {
+    fetch("/api/programs", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !Array.isArray(data.programs) || data.programs.length === 0) return;
+        const dbPrograms = data.programs as BimbelProgram[];
+        setPrograms(dbPrograms);
+
+        if (prefillProgramId) {
+          const matched =
+            dbPrograms.find((p) => p.id === prefillProgramId) ??
+            dbPrograms.find((p) => {
+              const titleLower = p.title.toLowerCase();
+              const levelOk = resolvedPrefillLevel ? p.levels.includes(resolvedPrefillLevel) : true;
+              if (!levelOk) return false;
+              if (prefillProgramId === "kelas-coding") return titleLower.includes("coding");
+              if (prefillProgramId === "kelas-calistung") return titleLower.includes("calistung");
+              if (prefillProgramId === "kelas-inggris") return titleLower.includes("inggris");
+              if (prefillProgramId === "bimbel-mapel") return titleLower.includes("mapel");
+              return false;
+            });
+          if (matched) {
+            setSelectedProgram(matched);
+            setSelectedSchedule("");
+          }
+        }
+      })
+      .catch(() => {});
+  }, [prefillProgramId, resolvedPrefillLevel]);
   const birthDateRef = useRef<HTMLInputElement>(null);
 
   const openDatePicker = () => {
@@ -144,8 +172,10 @@ export function ParentOnboarding({
 
   const filteredPrograms =
     levelFilter === "Semua"
-      ? BIMBEL_PROGRAMS
-      : BIMBEL_PROGRAMS.filter((p) => p.levels.includes(levelFilter));
+      ? programs
+      : levelFilter === "TK"
+        ? programs.filter((p) => p.levels.includes("Preschool") || p.levels.includes("TK"))
+        : programs.filter((p) => p.levels.includes(levelFilter));
 
   const handleSelectProgram = (prog: BimbelProgram) => {
     setSelectedProgram(prog);
@@ -309,9 +339,9 @@ export function ParentOnboarding({
   };
 
   return (
-    <div className="min-h-screen bg-bg-muted">
+    <div className="min-h-screen bg-nextgen-soft-a">
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-white border-b border-border">
+      <header className="sticky top-0 z-30 bg-white/75 backdrop-blur-md border-b border-border/70">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="font-poppins font-bold text-xl text-primary tracking-tight">
@@ -427,7 +457,7 @@ export function ParentOnboarding({
                       : "bg-white text-ink border-border hover:border-primary/50"
                       }`}
                   >
-                    {lvl}
+                    {lvl === "TK" ? "Preschool / TK" : lvl}
                   </button>
                 ))}
               </div>
@@ -624,7 +654,7 @@ export function ParentOnboarding({
                         {(["Preschool", "TK", "SD", "SMP", "SMA"] as EducationLevel[]).map(
                           (lvl) => (
                             <option key={lvl} value={lvl}>
-                              {lvl}
+                              {lvl === "TK" ? "Preschool / TK" : lvl}
                             </option>
                           )
                         )}

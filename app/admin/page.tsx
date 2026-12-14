@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import {
   clearSession,
   getSession,
+  restoreSessionFromCookie,
+  syncSessionCookie,
   syncStoreFromBackend,
   type SessionUser,
 } from "@/lib/parent-store";
@@ -16,27 +18,43 @@ export default function AdminPage() {
   const [session, setSession] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [, setRefreshCount] = useState(0);
 
   useEffect(() => {
-    const s = getSession();
-    if (!s || s.role !== "admin") {
-      router.replace("/login");
-      return;
-    }
-    setSession(s);
-    setLoading(false);
-    void syncStoreFromBackend().then(() => setRefreshKey((k) => k + 1));
+    let cancelled = false;
+    const init = async () => {
+      let s = getSession();
+      if (!s || s.role !== "admin") {
+        s = await restoreSessionFromCookie("admin");
+      } else {
+        syncSessionCookie(s);
+      }
+      if (cancelled) return;
+      if (!s || s.role !== "admin") {
+        router.replace("/login");
+        return;
+      }
+      setSession(s);
+      setLoading(false);
+      void syncStoreFromBackend().then(() => {
+        if (!cancelled) setRefreshCount((k) => k + 1);
+      });
+    };
+    void init();
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   const handleRefresh = useCallback(() => {
-    setRefreshKey((k) => k + 1);
+    setRefreshCount((k) => k + 1);
   }, []);
 
-  const handleConfirmLogout = () => {
+  const handleConfirmLogout = async () => {
     setShowLogoutConfirm(false);
-    clearSession();
-    router.push("/login");
+    setSession(null);
+    await clearSession();
+    window.location.assign("/login");
   };
 
   if (loading || !session) return null;
@@ -44,7 +62,7 @@ export default function AdminPage() {
   return (
     <>
       <AdminPanel
-        key={refreshKey}
+        key={`${session.role}:${session.email}`}
         session={session}
         onRefresh={handleRefresh}
         onLogout={() => setShowLogoutConfirm(true)}

@@ -5,6 +5,12 @@ import {
   updateServerEnrollmentStatus,
   updateServerProfile,
 } from "@/lib/server-store";
+import {
+  dbDeleteEnrollment,
+  dbUpdateEnrollmentStatus,
+  dbUpdateProfile,
+} from "@/lib/db-repository";
+import { isDatabaseConfigured } from "@/lib/db";
 import type { ApprovalStatus, GuardianProfile, StudentProfile } from "@/lib/parent-store";
 
 export async function PATCH(
@@ -30,6 +36,13 @@ export async function PATCH(
       if (!body.proofDataUrl || !body.proofFileName) {
         return NextResponse.json({ error: "Bukti pembayaran wajib dilampirkan." }, { status: 400 });
       }
+      if (isDatabaseConfigured()) {
+        try {
+          await dbUpdateEnrollmentStatus(id, "pending_approval");
+        } catch (err) {
+          console.error("[/api/enrollments/[id] PATCH] DB fallback:", err);
+        }
+      }
       const updated = resubmitServerPayment(id, body.proofDataUrl, body.proofFileName, body.notes);
       return NextResponse.json({ enrollment: updated });
     }
@@ -37,6 +50,18 @@ export async function PATCH(
     if (body.action === "update_profile") {
       if (!body.parentEmail || !body.previousStudentName || !body.student || !body.guardian) {
         return NextResponse.json({ error: "Data profil tidak lengkap." }, { status: 400 });
+      }
+      if (isDatabaseConfigured()) {
+        try {
+          await dbUpdateProfile(
+            body.parentEmail,
+            body.previousStudentName,
+            body.student,
+            body.guardian
+          );
+        } catch (err) {
+          console.error("[/api/enrollments/[id] PATCH profile] DB fallback:", err);
+        }
       }
       const updatedList = updateServerProfile(
         body.parentEmail,
@@ -48,6 +73,13 @@ export async function PATCH(
     }
 
     if (body.status) {
+      if (isDatabaseConfigured()) {
+        try {
+          await dbUpdateEnrollmentStatus(id, body.status);
+        } catch (err) {
+          console.error("[/api/enrollments/[id] PATCH status] DB fallback:", err);
+        }
+      }
       const updated = updateServerEnrollmentStatus(id, body.status, body.adminNote);
       return NextResponse.json({ enrollment: updated });
     }
@@ -63,6 +95,13 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
+  if (isDatabaseConfigured()) {
+    try {
+      await dbDeleteEnrollment(id);
+    } catch (err) {
+      console.error("[/api/enrollments/[id] DELETE] DB fallback:", err);
+    }
+  }
   const deleted = deleteServerEnrollment(id);
   return NextResponse.json({ deleted });
 }

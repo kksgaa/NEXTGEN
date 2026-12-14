@@ -13,6 +13,11 @@ export function LenisProvider({ children }: { children: ReactNode }) {
         smoothWheel: true,
         autoResize: true,
         anchors: true,
+        prevent: (node) =>
+          Boolean(
+            node?.closest?.('[role="dialog"], [data-lenis-prevent]') ||
+              document.documentElement.dataset.scrollLocked === "true"
+          ),
       }}
     >
       {children}

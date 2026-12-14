@@ -1,24 +1,27 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { PanelSmoothScroll } from "@/components/providers/panel-smooth-scroll";
 import {
   LayoutDashboard,
   Users,
   BookOpen,
   BadgeCheck,
+  UserCheck,
   UserCircle2,
   LogOut,
   Menu,
   X,
 } from "lucide-react";
-import type { SessionUser } from "@/lib/parent-store";
+import { PANEL_TAB_KEYS, type SessionUser } from "@/lib/parent-store";
 import { DashboardTab } from "./tabs/dashboard-tab";
 import { StudentsTab } from "./tabs/students-tab";
 import { VerificationsTab } from "./tabs/verifications-tab";
 import { ClassesTab } from "./tabs/classes-tab";
+import { AccountsTab } from "./tabs/accounts-tab";
 
-type AdminTab = "dashboard" | "students" | "verifications" | "classes";
+type AdminTab = "dashboard" | "students" | "verifications" | "classes" | "accounts";
 
 interface AdminPanelProps {
   session: SessionUser;
@@ -26,15 +29,53 @@ interface AdminPanelProps {
   onLogout: () => void;
 }
 
+const VALID_ADMIN_TABS: AdminTab[] = [
+  "dashboard",
+  "students",
+  "verifications",
+  "classes",
+  "accounts",
+];
+
 export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
+  const [activeTab, setActiveTabState] = useState<AdminTab>(() => {
+    if (typeof window === "undefined") return "dashboard";
+    try {
+      const saved = sessionStorage.getItem(PANEL_TAB_KEYS.admin) as AdminTab | null;
+      if (saved && VALID_ADMIN_TABS.includes(saved)) return saved;
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
+    return "dashboard";
+  });
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  const setActiveTab = useCallback((tab: AdminTab) => {
+    setActiveTabState(tab);
+    try {
+      sessionStorage.setItem(PANEL_TAB_KEYS.admin, tab);
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(PANEL_TAB_KEYS.admin) as AdminTab | null;
+      if (!saved || !VALID_ADMIN_TABS.includes(saved)) {
+        setActiveTabState("dashboard");
+      }
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
+  }, [session.email]);
 
   const navItems: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
     { id: "dashboard", label: "Dashboard Rekap", icon: LayoutDashboard },
     { id: "verifications", label: "Verifikasi Pendaftaran", icon: BadgeCheck },
     { id: "students", label: "Data Siswa", icon: Users },
     { id: "classes", label: "Kelas & Program", icon: BookOpen },
+    { id: "accounts", label: "Kelola Akun", icon: UserCheck },
   ];
 
   const activeNavLabel =
@@ -50,10 +91,12 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
         return <VerificationsTab onRefresh={onRefresh} />;
       case "classes":
         return <ClassesTab onRefresh={onRefresh} />;
+      case "accounts":
+        return <AccountsTab onRefresh={onRefresh} />;
       default:
         return null;
     }
-  }, [activeTab, onRefresh]);
+  }, [activeTab, onRefresh, setActiveTab]);
 
   const renderSidebarContent = (isMobile: boolean) => (
     <div className="flex flex-col h-full justify-between py-6 pl-5 pr-0 bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] lg:bg-none lg:bg-transparent text-white overflow-y-auto overflow-x-hidden">
@@ -99,18 +142,18 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
                   <motion.div
                     layoutId={isMobile ? "admin-sidebar-mobile-pill" : "admin-sidebar-active-pill"}
                     transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 bg-bg-muted rounded-l-full pointer-events-none"
+                    className="absolute inset-0 bg-white rounded-l-full pointer-events-none"
                   >
                     <svg
                       viewBox="0 0 24 24"
-                      className="hidden lg:block pointer-events-none absolute right-0 -top-5.75 w-6 h-6 text-bg-muted fill-current"
+                      className="hidden lg:block pointer-events-none absolute right-0 -top-5.75 w-6 h-6 text-white fill-current"
                       aria-hidden="true"
                     >
                       <path d="M24 0 L24 24 L0 24 A24 24 0 0 0 24 0 Z" />
                     </svg>
                     <svg
                       viewBox="0 0 24 24"
-                      className="hidden lg:block pointer-events-none absolute right-0 -bottom-5.75 w-6 h-6 text-bg-muted fill-current"
+                      className="hidden lg:block pointer-events-none absolute right-0 -bottom-5.75 w-6 h-6 text-white fill-current"
                       aria-hidden="true"
                     >
                       <path d="M0 0 L24 0 L24 24 A24 24 0 0 0 0 0 Z" />
@@ -139,9 +182,9 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] bg-fixed flex lg:p-3 lg:pl-0 overflow-x-clip">
+    <div className="h-dvh overflow-hidden bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] flex lg:p-3 lg:pl-0">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 sticky top-0 h-[calc(100vh-1.5rem)]">
+      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 h-full overflow-y-auto">
         {renderSidebarContent(false)}
       </aside>
 
@@ -153,16 +196,17 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
             onClick={() => setMobileDrawerOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-primary h-full flex flex-col">
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-primary h-full flex flex-col overflow-y-auto">
             {renderSidebarContent(true)}
           </aside>
         </div>
       )}
 
       {/* Main Content Rounded Container */}
-      <div className="flex-1 min-w-0 bg-bg-muted lg:rounded-[28px] flex flex-col overflow-hidden">
+      <div className="flex-1 min-w-0 bg-nextgen-panel lg:rounded-[28px] flex flex-col overflow-hidden">
+        <PanelSmoothScroll activeKey={activeTab}>
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 h-16 bg-bg-muted/95 backdrop-blur-sm border-b border-border px-4 sm:px-7 flex items-center justify-between gap-4">
+        <header className="relative z-30 h-16 bg-transparent px-4 sm:px-7 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -208,6 +252,7 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
             </motion.div>
           </AnimatePresence>
         </main>
+        </PanelSmoothScroll>
       </div>
     </div>
   );

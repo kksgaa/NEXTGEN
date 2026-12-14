@@ -1,10 +1,14 @@
 export type UserRole = "parent" | "teacher" | "admin";
+export type TeacherApprovalStatus = "pending" | "approved" | "rejected" | "deactivated";
 
 export interface SessionUser {
   email: string;
   name: string;
   role: UserRole;
   avatarDataUrl?: string;
+  aktif?: boolean;
+  approvalStatus?: TeacherApprovalStatus;
+  rejectionReason?: string;
 }
 
 export type EducationLevel = "Preschool" | "TK" | "SD" | "SMP" | "SMA";
@@ -467,15 +471,91 @@ export function getSession(): SessionUser | null {
   }
 }
 
+export const PANEL_TAB_KEYS = {
+  admin: "nextgen_tab_admin",
+  teacher: "nextgen_tab_teacher",
+  parent: "nextgen_tab_parent",
+} as const;
+
+export function clearPanelTabs(): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(PANEL_TAB_KEYS.admin);
+    sessionStorage.removeItem(PANEL_TAB_KEYS.teacher);
+    sessionStorage.removeItem(PANEL_TAB_KEYS.parent);
+  } catch {
+    // Abaikan jika sessionStorage tidak tersedia
+  }
+}
+
+export async function syncSessionCookie(user: SessionUser): Promise<void> {
+  if (typeof window === "undefined") return;
+  try {
+    await fetch("/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user: {
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          aktif: user.aktif ?? true,
+          approvalStatus: user.approvalStatus,
+          rejectionReason: user.rejectionReason,
+        },
+      }),
+    });
+  } catch {
+    // Abaikan jika offline
+  }
+}
+
 export function setSession(user: SessionUser): void {
   if (typeof window === "undefined") return;
+  const prev = getSession();
+  // Only reset remembered sidebar tabs when switching between distinct accounts
+  if (prev && (prev.email.toLowerCase() !== user.email.toLowerCase() || prev.role !== user.role)) {
+    clearPanelTabs();
+  }
   localStorage.setItem(SESSION_KEY, JSON.stringify(user));
 }
 
-export function clearSession(): void {
+export async function restoreSessionFromCookie(
+  expectedRole?: "parent" | "teacher" | "admin",
+): Promise<SessionUser | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const res = await fetch("/api/auth/session", { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { user?: SessionUser | null };
+    const cookieUser = data?.user;
+    if (!cookieUser?.email || !cookieUser?.role) return null;
+    if (expectedRole && cookieUser.role !== expectedRole) return null;
+    const restored: SessionUser = {
+      email: cookieUser.email,
+      name: cookieUser.name || cookieUser.email,
+      role: cookieUser.role,
+      avatarDataUrl: getProfileAvatar(cookieUser.email),
+      aktif: cookieUser.aktif ?? true,
+      approvalStatus: cookieUser.approvalStatus,
+      rejectionReason: cookieUser.rejectionReason,
+    };
+    setSession(restored);
+    return restored;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearSession(): Promise<void> {
   if (typeof window === "undefined") return;
   localStorage.removeItem(SESSION_KEY);
-  void fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+  clearPanelTabs();
+  try {
+    await fetch("/api/auth/logout", { method: "POST" });
+  } catch {
+    // Abaikan jika offline
+  }
 }
 
 const PROFILE_META_KEY = "nextgen_profile_meta";

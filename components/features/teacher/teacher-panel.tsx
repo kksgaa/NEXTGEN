@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { PanelSmoothScroll } from "@/components/providers/panel-smooth-scroll";
 import {
   AlertCircle,
   BookOpen,
@@ -30,6 +31,7 @@ import {
 } from "lucide-react";
 import {
   BIMBEL_PROGRAMS,
+  PANEL_TAB_KEYS,
   getAllAttendanceRecords,
   getAttendanceForEnrollment,
   getTeacherAttendanceRecords,
@@ -59,7 +61,21 @@ interface TeacherClassGroup {
   programTitle: string;
   programTag: string;
   schedule: string;
+  jadwalList?: string[];
   teacherName: string;
+  students: ParentEnrollment[];
+}
+
+interface DbTeacherClassResponseItem {
+  kode_kelas: string;
+  program: string;
+  tipe_layanan: string;
+  jenjang_target: string;
+  tutor_utama: string;
+  tutor_pendamping: string | null;
+  scheduleLabel: string;
+  jadwal_list: string[];
+  mapel_list: string[];
   students: ParentEnrollment[];
 }
 
@@ -116,6 +132,19 @@ function formatIndoDate(dateStr: string): string {
   });
 }
 
+function getFirstMissingPreviousMeeting(
+  meetingNumber: number,
+  records: { meetingNumber: number }[]
+): number | null {
+  if (meetingNumber <= 1) return null;
+  for (let m = 1; m < meetingNumber; m++) {
+    if (!records.some((r) => r.meetingNumber === m)) {
+      return m;
+    }
+  }
+  return null;
+}
+
 function getTodayIso(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -143,6 +172,118 @@ function extractTimeLabel(schedule: string): string {
   const match = schedule.match(/\(([^)]+)\)/);
   if (!match) return schedule;
   return match[1].replace(" WITA", "");
+}
+
+const DAY_SHORT_INDO = ["MIN", "SEN", "SEL", "RAB", "KAM", "JUM", "SAB"] as const;
+
+interface ParsedTimedClassEvent {
+  cls: TeacherClassGroup;
+  startMinutes: number;
+  endMinutes: number;
+  timeLabel: string;
+}
+
+interface PositionedTimedClassEvent extends ParsedTimedClassEvent {
+  lane: number;
+  totalLanes: number;
+}
+
+function parseTimeRangeMinutes(scheduleText: string): {
+  startMinutes: number;
+  endMinutes: number;
+  timeLabel: string;
+} {
+  const m = scheduleText.match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/);
+  if (m) {
+    const startH = Math.min(23, Math.max(0, Number(m[1])));
+    const startM = Math.min(59, Math.max(0, Number(m[2])));
+    const endH = Math.min(24, Math.max(0, Number(m[3])));
+    const endM = Math.min(59, Math.max(0, Number(m[4])));
+    const startMinutes = startH * 60 + startM;
+    const rawEnd = endH * 60 + endM;
+    const endMinutes =
+      rawEnd > startMinutes
+        ? Math.min(24 * 60, rawEnd)
+        : Math.min(24 * 60, startMinutes + 60);
+    return {
+      startMinutes,
+      endMinutes,
+      timeLabel: `${String(startH).padStart(2, "0")}:${String(startM).padStart(2, "0")} - ${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")} WITA`,
+    };
+  }
+  return {
+    startMinutes: 16 * 60,
+    endMinutes: 17 * 60 + 30,
+    timeLabel: extractTimeLabel(scheduleText) || "16:00 - 17:30 WITA",
+  };
+}
+
+function getDayTimedEvents(cls: TeacherClassGroup, dow: number): ParsedTimedClassEvent[] {
+  const candidates =
+    cls.jadwalList && cls.jadwalList.length > 0
+      ? cls.jadwalList.filter((entry) => getScheduleDays(entry).includes(dow))
+      : cls.schedule
+          .split(/[•|,]/)
+          .map((s) => s.trim())
+          .filter((s) => s && getScheduleDays(s).includes(dow));
+
+  const effectiveEntries =
+    candidates.length > 0
+      ? candidates
+      : getScheduleDays(cls.schedule).includes(dow)
+        ? [cls.schedule]
+        : [];
+
+  const seen = new Set<string>();
+  const parsed: ParsedTimedClassEvent[] = [];
+  for (const entry of effectiveEntries) {
+    const range = parseTimeRangeMinutes(entry);
+    const key = `${range.startMinutes}-${range.endMinutes}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    parsed.push({
+      cls,
+      startMinutes: range.startMinutes,
+      endMinutes: range.endMinutes,
+      timeLabel: range.timeLabel,
+    });
+  }
+  return parsed;
+}
+
+function layoutTimedEventsForDay(
+  events: ParsedTimedClassEvent[]
+): PositionedTimedClassEvent[] {
+  const sorted = [...events].sort(
+    (a, b) => a.startMinutes - b.startMinutes || a.endMinutes - b.endMinutes
+  );
+  const laneEnds: number[] = [];
+  const placed: PositionedTimedClassEvent[] = [];
+
+  for (const ev of sorted) {
+    let lane = laneEnds.findIndex((end) => end <= ev.startMinutes);
+    if (lane === -1) {
+      lane = laneEnds.length;
+      laneEnds.push(ev.endMinutes);
+    } else {
+      laneEnds[lane] = ev.endMinutes;
+    }
+    placed.push({ ...ev, lane, totalLanes: 1 });
+  }
+
+  for (let i = 0; i < placed.length; i++) {
+    let maxLane = placed[i].lane;
+    for (let j = 0; j < placed.length; j++) {
+      if (
+        placed[j].startMinutes < placed[i].endMinutes &&
+        placed[j].endMinutes > placed[i].startMinutes
+      ) {
+        if (placed[j].lane > maxLane) maxLane = placed[j].lane;
+      }
+    }
+    placed[i].totalLanes = maxLane + 1;
+  }
+  return placed;
 }
 
 function getProgramBadgeClass(programId: string): string {
@@ -192,7 +333,38 @@ export function TeacherPanel({
   onRefresh,
   onLogout,
 }: TeacherPanelProps) {
-  const [activeTab, setActiveTab] = useState<TeacherTab>("calendar");
+  const [activeTab, setActiveTabState] = useState<TeacherTab>(() => {
+    if (typeof window === "undefined") return "calendar";
+    try {
+      const saved = sessionStorage.getItem(PANEL_TAB_KEYS.teacher) as TeacherTab | null;
+      if (saved === "calendar" || saved === "classes" || saved === "attendance") {
+        return saved;
+      }
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
+    return "calendar";
+  });
+
+  const setActiveTab = useCallback((tab: TeacherTab) => {
+    setActiveTabState(tab);
+    try {
+      sessionStorage.setItem(PANEL_TAB_KEYS.teacher, tab);
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(PANEL_TAB_KEYS.teacher) as TeacherTab | null;
+      if (saved !== "calendar" && saved !== "classes" && saved !== "attendance") {
+        setActiveTabState("calendar");
+      }
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
+  }, [session.email]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [calendarDate, setCalendarDate] = useState<Date>(() => new Date());
@@ -247,11 +419,85 @@ export function TeacherPanel({
     dateIso: string;
   } | null>(null);
 
-  const classGroups = useMemo<TeacherClassGroup[]>(() => {
-    const approved = enrollments.filter((e) => e.status === "approved");
-    const map = new Map<string, TeacherClassGroup>();
+  const [dbSource, setDbSource] = useState<"supabase" | "fallback">("fallback");
+  const [dbTeacherClasses, setDbTeacherClasses] = useState<DbTeacherClassResponseItem[]>([]);
+  const [dbLoading, setDbLoading] = useState(true);
 
-    for (const item of approved) {
+  useEffect(() => {
+    let active = true;
+    setDbLoading(true);
+    fetch(`/api/teacher/classes?email=${encodeURIComponent(session.email)}`, {
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        if (data.source === "supabase" && Array.isArray(data.classes)) {
+          setDbSource("supabase");
+          setDbTeacherClasses(data.classes);
+        } else {
+          setDbSource("fallback");
+        }
+      })
+      .catch(() => {
+        if (active) setDbSource("fallback");
+      })
+      .finally(() => {
+        if (active) setDbLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [session.email]);
+
+  const classGroups = useMemo<TeacherClassGroup[]>(() => {
+    if (dbLoading) return [];
+    const approved = enrollments.filter((e) => e.status === "approved");
+
+    if (dbSource === "supabase") {
+      return dbTeacherClasses.map((k) => {
+        const lower = k.program.toLowerCase();
+        const pid = lower.includes("coding")
+          ? "kelas-coding"
+          : lower.includes("calistung")
+            ? "kelas-calistung"
+            : lower.includes("inggris")
+              ? "kelas-inggris"
+              : "bimbel-mapel";
+
+        const mergedStudents = [...k.students];
+        for (const item of approved) {
+          const matchesClass =
+            item.programId.toUpperCase() === k.kode_kelas.toUpperCase() ||
+            item.programTitle.toUpperCase().includes(k.kode_kelas.toUpperCase());
+          if (matchesClass && !mergedStudents.some((m) => m.id === item.id)) {
+            mergedStudents.push(item);
+          }
+        }
+
+        return {
+          key: k.kode_kelas,
+          programId: pid,
+          programTitle: `${k.kode_kelas} · ${k.program} (${k.tipe_layanan})`,
+          programTag: k.jenjang_target,
+          schedule: k.scheduleLabel,
+          jadwalList: k.jadwal_list,
+          teacherName: k.tutor_pendamping
+            ? `${k.tutor_utama} & ${k.tutor_pendamping}`
+            : k.tutor_utama,
+          students: mergedStudents,
+        };
+      });
+    }
+
+    const map = new Map<string, TeacherClassGroup>();
+    const teacherNameLower = session.name.trim().toLowerCase();
+    const matchedTeacherOnly = approved.filter(
+      (e) => getTeacherByProgramId(e.programId).toLowerCase() === teacherNameLower
+    );
+    const listToUse = matchedTeacherOnly.length > 0 ? matchedTeacherOnly : approved;
+
+    for (const item of listToUse) {
       const key = `${item.programId}__${item.selectedSchedule}`;
       const existing = map.get(key);
       if (existing) {
@@ -263,6 +509,7 @@ export function TeacherPanel({
           programTitle: item.programTitle,
           programTag: item.programTag,
           schedule: item.selectedSchedule,
+          jadwalList: [item.selectedSchedule],
           teacherName: getTeacherByProgramId(item.programId),
           students: [item],
         });
@@ -270,7 +517,7 @@ export function TeacherPanel({
     }
 
     return Array.from(map.values());
-  }, [enrollments]);
+  }, [dbLoading, dbSource, dbTeacherClasses, enrollments, session.name]);
 
   const filteredClasses = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -388,24 +635,24 @@ export function TeacherPanel({
 
   const recentActivities = useMemo(() => {
     const all = getAllAttendanceRecords();
-    const approvedIds = new Set(
-      enrollments.filter((e) => e.status === "approved").map((e) => e.id)
+    const assignedIds = new Set(
+      classGroups.flatMap((c) => c.students.map((s) => s.id))
     );
     return all
-      .filter((r) => approvedIds.has(r.enrollmentId))
+      .filter((r) => assignedIds.has(r.enrollmentId))
       .slice(-5)
       .reverse();
-  }, [enrollments]);
+  }, [classGroups]);
 
   const studentRates = useMemo(() => {
-    const approved = enrollments.filter((e) => e.status === "approved");
-    return approved.slice(0, 4).map((enr) => {
+    const assignedStudents = classGroups.flatMap((c) => c.students);
+    return assignedStudents.slice(0, 4).map((enr) => {
       const recs = getAttendanceForEnrollment(enr.id, enr.programTitle);
       const hadirCount = recs.filter((r) => r.status === "hadir").length;
       const rate = recs.length > 0 ? Math.round((hadirCount / recs.length) * 100) : 0;
       return { enr, rate, total: recs.length };
     });
-  }, [enrollments]);
+  }, [classGroups]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -418,6 +665,16 @@ export function TeacherPanel({
     meetingNumber: number,
     existing?: AttendanceRecord
   ) => {
+    if (!existing) {
+      const studentRecs = getAttendanceForEnrollment(student.id, student.programTitle);
+      const missingPrev = getFirstMissingPreviousMeeting(meetingNumber, studentRecs);
+      if (missingPrev !== null) {
+        showToast(
+          `Harap isi presensi ${student.student.fullName} untuk Pertemuan ${missingPrev} terlebih dahulu (minimal Alpa).`
+        );
+        return;
+      }
+    }
     setCellModal({ cls, student, meetingNumber, existing });
     setCellStatus(existing?.status || "");
     setCellDate(existing?.sessionDate || getTodayIso());
@@ -475,6 +732,22 @@ export function TeacherPanel({
     if (!cellDate) {
       setCellFormError("Tanggal pertemuan wajib diisi.");
       return;
+    }
+    if (!cellModal.existing) {
+      const studentRecs = getAttendanceForEnrollment(
+        cellModal.student.id,
+        cellModal.student.programTitle
+      );
+      const missingPrev = getFirstMissingPreviousMeeting(
+        cellModal.meetingNumber,
+        studentRecs
+      );
+      if (missingPrev !== null) {
+        setCellFormError(
+          `Harap isi presensi Pertemuan ${missingPrev} terlebih dahulu (minimal Alpa).`
+        );
+        return;
+      }
     }
 
     const record: AttendanceRecord = {
@@ -829,18 +1102,18 @@ export function TeacherPanel({
                   <motion.div
                     layoutId="teacher-sidebar-active-pill"
                     transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 bg-bg-muted rounded-l-full pointer-events-none"
+                    className="absolute inset-0 bg-white rounded-l-full pointer-events-none"
                   >
                     <svg
                       viewBox="0 0 24 24"
-                      className="hidden lg:block pointer-events-none absolute right-0 -top-[23px] w-6 h-6 text-bg-muted fill-current"
+                      className="hidden lg:block pointer-events-none absolute right-0 -top-[23px] w-6 h-6 text-white fill-current"
                       aria-hidden="true"
                     >
                       <path d="M24 0 L24 24 L0 24 A24 24 0 0 0 24 0 Z" />
                     </svg>
                     <svg
                       viewBox="0 0 24 24"
-                      className="hidden lg:block pointer-events-none absolute right-0 -bottom-[23px] w-6 h-6 text-bg-muted fill-current"
+                      className="hidden lg:block pointer-events-none absolute right-0 -bottom-[23px] w-6 h-6 text-white fill-current"
                       aria-hidden="true"
                     >
                       <path d="M0 0 L24 0 L24 24 A24 24 0 0 0 0 0 Z" />
@@ -869,9 +1142,9 @@ export function TeacherPanel({
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] bg-fixed flex lg:p-3 lg:pl-0 overflow-x-clip">
+    <div className="h-dvh overflow-hidden bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] flex lg:p-3 lg:pl-0">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 sticky top-0 h-[calc(100vh-1.5rem)]">
+      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 h-full overflow-y-auto">
         {sidebarContent}
       </aside>
 
@@ -888,9 +1161,10 @@ export function TeacherPanel({
       )}
 
       {/* Main Content Rounded Container (Rubick-style) */}
-      <div className="flex-1 min-w-0 bg-bg-muted lg:rounded-[28px] flex flex-col overflow-hidden">
+      <div className="flex-1 min-w-0 bg-nextgen-panel lg:rounded-[28px] flex flex-col overflow-hidden">
+        <PanelSmoothScroll activeKey={activeTab}>
         {/* Top Bar inside Content Area */}
-        <header className="sticky top-0 z-30 bg-bg-muted/95 backdrop-blur-sm border-b border-border px-4 sm:px-7 h-16 flex items-center justify-between gap-4">
+        <header className="relative z-30 bg-transparent px-4 sm:px-7 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -1002,30 +1276,53 @@ export function TeacherPanel({
                           ? `${formatShortDate(weekStart)} - ${formatShortDate(weekEnd, true)}`
                           : `${formatShortDate(monthStart)} - ${formatShortDate(monthEnd, true)}`;
 
+                    const stepCalendar = (direction: -1 | 1) => {
+                      if (calendarView === "day") {
+                        setCalendarDate(new Date(activeYear, activeMonth, activeDay + direction));
+                        return;
+                      }
+                      if (calendarView === "week") {
+                        setCalendarDate(
+                          new Date(activeYear, activeMonth, activeDay + direction * 7)
+                        );
+                        return;
+                      }
+                      setCalendarDate(new Date(calYear, calMonth + direction, 1));
+                    };
+
+                    const prevLabel =
+                      calendarView === "day"
+                        ? "Hari sebelumnya"
+                        : calendarView === "week"
+                          ? "Pekan sebelumnya"
+                          : "Bulan sebelumnya";
+                    const nextLabel =
+                      calendarView === "day"
+                        ? "Hari berikutnya"
+                        : calendarView === "week"
+                          ? "Pekan berikutnya"
+                          : "Bulan berikutnya";
+
                     return (
                       <div className="pt-2 border-t border-border flex flex-col lg:grid lg:grid-cols-3 lg:items-center gap-3">
-                        {/* Kiri: Arrow Ganti Bulan + Tombol Sekarang */}
+                        {/* Kiri: Arrow Ganti Periode (Hari/Pekan/Bulan) + Tombol Sekarang */}
                         <div className="flex flex-wrap items-center gap-2.5">
                           <div className="inline-flex items-center rounded-lg border border-border bg-white overflow-hidden">
                             <button
                               type="button"
-                              onClick={() =>
-                                setCalendarDate(new Date(calYear, calMonth - 1, 1))
-                              }
+                              onClick={() => stepCalendar(-1)}
                               className="min-h-[34px] px-2.5 hover:bg-bg-muted text-ink border-r border-border transition cursor-pointer"
-                              aria-label="Bulan sebelumnya"
-                              title="Bulan sebelumnya"
+                              aria-label={prevLabel}
+                              title={prevLabel}
                             >
                               <ChevronLeft className="w-4 h-4" />
                             </button>
                             <button
                               type="button"
-                              onClick={() =>
-                                setCalendarDate(new Date(calYear, calMonth + 1, 1))
-                              }
+                              onClick={() => stepCalendar(1)}
                               className="min-h-[34px] px-2.5 hover:bg-bg-muted text-ink transition cursor-pointer"
-                              aria-label="Bulan berikutnya"
-                              title="Bulan berikutnya"
+                              aria-label={nextLabel}
+                              title={nextLabel}
                             >
                               <ChevronRight className="w-4 h-4" />
                             </button>
@@ -1179,7 +1476,14 @@ export function TeacherPanel({
                                         return (
                                           <div
                                             key={cell.dateIso}
-                                            className={`min-h-[120px] lg:min-h-[144px] p-2.5 rounded-[6px] flex flex-col gap-2 transition-[box-shadow,transform] duration-200 relative ${!cell.inCurrentMonth
+                                            onClick={() => {
+                                              setCalendarDate(
+                                                new Date(`${cell.dateIso}T00:00:00`)
+                                              );
+                                              setCalendarView("day");
+                                            }}
+                                            title={`Lihat jadwal per jam tanggal ${formatIndoDate(cell.dateIso)}`}
+                                            className={`min-h-[120px] lg:min-h-[144px] p-2.5 rounded-[6px] flex flex-col gap-2 transition-[box-shadow,transform] duration-200 relative cursor-pointer ${!cell.inCurrentMonth
                                               ? "bg-[linear-gradient(180deg,#e4e7ec,#d9dde4)] shadow-none"
                                               : isToday
                                                 ? "bg-white shadow-[0_4px_12px_rgba(0,0,0,0.09)] hover:shadow-[0_10px_24px_rgba(0,0,0,0.15)] hover:-translate-y-0.5"
@@ -1214,7 +1518,8 @@ export function TeacherPanel({
                                                 <button
                                                   key={`${cell.dateIso}-${cls.key}`}
                                                   type="button"
-                                                  onClick={() => {
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
                                                     setSelectedCalendarEvent({
                                                       cls,
                                                       dateIso: cell.dateIso,
@@ -1304,10 +1609,17 @@ export function TeacherPanel({
                                   : "border-border bg-white"
                                   }`}
                               >
-                                <p className="text-xs font-bold text-primary">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCalendarDate(new Date(`${cell.dateIso}T00:00:00`));
+                                    setCalendarView("day");
+                                  }}
+                                  className="text-left text-xs font-bold text-primary hover:underline cursor-pointer"
+                                >
                                   {formatIndoDate(cell.dateIso)}
                                   {cell.dateIso === todayIso && " (Hari Ini)"}
-                                </p>
+                                </button>
                                 <div className="flex flex-col gap-1.5">
                                   {cell.classes.map((cls) => (
                                     <button
@@ -1337,265 +1649,242 @@ export function TeacherPanel({
                         )}
                       </div>
                     </>
-                  ) : calendarView === "week" ? (
-                    /* Tampilan Pekan (1 Baris 7 Kartu Mengambang) */
-                    (() => {
-                      const activeYear = calendarDate.getFullYear();
-                      const activeMonth = calendarDate.getMonth();
-                      const activeDay = calendarDate.getDate();
-                      const activeDow = calendarDate.getDay();
+                  ) : (() => {
+                    const activeYear = calendarDate.getFullYear();
+                    const activeMonth = calendarDate.getMonth();
+                    const activeDay = calendarDate.getDate();
+                    const activeDow = calendarDate.getDay();
 
-                      const activeWeekCells = Array.from({ length: 7 }, (_, i) => {
-                        const d = new Date(
-                          activeYear,
-                          activeMonth,
-                          activeDay - activeDow + i
-                        );
-                        const y = d.getFullYear();
-                        const m = d.getMonth();
-                        const dayNum = d.getDate();
-                        const dow = d.getDay();
-                        const dateIso = `${y}-${String(m + 1).padStart(2, "0")}-${String(
-                          dayNum
-                        ).padStart(2, "0")}`;
-                        return {
-                          dateIso,
-                          dayNumber: dayNum,
-                          inCurrentMonth: m === calMonth,
-                          dayOfWeek: dow,
-                          classes: filteredClasses.filter((cls) =>
-                            getScheduleDays(cls.schedule).includes(dow)
-                          ),
-                        };
-                      });
+                    const daysToRender: Date[] =
+                      calendarView === "week"
+                        ? Array.from(
+                            { length: 7 },
+                            (_, i) =>
+                              new Date(activeYear, activeMonth, activeDay - activeDow + i)
+                          )
+                        : [new Date(activeYear, activeMonth, activeDay)];
 
-                      return (
-                        <>
-                          <div className="hidden sm:block overflow-x-auto pb-2">
-                            <div className="min-w-[680px] p-3 sm:p-4 rounded-xl bg-[linear-gradient(180deg,#f6f7f9,#eceef1)]">
-                              <div className="grid grid-cols-7 gap-1 text-[11px] font-semibold tracking-wider uppercase text-slate-400 text-right">
-                                {["MIN", "SEN", "SEL", "RAB", "KAM", "JUM", "SAB"].map(
-                                  (day) => (
-                                    <div key={day} className="pb-2 pr-2">
-                                      {day}
-                                    </div>
-                                  )
-                                )}
-                              </div>
-                              <div className="grid grid-cols-7 gap-1">
-                                {activeWeekCells.map((cell) => {
-                                  const isToday = cell.dateIso === todayIso;
-                                  return (
-                                    <div
-                                      key={`week-${cell.dateIso}`}
-                                      className={`min-h-[200px] p-2.5 rounded-[6px] flex flex-col gap-2 transition-[box-shadow,transform] duration-200 relative ${!cell.inCurrentMonth
-                                        ? "bg-[linear-gradient(180deg,#e4e7ec,#d9dde4)] shadow-none"
-                                        : isToday
-                                          ? "bg-white shadow-[0_4px_12px_rgba(0,0,0,0.09)] hover:shadow-[0_10px_24px_rgba(0,0,0,0.15)] hover:-translate-y-0.5"
-                                          : "bg-white shadow-[0_2px_8px_rgba(0,0,0,0.06)] hover:shadow-[0_10px_24px_rgba(0,0,0,0.15)] hover:-translate-y-0.5"
-                                        }`}
-                                    >
-                                      <div className="flex items-start justify-between gap-1">
-                                        <span className="text-[11px] font-semibold leading-tight pt-0.5">
-                                          {isToday ? (
-                                            <span className="text-[#E8A317]">
-                                              Hari Ini
-                                            </span>
-                                          ) : null}
-                                        </span>
-                                        <span
-                                          className={`text-[20px] lg:text-[22px] leading-none font-normal tabular-nums ${cell.inCurrentMonth
-                                            ? "text-slate-600"
-                                            : "text-slate-500 opacity-40"
-                                            }`}
-                                        >
-                                          {cell.dayNumber}
-                                        </span>
-                                      </div>
-                                      <div
-                                        className={`space-y-1 ${!cell.inCurrentMonth ? "opacity-50" : ""
-                                          }`}
-                                      >
-                                        {cell.classes.map((cls) => (
-                                          <button
-                                            key={`week-${cell.dateIso}-${cls.key}`}
-                                            type="button"
-                                            onClick={() =>
-                                              setSelectedCalendarEvent({
-                                                cls,
-                                                dateIso: cell.dateIso,
-                                              })
-                                            }
-                                            className={`w-full h-[22px] px-1.5 rounded-[4px] flex items-center justify-between gap-1.5 cursor-pointer transition hover:brightness-95 ${getProgramSoftPillClass(
-                                              cls.programId
-                                            )}`}
-                                            title={`${cls.programTitle} • ${cls.schedule}`}
-                                          >
-                                            <span className="text-[10px] font-bold text-slate-700 shrink-0 tabular-nums">
-                                              {
-                                                extractTimeLabel(
-                                                  cls.schedule
-                                                ).split(" - ")[0]
-                                              }
-                                            </span>
-                                            <span className="text-[11px] text-slate-700 font-medium truncate text-right flex-1">
-                                              {cls.programTitle}
-                                            </span>
-                                          </button>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          </div>
+                    const isWeekMode = calendarView === "week";
+                    const HOUR_HEIGHT = 48;
+                    const now = new Date();
+                    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+                    const nowTopPx = (nowMinutes / 60) * HOUR_HEIGHT;
 
-                          <div className="sm:hidden space-y-2.5">
-                            {activeWeekCells.map((cell) => (
-                              <div
-                                key={`week-mob-${cell.dateIso}`}
-                                className={`p-4 rounded-xl border flex flex-col gap-2 ${cell.dateIso === todayIso
-                                  ? "border-[#E8A317] bg-warning-soft/30"
-                                  : "border-border bg-white"
-                                  }`}
-                              >
-                                <p className="text-xs font-bold text-primary">
-                                  {formatIndoDate(cell.dateIso)}
-                                  {cell.dateIso === todayIso && " (Hari Ini)"}
-                                </p>
-                                {cell.classes.length === 0 ? (
-                                  <p className="text-xs text-text-muted">
-                                    Tidak ada jadwal mengajar.
-                                  </p>
-                                ) : (
-                                  <div className="flex flex-col gap-1.5">
-                                    {cell.classes.map((cls) => (
-                                      <button
-                                        key={`week-mob-${cell.dateIso}-${cls.key}`}
-                                        type="button"
-                                        onClick={() =>
-                                          setSelectedCalendarEvent({
-                                            cls,
-                                            dateIso: cell.dateIso,
-                                          })
-                                        }
-                                        className={`w-full h-[28px] px-2.5 rounded-[4px] flex items-center justify-between gap-2 ${getProgramSoftPillClass(
-                                          cls.programId
-                                        )}`}
-                                      >
-                                        <span className="text-[11px] font-bold text-slate-700 shrink-0 tabular-nums">
-                                          {extractTimeLabel(cls.schedule)}
-                                        </span>
-                                        <span className="text-xs font-semibold text-slate-700 truncate">
-                                          {cls.programTitle}
-                                        </span>
-                                      </button>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        </>
-                      );
-                    })()
-                  ) : (
-                    /* Tampilan Hari (Jadwal Fokus Satu Hari) */
-                    (() => {
-                      const y = calendarDate.getFullYear();
-                      const m = calendarDate.getMonth();
-                      const d = calendarDate.getDate();
-                      const dow = calendarDate.getDay();
+                    const allDayLayouts = daysToRender.map((dayDate) => {
+                      const y = dayDate.getFullYear();
+                      const m = dayDate.getMonth();
+                      const d = dayDate.getDate();
+                      const dow = dayDate.getDay();
                       const dateIso = `${y}-${String(m + 1).padStart(2, "0")}-${String(
                         d
                       ).padStart(2, "0")}`;
-                      const isToday = dateIso === todayIso;
-                      const dayClasses = filteredClasses.filter((cls) =>
-                        getScheduleDays(cls.schedule).includes(dow)
+                      const rawEvents = filteredClasses.flatMap((cls) =>
+                        getDayTimedEvents(cls, dow)
                       );
+                      return {
+                        dayDate,
+                        dateIso,
+                        dow,
+                        dayNumber: d,
+                        isToday: dateIso === todayIso,
+                        events: layoutTimedEventsForDay(rawEvents),
+                      };
+                    });
 
-                      return (
-                        <div className="p-4 sm:p-5 rounded-xl bg-[linear-gradient(180deg,#f6f7f9,#eceef1)] space-y-4">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                              <p className="text-sm sm:text-base font-bold text-ink">
-                                {formatIndoDate(dateIso)}
-                              </p>
-                              <p className="text-xs text-text-muted">
-                                {dayClasses.length} jadwal kelas pada hari ini
-                              </p>
-                            </div>
-                            {isToday && (
-                              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-warning-soft text-[#E8A317]">
-                                Hari Ini
-                              </span>
-                            )}
-                          </div>
+                    const totalScheduledInRange = allDayLayouts.reduce(
+                      (acc, item) => acc + item.events.length,
+                      0
+                    );
 
-                          {dayClasses.length === 0 ? (
-                            <div className="p-8 rounded-xl bg-white shadow-[0_2px_8px_rgba(0,0,0,0.06)] text-center text-sm text-text-muted">
-                              Tidak ada jadwal mengajar pada tanggal ini.
-                            </div>
-                          ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                              {dayClasses.map((cls) => (
-                                <div
-                                  key={`day-${dateIso}-${cls.key}`}
-                                  className="p-4 rounded-[10px] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.06)] flex flex-col justify-between gap-3"
-                                >
-                                  <div className="space-y-2">
-                                    <div
-                                      className={`w-full h-[24px] px-2 rounded-[4px] flex items-center justify-between gap-2 ${getProgramSoftPillClass(
-                                        cls.programId
-                                      )}`}
-                                    >
-                                      <span className="text-[11px] font-bold text-slate-700 tabular-nums">
-                                        {extractTimeLabel(cls.schedule)}
-                                      </span>
-                                      <span className="text-[11px] font-semibold text-slate-700 truncate">
-                                        {cls.programTag}
-                                      </span>
-                                    </div>
-                                    <h3 className="text-base font-bold text-ink">
-                                      {cls.programTitle}
-                                    </h3>
-                                    <p className="text-xs text-text-muted">
-                                      Pengajar: <strong className="text-ink">{cls.teacherName}</strong> •{" "}
-                                      {cls.students.length} siswa
-                                    </p>
-                                  </div>
-                                  <div className="flex items-center gap-2 pt-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setDetailClassKey(cls.key);
-                                        setClassDetailTab("attendance");
-                                        setActiveTab("classes");
-                                      }}
-                                      className="flex-1 min-h-[38px] px-3 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
-                                    >
-                                      <CheckCircle2 className="w-3.5 h-3.5" />
-                                      Buka Presensi Kelas
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setSelectedCalendarEvent({ cls, dateIso })
-                                      }
-                                      className="min-h-[38px] px-3 rounded-lg border border-border hover:bg-bg-muted text-xs font-semibold text-ink transition cursor-pointer"
-                                    >
-                                      Detail
-                                    </button>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                    return (
+                      <div className="rounded-xl border border-border bg-white overflow-hidden">
+                        {/* Strip Ringkasan Jadwal Periode Ini */}
+                        <div className="px-4 py-2.5 bg-bg-muted/60 border-b border-border flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-ink">
+                            {isWeekMode
+                              ? `Jadwal Mengajar Pekan Ini (${totalScheduledInRange} sesi)`
+                              : `${formatIndoDate(allDayLayouts[0].dateIso)} • ${totalScheduledInRange} jadwal kelas`}
+                          </span>
+                          <span className="text-[11px] text-text-muted">
+                            Scroll ke bawah/atas untuk melihat seluruh jam (00:00 – 23:00 WITA)
+                          </span>
                         </div>
-                      );
-                    })()
-                  )}
+
+                        <div className="overflow-x-auto">
+                          <div className={isWeekMode ? "min-w-[780px]" : "w-full"}>
+                            {/* Header Hari & Tanggal (gaya Google Calendar) */}
+                            <div className="flex border-b border-border bg-white">
+                              <div className="w-16 shrink-0 flex items-end justify-end pr-2.5 pb-2 border-r border-border">
+                                <span className="text-[10px] font-semibold text-slate-400">
+                                  WITA
+                                </span>
+                              </div>
+                              <div
+                                className={`flex-1 grid ${
+                                  isWeekMode ? "grid-cols-7" : "grid-cols-1"
+                                } divide-x divide-border`}
+                              >
+                                {allDayLayouts.map((col) => (
+                                  <button
+                                    key={`hdr-${col.dateIso}`}
+                                    type="button"
+                                    onClick={() => {
+                                      if (isWeekMode) {
+                                        setCalendarDate(col.dayDate);
+                                        setCalendarView("day");
+                                      }
+                                    }}
+                                    className={`py-2.5 px-2 flex flex-col items-center justify-center gap-1 transition ${
+                                      isWeekMode ? "hover:bg-slate-50 cursor-pointer" : ""
+                                    }`}
+                                    title={
+                                      isWeekMode
+                                        ? `Lihat tampilan hari ${formatIndoDate(col.dateIso)}`
+                                        : undefined
+                                    }
+                                  >
+                                    <span
+                                      className={`text-[11px] font-semibold tracking-wider uppercase ${
+                                        col.isToday ? "text-primary" : "text-slate-500"
+                                      }`}
+                                    >
+                                      {DAY_SHORT_INDO[col.dow]}
+                                    </span>
+                                    <span
+                                      className={`w-10 h-10 rounded-full flex items-center justify-center text-lg sm:text-xl font-semibold tabular-nums transition ${
+                                        col.isToday
+                                          ? "bg-primary text-white shadow-xs"
+                                          : "text-slate-700"
+                                      }`}
+                                    >
+                                      {col.dayNumber}
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Grid Jam Scrollable 00:00 – 23:00 */}
+                            <div
+                              data-lenis-prevent
+                              className="max-h-[540px] overflow-y-auto overscroll-contain bg-white"
+                            >
+                              <div
+                                className="flex relative"
+                                style={{ height: `${24 * HOUR_HEIGHT}px` }}
+                              >
+                                {/* Kolom Label Jam di Sisi Kiri */}
+                                <div className="w-16 shrink-0 border-r border-border bg-white select-none relative">
+                                  {Array.from({ length: 24 }, (_, hour) => (
+                                    <div
+                                      key={`hr-lbl-${hour}`}
+                                      style={{ height: `${HOUR_HEIGHT}px` }}
+                                      className="relative pr-2.5 text-right"
+                                    >
+                                      {hour > 0 && (
+                                        <span className="inline-block -translate-y-2 text-[10px] sm:text-[11px] font-medium text-slate-400 tabular-nums">
+                                          {`${String(hour).padStart(2, "0")}:00`}
+                                        </span>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+
+                                {/* Kolom-Kolom Hari dengan Garis Jam & Blok Jadwal */}
+                                <div
+                                  className={`flex-1 grid ${
+                                    isWeekMode ? "grid-cols-7" : "grid-cols-1"
+                                  } divide-x divide-border relative`}
+                                >
+                                  {allDayLayouts.map((col) => (
+                                    <div
+                                      key={`col-${col.dateIso}`}
+                                      className="relative"
+                                      style={{ height: `${24 * HOUR_HEIGHT}px` }}
+                                    >
+                                      {/* Garis Horizontal Per Jam */}
+                                      {Array.from({ length: 24 }, (_, hour) => (
+                                        <div
+                                          key={`line-${col.dateIso}-${hour}`}
+                                          style={{ height: `${HOUR_HEIGHT}px` }}
+                                          className="border-b border-slate-100"
+                                        />
+                                      ))}
+
+                                      {/* Garis Penunjuk Waktu Sekarang (Merah) */}
+                                      {col.isToday && (
+                                        <div
+                                          className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
+                                          style={{ top: `${nowTopPx}px` }}
+                                        >
+                                          <span className="w-2.5 h-2.5 rounded-full bg-red-500 -ml-[5px] shrink-0 shadow-xs" />
+                                          <div className="h-[2px] flex-1 bg-red-500" />
+                                        </div>
+                                      )}
+
+                                      {/* Blok Jadwal Kelas Mengajar pada Jam Terkait */}
+                                      {col.events.map((ev, evIdx) => {
+                                        const topPx = (ev.startMinutes / 60) * HOUR_HEIGHT;
+                                        const durationPx =
+                                          ((ev.endMinutes - ev.startMinutes) / 60) * HOUR_HEIGHT;
+                                        const heightPx = Math.max(44, durationPx);
+                                        const widthPct = 100 / ev.totalLanes;
+                                        const leftPct = ev.lane * widthPct;
+
+                                        return (
+                                          <button
+                                            key={`ev-${col.dateIso}-${ev.cls.key}-${evIdx}`}
+                                            type="button"
+                                            onClick={() =>
+                                              setSelectedCalendarEvent({
+                                                cls: ev.cls,
+                                                dateIso: col.dateIso,
+                                              })
+                                            }
+                                            style={{
+                                              top: `${topPx + 1}px`,
+                                              height: `${heightPx - 2}px`,
+                                              left: `calc(${leftPct}% + 3px)`,
+                                              width: `calc(${widthPct}% - 6px)`,
+                                            }}
+                                            title={`${ev.cls.programTitle} • ${ev.timeLabel} • ${ev.cls.programTag} • ${ev.cls.students.length} siswa`}
+                                            className={`absolute z-10 rounded-md border border-slate-200/80 px-2 py-1 text-left shadow-xs overflow-hidden flex flex-col justify-start gap-0.5 transition hover:brightness-95 hover:z-30 cursor-pointer ${getProgramSoftPillClass(
+                                              ev.cls.programId
+                                            )}`}
+                                          >
+                                            <div className="flex items-center justify-between gap-1.5">
+                                              <span className="text-[11px] font-bold text-ink truncate">
+                                                {ev.cls.programTitle}
+                                              </span>
+                                              {!isWeekMode && (
+                                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/80 text-ink shrink-0">
+                                                  {ev.cls.programTag}
+                                                </span>
+                                              )}
+                                            </div>
+                                            <p className="text-[10px] font-semibold text-slate-700 tabular-nums truncate">
+                                              {ev.timeLabel}
+                                            </p>
+                                            {heightPx >= 58 && (
+                                              <p className="text-[10px] text-slate-600 truncate">
+                                                {isWeekMode
+                                                  ? `${ev.cls.programTag} • ${ev.cls.students.length} siswa`
+                                                  : `Pengajar: ${ev.cls.teacherName} • ${ev.cls.students.length} siswa`}
+                                              </p>
+                                            )}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -1960,22 +2249,41 @@ export function TeacherPanel({
                                             const rec = recs.find(
                                               (r) => r.meetingNumber === mNum
                                             );
+                                            const missingPrevMeeting = !rec
+                                              ? getFirstMissingPreviousMeeting(mNum, recs)
+                                              : null;
 
                                             const iconButton = (() => {
                                               if (!rec) {
+                                                const isDisabled = missingPrevMeeting !== null;
                                                 return (
                                                   <button
                                                     type="button"
-                                                    onClick={() =>
-                                                      openCellAttendanceModal(
-                                                        detailClass,
-                                                        st,
-                                                        mNum
-                                                      )
+                                                    disabled={isDisabled}
+                                                    onClick={() => {
+                                                      if (!isDisabled) {
+                                                        openCellAttendanceModal(
+                                                          detailClass,
+                                                          st,
+                                                          mNum
+                                                        );
+                                                      }
+                                                    }}
+                                                    className={`w-8 h-8 rounded-full border inline-flex items-center justify-center text-xs font-semibold transition ${
+                                                      isDisabled
+                                                        ? "border-slate-200 bg-slate-100 text-slate-300 cursor-not-allowed opacity-70"
+                                                        : "border-dashed border-slate-300 text-slate-400 hover:border-primary hover:text-primary hover:bg-primary-soft/30 cursor-pointer"
+                                                    }`}
+                                                    title={
+                                                      isDisabled
+                                                        ? `Isi presensi Pertemuan ${missingPrevMeeting} terlebih dahulu (minimal Alpa)`
+                                                        : `Isi presensi Pertemuan ${mNum}`
                                                     }
-                                                    className="w-8 h-8 rounded-full border border-dashed border-slate-300 text-slate-400 hover:border-primary hover:text-primary hover:bg-primary-soft/30 inline-flex items-center justify-center text-xs font-semibold transition cursor-pointer"
-                                                    title={`Isi presensi Pertemuan ${mNum}`}
-                                                    aria-label={`Isi presensi ${st.student.fullName} Pertemuan ${mNum}`}
+                                                    aria-label={
+                                                      isDisabled
+                                                        ? `Pertemuan ${mNum} dinonaktifkan. Isi Pertemuan ${missingPrevMeeting} terlebih dahulu`
+                                                        : `Isi presensi ${st.student.fullName} Pertemuan ${mNum}`
+                                                    }
                                                   >
                                                     –
                                                   </button>
@@ -2092,14 +2400,20 @@ export function TeacherPanel({
                       </div>
                     </div>
 
-                    {filteredClasses.length === 0 ? (
+                    {dbLoading ? (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse">
+                        <div className="h-44 bg-white rounded-2xl border border-border" />
+                        <div className="h-44 bg-white rounded-2xl border border-border" />
+                        <div className="h-44 bg-white rounded-2xl border border-border" />
+                      </div>
+                    ) : filteredClasses.length === 0 ? (
                       <div className="bg-white rounded-2xl border border-border p-10 text-center space-y-2">
                         <BookOpen className="w-10 h-10 text-text-muted mx-auto opacity-60" />
                         <p className="text-base font-bold text-ink">
                           Belum ada kelas aktif yang ditemukan
                         </p>
                         <p className="text-sm text-text-muted">
-                          Kelas akan tampil di sini setelah pendaftaran siswa disetujui (ACC) oleh Admin.
+                          Kelas akan tampil di sini sesuai spesialisasi kelas yang diatur oleh Pengelola.
                         </p>
                       </div>
                     ) : (
@@ -2172,6 +2486,24 @@ export function TeacherPanel({
                   meetingNumber: number,
                   existing?: TeacherAttendanceRecord
                 ) => {
+                  if (!existing) {
+                    const clsRecs = teacherRecords.filter(
+                      (r) =>
+                        r.classKey === cls.key &&
+                        r.meetingNumber >= 1 &&
+                        r.meetingNumber <= 8
+                    );
+                    const missingPrev = getFirstMissingPreviousMeeting(
+                      meetingNumber,
+                      clsRecs
+                    );
+                    if (missingPrev !== null) {
+                      showToast(
+                        `Harap isi presensi mengajar Pertemuan ${missingPrev} terlebih dahulu (minimal Alpa).`
+                      );
+                      return;
+                    }
+                  }
                   setTeacherCellModal({ cls, meetingNumber, existing });
                   setTCellStatus(existing?.status || "");
                   setTCellDate(existing?.sessionDate || getTodayIso());
@@ -2194,14 +2526,20 @@ export function TeacherPanel({
                       </div>
                     </div>
 
-                    {classGroups.length === 0 ? (
+                    {dbLoading ? (
+                      <div className="bg-white rounded-2xl border border-border p-8 space-y-3 animate-pulse">
+                        <div className="h-5 bg-bg-muted rounded w-48" />
+                        <div className="h-12 bg-bg-muted rounded-xl" />
+                        <div className="h-12 bg-bg-muted rounded-xl" />
+                      </div>
+                    ) : classGroups.length === 0 ? (
                       <div className="bg-white rounded-2xl border border-border p-10 text-center space-y-2">
                         <BookOpen className="w-10 h-10 text-text-muted mx-auto opacity-60" />
                         <p className="text-base font-bold text-ink">
                           Belum ada kelas aktif yang diampu
                         </p>
                         <p className="text-sm text-text-muted">
-                          Kelas akan tampil setelah pendaftaran siswa disetujui Admin.
+                          Kelas akan tampil sesuai spesialisasi kelas yang diatur oleh Pengelola.
                         </p>
                       </div>
                     ) : (
@@ -2327,6 +2665,9 @@ export function TeacherPanel({
                                       const rec = clsRecs.find(
                                         (r) => r.meetingNumber === mNum
                                       );
+                                      const missingPrevMeeting = !rec
+                                        ? getFirstMissingPreviousMeeting(mNum, clsRecs)
+                                        : null;
 
                                       const badgeMap: Record<
                                         AttendanceStatus,
@@ -2370,18 +2711,37 @@ export function TeacherPanel({
                                             >
                                               {badgeMap[rec.status].icon}
                                             </button>
-                                          ) : (
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                openTeacherCellModal(cls, mNum)
-                                              }
-                                              className="w-8 h-8 rounded-full border border-dashed border-slate-300 text-slate-400 hover:border-primary hover:text-primary hover:bg-primary-soft/30 inline-flex items-center justify-center text-xs font-semibold transition cursor-pointer"
-                                              title={`Isi presensi mengajar Pertemuan ${mNum}`}
-                                            >
-                                              –
-                                            </button>
-                                          )}
+                                          ) : (() => {
+                                            const isDisabled = missingPrevMeeting !== null;
+                                            return (
+                                              <button
+                                                type="button"
+                                                disabled={isDisabled}
+                                                onClick={() => {
+                                                  if (!isDisabled) {
+                                                    openTeacherCellModal(cls, mNum);
+                                                  }
+                                                }}
+                                                className={`w-8 h-8 rounded-full border inline-flex items-center justify-center text-xs font-semibold transition ${
+                                                  isDisabled
+                                                    ? "border-slate-200 bg-slate-100 text-slate-300 cursor-not-allowed opacity-70"
+                                                    : "border-dashed border-slate-300 text-slate-400 hover:border-primary hover:text-primary hover:bg-primary-soft/30 cursor-pointer"
+                                                }`}
+                                                title={
+                                                  isDisabled
+                                                    ? `Isi presensi mengajar Pertemuan ${missingPrevMeeting} terlebih dahulu (minimal Alpa)`
+                                                    : `Isi presensi mengajar Pertemuan ${mNum}`
+                                                }
+                                                aria-label={
+                                                  isDisabled
+                                                    ? `Pertemuan ${mNum} dinonaktifkan. Isi Pertemuan ${missingPrevMeeting} terlebih dahulu`
+                                                    : `Isi presensi mengajar Pertemuan ${mNum}`
+                                                }
+                                              >
+                                                –
+                                              </button>
+                                            );
+                                          })()}
                                         </td>
                                       );
                                     })}
@@ -2427,6 +2787,22 @@ export function TeacherPanel({
                               }
                               if (!tCellDate) {
                                 setTCellFormError("Tanggal pertemuan wajib diisi.");
+                                return;
+                              }
+                              const clsRecs = teacherRecords.filter(
+                                (r) =>
+                                  r.classKey === teacherCellModal.cls.key &&
+                                  r.meetingNumber >= 1 &&
+                                  r.meetingNumber <= 8
+                              );
+                              const missingPrev = getFirstMissingPreviousMeeting(
+                                teacherCellModal.meetingNumber,
+                                clsRecs
+                              );
+                              if (missingPrev !== null) {
+                                setTCellFormError(
+                                  `Harap isi presensi mengajar Pertemuan ${missingPrev} terlebih dahulu (minimal Alpa).`
+                                );
                                 return;
                               }
                               upsertTeacherAttendanceRecord({
@@ -2725,6 +3101,7 @@ export function TeacherPanel({
             </motion.div>
           </AnimatePresence>
         </main>
+        </PanelSmoothScroll>
       </div>
 
       {/* Modal Pop-up Presensi Siswa per Sel (Pertemuan 1–8) */}

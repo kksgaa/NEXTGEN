@@ -3,6 +3,21 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import type { BimbelProgram } from "@/lib/parent-store";
+
+interface ProgramCardItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  tag: string;
+  desc: string;
+  price: string;
+  priceSuffix: string;
+  features: string[];
+  cta: string;
+  highlight?: string;
+  levels: string[];
+}
 
 function openChatbotAboutProgram(programTitle: string) {
   window.dispatchEvent(
@@ -14,22 +29,7 @@ function openChatbotAboutProgram(programTitle: string) {
   );
 }
 
-export default function ProgramsAndLevels() {
-  const [activeTab, setActiveTab] = useState("Preschool");
-
-  useEffect(() => {
-    void fetch("/api/programs").catch(() => {});
-  }, []);
-
-  const levels = [
-    { id: "Preschool", label: "Preschool" },
-    { id: "TK", label: "TK" },
-    { id: "SD", label: "SD (Kelas 1-6)" },
-    { id: "SMP", label: "SMP (Kelas 7-9)" },
-    { id: "SMA", label: "SMA / SMK" },
-  ];
-
-  const programs = [
+const FALLBACK_PROGRAMS: ProgramCardItem[] = [
     {
       id: "bimbel-mapel",
       title: "Bimbel Mata Pelajaran",
@@ -39,7 +39,6 @@ export default function ProgramsAndLevels() {
       price: "Rp 200.000",
       priceSuffix: "/ bulan",
       features: ["Matematika & IPAS", "3x seminggu (1 jam/sesi)", "Kelas Sore - Malam & VIP"],
-      color: "border-primary",
       cta: "Pilih Kelas Bimbel",
       levels: ["SD", "SMP", "SMA"]
     },
@@ -52,7 +51,6 @@ export default function ProgramsAndLevels() {
       price: "Rp 300.000",
       priceSuffix: "/ bulan",
       features: ["Perangkat disediakan", "1x seminggu (75 menit/sesi)", "Kelas Siang, Malam, & Weekend"],
-      color: "border-purple-600",
       cta: "Pilih Kelas Bimbel",
       highlight: "PROGRAM UNGGULAN",
       levels: ["SD", "SMP", "SMA"]
@@ -66,7 +64,6 @@ export default function ProgramsAndLevels() {
       price: "Rp 180.000",
       priceSuffix: "/ bulan",
       features: ["Mitra Resmi BACAIS Avicena", "3x seminggu (1 jam/sesi)", "Kelas Pagi - Siang & VIP"],
-      color: "border-aksen-oranye",
       cta: "Pilih Kelas Bimbel",
       levels: ["Preschool", "TK"]
     },
@@ -79,7 +76,6 @@ export default function ProgramsAndLevels() {
       price: "Rp 200.000",
       priceSuffix: "/ bulan",
       features: ["Mitra Resmi High5 English", "2x seminggu (1 jam/sesi)", "Kelas intensif tersedia"],
-      color: "border-green-500",
       cta: "Pilih Kelas Bimbel",
       levels: ["Preschool", "TK", "SD"]
     },
@@ -92,13 +88,52 @@ export default function ProgramsAndLevels() {
       price: "Hubungi Admin",
       priceSuffix: "",
       features: ["Web Development (Native/CMS)", "Desain Grafis & UI", "Pengolahan Data Excel"],
-      color: "border-cyan-500",
       cta: "Konsultasi Karir",
       levels: ["SMA"]
     }
+];
+
+export default function ProgramsAndLevels() {
+  const [activeTab, setActiveTab] = useState("Preschool/TK");
+  const [programs, setPrograms] = useState<ProgramCardItem[]>(FALLBACK_PROGRAMS);
+
+  useEffect(() => {
+    fetch("/api/programs", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || data.source !== "supabase" || !Array.isArray(data.programs) || data.programs.length === 0) {
+          return;
+        }
+        const mapped: ProgramCardItem[] = (data.programs as BimbelProgram[]).map((p) => ({
+          id: p.id,
+          title: p.title,
+          subtitle: p.subtitle,
+          tag: p.tag,
+          desc: p.desc,
+          price: p.priceLabel,
+          priceSuffix: p.priceSuffix || "/ bulan",
+          features: p.features,
+          cta: "Pilih Kelas Bimbel",
+          highlight: p.highlight,
+          levels: p.levels,
+        }));
+        setPrograms(mapped);
+      })
+      .catch(() => {});
+  }, []);
+
+  const levels = [
+    { id: "Preschool/TK", label: "Preschool / TK" },
+    { id: "SD", label: "SD (Kelas 1-6)" },
+    { id: "SMP", label: "SMP (Kelas 7-9)" },
+    { id: "SMA", label: "SMA / SMK" },
   ];
 
-  const filteredPrograms = programs.filter(p => p.levels.includes(activeTab));
+  const filteredPrograms = programs.filter((p) =>
+    activeTab === "Preschool/TK"
+      ? p.levels.includes("Preschool") || p.levels.includes("TK")
+      : p.levels.includes(activeTab)
+  );
 
   return (
     <section className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-b" id="program-jenjang">
@@ -209,7 +244,9 @@ export default function ProgramsAndLevels() {
                   </button>
                 ) : (
                   <Link
-                    href={`/register?program=${encodeURIComponent(prog.id)}&level=${encodeURIComponent(activeTab)}`}
+                    href={`/login?program=${encodeURIComponent(prog.id)}&level=${encodeURIComponent(
+                      activeTab === "Preschool/TK" ? "TK" : activeTab
+                    )}`}
                     className={`flex items-center justify-center w-full py-3 font-bold rounded-xl transition text-sm focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none ${prog.highlight ? 'bg-white text-biru-primer hover:bg-white/90' : 'bg-ink text-white hover:bg-ink/90'}`}
                   >
                     {prog.cta}
