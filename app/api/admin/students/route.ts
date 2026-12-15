@@ -101,6 +101,7 @@ export async function PATCH(request: Request) {
       tingkat_kelas: tingkatKelas,
       kelas_label: kelasLabel,
       tgl_pertama_masuk: tglPertamaMasuk,
+      tgl_lahir: tglLahir || undefined,
       status_siswa: statusSiswa as (typeof VALID_STATUS)[number],
     });
 

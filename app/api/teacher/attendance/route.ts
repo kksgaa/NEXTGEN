@@ -14,12 +14,10 @@ export async function GET(request: Request) {
   if (isDatabaseConfigured()) {
     try {
       const dbRecords = await dbGetTeacherAttendance();
-      if (dbRecords.length > 0) {
-        const filtered = teacherEmail
-          ? dbRecords.filter((r) => r.teacherEmail.toLowerCase() === teacherEmail)
-          : dbRecords;
-        return NextResponse.json({ records: filtered, source: "supabase" });
-      }
+      const filtered = teacherEmail
+        ? dbRecords.filter((r) => r.teacherEmail.toLowerCase() === teacherEmail)
+        : dbRecords;
+      return NextResponse.json({ records: filtered, source: "supabase" });
     } catch (err) {
       console.error("[/api/teacher/attendance GET] DB fallback:", err);
     }

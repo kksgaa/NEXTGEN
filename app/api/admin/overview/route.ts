@@ -44,10 +44,10 @@ export async function GET() {
       );
       return {
         ...row,
-        tgl_lahir: meta?.birthDate || matchedEnrollment?.student.birthDate || "",
-        asal_sekolah: meta?.schoolName || matchedEnrollment?.student.schoolName || "",
-        no_wa: meta?.phone || matchedEnrollment?.guardian.phone || "",
-        alamat: meta?.address || matchedEnrollment?.guardian.address || "",
+        tgl_lahir: row.tgl_lahir || meta?.birthDate || matchedEnrollment?.student.birthDate || "",
+        asal_sekolah: row.asal_sekolah || meta?.schoolName || matchedEnrollment?.student.schoolName || "",
+        no_wa: row.no_wa || meta?.phone || matchedEnrollment?.guardian.phone || "",
+        alamat: row.alamat || meta?.address || matchedEnrollment?.guardian.address || "",
       };
     });
 

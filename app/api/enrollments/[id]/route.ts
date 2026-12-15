@@ -7,6 +7,7 @@ import {
 } from "@/lib/server-store";
 import {
   dbDeleteEnrollment,
+  dbResubmitPayment,
   dbUpdateEnrollmentStatus,
   dbUpdateProfile,
 } from "@/lib/db-repository";
@@ -38,7 +39,7 @@ export async function PATCH(
       }
       if (isDatabaseConfigured()) {
         try {
-          await dbUpdateEnrollmentStatus(id, "pending_approval");
+          await dbResubmitPayment(id, body.proofDataUrl, body.proofFileName, body.notes);
         } catch (err) {
           console.error("[/api/enrollments/[id] PATCH] DB fallback:", err);
         }
@@ -75,7 +76,7 @@ export async function PATCH(
     if (body.status) {
       if (isDatabaseConfigured()) {
         try {
-          await dbUpdateEnrollmentStatus(id, body.status);
+          await dbUpdateEnrollmentStatus(id, body.status, body.adminNote);
         } catch (err) {
           console.error("[/api/enrollments/[id] PATCH status] DB fallback:", err);
         }

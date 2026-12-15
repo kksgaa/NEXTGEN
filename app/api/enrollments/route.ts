@@ -13,38 +13,36 @@ export async function GET(request: Request) {
   if (isDatabaseConfigured()) {
     try {
       const items = await dbGetEnrollments(parentEmail);
-      if (items.length > 0) {
-        const serverMap = new Map(store.enrollments.map((s) => [s.id, s]));
-        const merged = items.map((dbItem) => {
-          const localMeta = serverMap.get(dbItem.id);
-          if (!localMeta) return dbItem;
-          return {
-            ...dbItem,
-            adminNote: localMeta.adminNote || dbItem.adminNote,
-            selectedSchedule: localMeta.selectedSchedule || dbItem.selectedSchedule,
-            student: {
-              ...dbItem.student,
-              birthDate: localMeta.student.birthDate || dbItem.student.birthDate,
-              schoolName: localMeta.student.schoolName || dbItem.student.schoolName,
-              notes: localMeta.student.notes || dbItem.student.notes,
-            },
-            guardian: {
-              ...dbItem.guardian,
-              relationship: localMeta.guardian.relationship || dbItem.guardian.relationship,
-              phone: localMeta.guardian.phone || dbItem.guardian.phone,
-              address: localMeta.guardian.address || dbItem.guardian.address,
-            },
-            payment: {
-              ...dbItem.payment,
-              method: localMeta.payment.method || dbItem.payment.method,
-              amount: localMeta.payment.amount || dbItem.payment.amount,
-              proofDataUrl: localMeta.payment.proofDataUrl || dbItem.payment.proofDataUrl,
-              proofFileName: localMeta.payment.proofFileName || dbItem.payment.proofFileName,
-            },
-          };
-        });
-        return NextResponse.json({ enrollments: merged, source: "supabase" });
-      }
+      const serverMap = new Map(store.enrollments.map((s) => [s.id, s]));
+      const merged = items.map((dbItem) => {
+        const localMeta = serverMap.get(dbItem.id);
+        if (!localMeta) return dbItem;
+        return {
+          ...dbItem,
+          adminNote: dbItem.adminNote || localMeta.adminNote,
+          selectedSchedule: dbItem.selectedSchedule || localMeta.selectedSchedule,
+          student: {
+            ...dbItem.student,
+            birthDate: dbItem.student.birthDate || localMeta.student.birthDate,
+            schoolName: dbItem.student.schoolName || localMeta.student.schoolName,
+            notes: dbItem.student.notes || localMeta.student.notes,
+          },
+          guardian: {
+            ...dbItem.guardian,
+            relationship: dbItem.guardian.relationship || localMeta.guardian.relationship,
+            phone: dbItem.guardian.phone || localMeta.guardian.phone,
+            address: dbItem.guardian.address || localMeta.guardian.address,
+          },
+          payment: {
+            ...dbItem.payment,
+            method: dbItem.payment.method || localMeta.payment.method,
+            amount: dbItem.payment.amount || localMeta.payment.amount,
+            proofDataUrl: dbItem.payment.proofDataUrl || localMeta.payment.proofDataUrl,
+            proofFileName: dbItem.payment.proofFileName || localMeta.payment.proofFileName,
+          },
+        };
+      });
+      return NextResponse.json({ enrollments: merged, source: "supabase" });
     } catch (err) {
       console.error("[/api/enrollments GET] DB fallback:", err);
     }

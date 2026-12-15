@@ -4,11 +4,6 @@ import { isDatabaseConfigured } from "@/lib/db";
 import { dbFindUserForLogin } from "@/lib/db-repository";
 
 const SESSION_COOKIE_NAME = "nextgen_auth_session";
-const BUILTIN_DEMO_EMAILS = new Set([
-  "admin@nextgen.com",
-  "teacher@nextgen.com",
-  "parent@nextgen.com",
-]);
 
 type SessionCookiePayload = {
   email: string;
@@ -41,7 +36,7 @@ export async function GET() {
       rejectionReason: parsed.rejectionReason,
     };
 
-    if (isDatabaseConfigured() && !BUILTIN_DEMO_EMAILS.has(emailLower)) {
+    if (isDatabaseConfigured()) {
       try {
         const dbUser = await dbFindUserForLogin(emailLower, parsed.role);
         if (!dbUser) {
