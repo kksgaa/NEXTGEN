@@ -6,18 +6,11 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle2, ChevronDown, Eye, EyeOff } from "lucide-react";
 import {
   clearPanelTabs,
-  getEffectivePassword,
   getProfileAvatar,
   setSession,
   syncSessionCookie,
   type UserRole,
 } from "@/lib/parent-store";
-
-const MOCK_USERS: { email: string; password: string; role: UserRole; name: string }[] = [
-  { email: "admin@nextgen.com", password: "123", role: "admin", name: "Pengelola NextGen" },
-  { email: "teacher@nextgen.com", password: "123", role: "teacher", name: "Pengajar NextGen" },
-  { email: "parent@nextgen.com", password: "123", role: "parent", name: "Siti Rahmawati" },
-];
 
 export default function AuthSlider({ initialMode }: { initialMode: "login" | "register" }) {
   const searchParams = useSearchParams();
@@ -113,18 +106,6 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
       }
     } catch {
       // Fallback ke store lokal hanya bila server tidak merespons (offline)
-    }
-
-    if (!user && !serverAnswered) {
-      const mockMatch = MOCK_USERS.find(
-        (u) =>
-          u.email === emailNormalized &&
-          getEffectivePassword(u.email, u.password) === loginPassword &&
-          u.role === selectedRole
-      );
-      if (mockMatch) {
-        user = { email: mockMatch.email, role: mockMatch.role, name: mockMatch.name, aktif: true };
-      }
     }
 
     if (!user && !serverAnswered && (selectedRole === "parent" || selectedRole === "teacher")) {
@@ -224,9 +205,7 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
         return;
       }
     } catch {
-      const existsLocally =
-        emailLower === "parent@nextgen.com" ||
-        storedUsers.some((u) => u.email.toLowerCase() === emailLower);
+      const existsLocally = storedUsers.some((u) => u.email.toLowerCase() === emailLower);
       if (existsLocally) {
         setRegisterError("Email sudah terdaftar. Silakan masuk menggunakan akun Anda.");
         return;

@@ -417,7 +417,7 @@ export function ParentPanel({
     onRefresh();
   };
 
-  const handleResetPassword = (e: React.FormEvent) => {
+  const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordMsg(null);
 
@@ -434,14 +434,38 @@ export function ParentPanel({
       return;
     }
 
-    const res = resetUserPassword(session.email, currentPassword, newPassword);
-    if (res.ok) {
-      setPasswordMsg({ type: "success", text: res.message });
+    try {
+      const apiRes = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = (await apiRes.json()) as { ok?: boolean; message?: string; error?: string };
+      if (!apiRes.ok) {
+        setPasswordMsg({
+          type: "error",
+          text: data.error || "Gagal memperbarui kata sandi.",
+        });
+        return;
+      }
+      resetUserPassword(session.email, currentPassword, newPassword);
+      setPasswordMsg({
+        type: "success",
+        text: data.message || "Kata sandi berhasil diperbarui.",
+      });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmNewPassword("");
-    } else {
-      setPasswordMsg({ type: "error", text: res.message });
+    } catch {
+      const res = resetUserPassword(session.email, currentPassword, newPassword);
+      if (res.ok) {
+        setPasswordMsg({ type: "success", text: res.message });
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmNewPassword("");
+      } else {
+        setPasswordMsg({ type: "error", text: res.message });
+      }
     }
   };
 

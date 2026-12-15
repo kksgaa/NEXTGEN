@@ -19,6 +19,18 @@ export default function ChatbotWidget() {
   const [isLoading, setIsLoading] = useState(false);
   const [orbError, setOrbError] = useState(false);
   const [isBubbleDismissed, setIsBubbleDismissed] = useState(false);
+  const [isBubbleVisible, setIsBubbleVisible] = useState(true);
+
+  useEffect(() => {
+    if (isChatOpen || isBubbleDismissed) return;
+
+    const duration = isBubbleVisible ? 5000 : 8000;
+    const timer = setTimeout(() => {
+      setIsBubbleVisible((prev) => !prev);
+    }, duration);
+
+    return () => clearTimeout(timer);
+  }, [isChatOpen, isBubbleDismissed, isBubbleVisible]);
 
   const handleReset = () => {
     abortRef.current?.abort();
@@ -184,15 +196,16 @@ export default function ChatbotWidget() {
     <>
       <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3">
         <AnimatePresence>
-          {!isChatOpen && !isBubbleDismissed && (
+          {!isChatOpen && !isBubbleDismissed && isBubbleVisible && (
             <motion.div
               key="chatbot-greeting-bubble"
-              initial={{ opacity: 0, x: 12, scale: 0.92 }}
+              initial={{ opacity: 0, x: 16, scale: 0.9 }}
               animate={{ opacity: 1, x: 0, scale: 1, y: [0, -3, 0] }}
-              exit={{ opacity: 0, x: 10, scale: 0.92 }}
+              exit={{ opacity: 0, x: 16, scale: 0.9, transition: { duration: 0.3, ease: "easeIn" } }}
               transition={{
-                opacity: { duration: 0.25 },
-                scale: { duration: 0.25 },
+                opacity: { duration: 0.35, ease: "easeOut" },
+                x: { duration: 0.35, ease: "easeOut" },
+                scale: { duration: 0.35, ease: "easeOut" },
                 y: { repeat: Infinity, duration: 2.6, ease: "easeInOut" },
               }}
               className="relative flex items-center gap-2 rounded-2xl rounded-br-sm border border-border bg-white/95 backdrop-blur-md px-3.5 py-2 shadow-lg"

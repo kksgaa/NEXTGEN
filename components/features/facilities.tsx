@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useLockBodyScroll } from "@/lib/use-lock-body-scroll";
 
 const FACILITY_ITEMS = [
   {
@@ -42,11 +45,35 @@ const FACILITY_ITEMS = [
 
 export default function Facilities() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [isTouching, setIsTouching] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
-  const isPaused = isTouching || isHovered;
+  useLockBodyScroll(lightboxIndex !== null);
+
+  const isPaused = isTouching || isHovered || lightboxIndex !== null;
+
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLightboxIndex(null);
+      } else if (e.key === "ArrowRight") {
+        setLightboxIndex((prev) =>
+          prev === null ? null : (prev + 1) % FACILITY_ITEMS.length
+        );
+      } else if (e.key === "ArrowLeft") {
+        setLightboxIndex((prev) =>
+          prev === null
+            ? null
+            : (prev - 1 + FACILITY_ITEMS.length) % FACILITY_ITEMS.length
+        );
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [lightboxIndex]);
 
   useEffect(() => {
     if (isPaused) return;
@@ -122,13 +149,23 @@ export default function Facilities() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveIndex(index)}
-                  aria-label={`Lihat fasilitas ${item.title}`}
-                  aria-pressed={isActive}
-                  className={`relative overflow-hidden transform-gpu rounded-[24px] sm:rounded-[28px] transition-[flex-grow,opacity,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong ${
+                  onClick={() => {
+                    if (isActive) {
+                      setLightboxIndex(index);
+                    } else {
+                      setActiveIndex(index);
+                    }
+                  }}
+                  aria-label={
                     isActive
-                      ? "flex-[7] sm:flex-[8] shadow-lg opacity-100"
-                      : "flex-[0.65] sm:flex-[0.75] min-w-[28px] sm:min-w-[44px] opacity-85 hover:opacity-100"
+                      ? `Perbesar gambar ${item.title} ke layar penuh`
+                      : `Lihat fasilitas ${item.title}`
+                  }
+                  aria-pressed={isActive}
+                  className={`relative overflow-hidden transform-gpu rounded-[24px] sm:rounded-[28px] transition-[flex-grow,opacity,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong ${
+                    isActive
+                      ? "flex-[7] sm:flex-[8] shadow-lg opacity-100 cursor-zoom-in"
+                      : "flex-[0.65] sm:flex-[0.75] min-w-[28px] sm:min-w-[44px] opacity-85 hover:opacity-100 cursor-pointer"
                   }`}
                 >
                   <img
@@ -182,6 +219,85 @@ export default function Facilities() {
           </div>
         </div>
       </div>
+
+      <AnimatePresence>
+        {lightboxIndex !== null && (
+          <motion.div
+            key="facility-fullscreen-lightbox"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 sm:p-8"
+            onClick={() => setLightboxIndex(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={FACILITY_ITEMS[lightboxIndex]?.title}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxIndex(null)}
+              aria-label="Tutup tampilan layar penuh"
+              className="fixed top-4 right-4 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition cursor-pointer"
+            >
+              <X className="w-6 h-6" />
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIndex((prev) =>
+                  prev === null
+                    ? null
+                    : (prev - 1 + FACILITY_ITEMS.length) % FACILITY_ITEMS.length
+                );
+              }}
+              aria-label="Gambar sebelumnya"
+              className="fixed left-3 sm:left-6 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition cursor-pointer"
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
+
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              transition={{ duration: 0.22, ease: "easeOut" }}
+              className="relative flex flex-col items-center justify-center w-full h-full max-w-[95vw] max-h-[92vh]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                src={FACILITY_ITEMS[lightboxIndex]!.image}
+                alt={FACILITY_ITEMS[lightboxIndex]!.title}
+                className="max-w-full max-h-[82vh] w-auto h-auto rounded-2xl object-contain shadow-2xl"
+              />
+              <div className="mt-4 text-center max-w-2xl px-4">
+                <h3 className="text-base sm:text-lg font-bold text-white">
+                  {FACILITY_ITEMS[lightboxIndex]!.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-white/80 mt-1">
+                  {FACILITY_ITEMS[lightboxIndex]!.desc}
+                </p>
+              </div>
+            </motion.div>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIndex((prev) =>
+                  prev === null ? null : (prev + 1) % FACILITY_ITEMS.length
+                );
+              }}
+              aria-label="Gambar berikutnya"
+              className="fixed right-3 sm:right-6 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition cursor-pointer"
+            >
+              <ChevronRight className="w-6 h-6" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

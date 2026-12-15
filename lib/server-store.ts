@@ -32,11 +32,7 @@ interface NextGenMemoryStore {
   >;
 }
 
-const DEFAULT_USERS: ServerUser[] = [
-  { email: "admin@nextgen.com", password: "123", role: "admin", name: "Pengelola NextGen" },
-  { email: "teacher@nextgen.com", password: "123", role: "teacher", name: "Pengajar NextGen" },
-  { email: "parent@nextgen.com", password: "123", role: "parent", name: "Siti Rahmawati" },
-];
+const DEFAULT_USERS: ServerUser[] = [];
 
 const globalForStore = globalThis as unknown as {
   __nextgenMemoryStore?: NextGenMemoryStore;
@@ -164,7 +160,6 @@ export function isServerTeacherDeactivated(email: string): boolean {
 export function deleteServerTeacher(email: string): void {
   const store = getServerStore();
   const lower = email.trim().toLowerCase();
-  if (lower === "teacher@nextgen.com") return;
   store.users = store.users.filter(
     (u) => !(u.email.toLowerCase() === lower && u.role === "teacher")
   );
