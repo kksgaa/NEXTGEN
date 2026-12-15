@@ -1056,37 +1056,51 @@ export async function syncStoreFromBackend(): Promise<void> {
     ]);
 
     if (enrRes.ok) {
-      const data = (await enrRes.json()) as { enrollments?: ParentEnrollment[] };
+      const data = (await enrRes.json()) as {
+        enrollments?: ParentEnrollment[];
+        source?: string;
+      };
       if (Array.isArray(data.enrollments)) {
-        const local = getAllEnrollments();
-        const merged = [...data.enrollments];
-        for (const item of local) {
-          if (!merged.some((m) => m.id === item.id)) {
-            merged.push(item);
+        if (data.source === "supabase") {
+          localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(data.enrollments));
+        } else {
+          const local = getAllEnrollments();
+          const merged = [...data.enrollments];
+          for (const item of local) {
+            if (!merged.some((m) => m.id === item.id)) {
+              merged.push(item);
+            }
           }
+          localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(merged));
         }
-        localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(merged));
       }
     }
 
     if (attRes.ok) {
-      const data = (await attRes.json()) as { records?: AttendanceRecord[] };
+      const data = (await attRes.json()) as {
+        records?: AttendanceRecord[];
+        source?: string;
+      };
       if (Array.isArray(data.records)) {
-        const local = getAllAttendanceRecords();
-        const merged = [...data.records];
-        for (const item of local) {
-          if (
-            !merged.some(
-              (m) =>
-                m.id === item.id ||
-                (m.enrollmentId === item.enrollmentId &&
-                  m.meetingNumber === item.meetingNumber)
-            )
-          ) {
-            merged.push(item);
+        if (data.source === "supabase") {
+          localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(data.records));
+        } else {
+          const local = getAllAttendanceRecords();
+          const merged = [...data.records];
+          for (const item of local) {
+            if (
+              !merged.some(
+                (m) =>
+                  m.id === item.id ||
+                  (m.enrollmentId === item.enrollmentId &&
+                    m.meetingNumber === item.meetingNumber)
+              )
+            ) {
+              merged.push(item);
+            }
           }
+          localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(merged));
         }
-        localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(merged));
       }
     }
 

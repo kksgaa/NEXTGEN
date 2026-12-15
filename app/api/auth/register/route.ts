@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     if (role === "teacher") {
       if (isDatabaseConfigured()) {
         try {
-          const dbTeacher = await dbRegisterTeacherUser(name, email);
+          const dbTeacher = await dbRegisterTeacherUser(name, email, password);
           registerTeacherUser(name, email, password);
           return NextResponse.json(
             {
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
 
     if (isDatabaseConfigured()) {
       try {
-        const dbUser = await dbRegisterParentUser(name, email);
+        const dbUser = await dbRegisterParentUser(name, email, password);
         registerParentUser(name, email, password);
         return NextResponse.json(
           {

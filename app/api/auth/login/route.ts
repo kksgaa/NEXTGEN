@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { findServerUser } from "@/lib/server-store";
 import { dbFindUserForLogin } from "@/lib/db-repository";
 import { isDatabaseConfigured } from "@/lib/db";
+import { verifyPassword } from "@/lib/password";
 import type { UserRole } from "@/lib/parent-store";
 
 export async function POST(request: Request) {
@@ -38,6 +39,13 @@ export async function POST(request: Request) {
         const dbUser = await dbFindUserForLogin(email, role);
         dbSucceeded = true;
         if (dbUser) {
+          const passwordValid = verifyPassword(password, dbUser.password_hash);
+          if (!passwordValid) {
+            return NextResponse.json(
+              { error: "Email, kata sandi, atau pilihan peran akun tidak sesuai." },
+              { status: 401 }
+            );
+          }
           const approvalStatus = dbUser.aktif
             ? "approved"
             : dbUser.status_verifikasi === "ditolak"
@@ -59,14 +67,9 @@ export async function POST(request: Request) {
       }
     }
 
-    if (!resolvedUser) {
+    if (!resolvedUser && !dbSucceeded) {
       const memUser = findServerUser(email, password, role);
-      const isBuiltinDemo =
-        memUser &&
-        (memUser.email === "admin@nextgen.com" ||
-          memUser.email === "teacher@nextgen.com" ||
-          memUser.email === "parent@nextgen.com");
-      if (memUser && (!dbSucceeded || isBuiltinDemo)) {
+      if (memUser) {
         resolvedUser = {
           email: memUser.email,
           name: memUser.name,

@@ -11,9 +11,7 @@ export async function GET(request: Request) {
   if (isDatabaseConfigured()) {
     try {
       const records = await dbGetAttendance(enrollmentId);
-      if (records.length > 0) {
-        return NextResponse.json({ records, source: "supabase" });
-      }
+      return NextResponse.json({ records, source: "supabase" });
     } catch (err) {
       console.error("[/api/attendance GET] DB fallback:", err);
     }

@@ -1,4 +1,5 @@
 import { dbQuery, getDbPool, isDatabaseConfigured } from "./db";
+import { hashPassword } from "./password";
 import {
   BIMBEL_PROGRAMS,
   type ApprovalStatus,
@@ -133,6 +134,7 @@ export async function dbFindUserForLogin(
   nama_lengkap: string;
   role: UserRole;
   aktif: boolean;
+  password_hash: string | null;
   status_verifikasi: string | null;
   catatan_penolakan: string | null;
 } | null> {
@@ -145,15 +147,16 @@ export async function dbFindUserForLogin(
     nama_lengkap: string;
     role: DbRole;
     aktif: boolean;
+    password_hash?: string | null;
     status_verifikasi?: string | null;
     catatan_penolakan?: string | null;
   }>(
     hasCols
-      ? `SELECT user_id, email, nama_lengkap, role, aktif, status_verifikasi, catatan_penolakan
+      ? `SELECT user_id, email, nama_lengkap, role, aktif, password_hash, status_verifikasi, catatan_penolakan
          FROM public.users
          WHERE LOWER(email) = LOWER($1) AND role = $2
          LIMIT 1`
-      : `SELECT user_id, email, nama_lengkap, role, aktif
+      : `SELECT user_id, email, nama_lengkap, role, aktif, password_hash
          FROM public.users
          WHERE LOWER(email) = LOWER($1) AND role = $2
          LIMIT 1`,
@@ -167,14 +170,32 @@ export async function dbFindUserForLogin(
     nama_lengkap: rows[0].nama_lengkap,
     role: mapDbRoleToApp(rows[0].role),
     aktif: rows[0].aktif,
+    password_hash: rows[0].password_hash ?? null,
     status_verifikasi: rows[0].status_verifikasi ?? null,
     catatan_penolakan: rows[0].catatan_penolakan ?? null,
   };
 }
 
+export async function dbUpdateUserPassword(
+  email: string,
+  newPassword: string
+): Promise<boolean> {
+  if (!isDatabaseConfigured()) return false;
+  const hashed = hashPassword(newPassword);
+  const rows = await dbQuery<{ user_id: string }>(
+    `UPDATE public.users
+     SET password_hash = $1
+     WHERE LOWER(email) = LOWER($2)
+     RETURNING user_id`,
+    [hashed, email.trim()]
+  );
+  return rows.length > 0;
+}
+
 export async function dbRegisterTeacherUser(
   name: string,
-  email: string
+  email: string,
+  password?: string
 ): Promise<{
   user_id: string;
   email: string;
@@ -188,6 +209,7 @@ export async function dbRegisterTeacherUser(
   const emailLower = email.trim().toLowerCase();
   const nowSuffix = Date.now().toString(36).toUpperCase();
   const userId = `USR-${nowSuffix}`;
+  const passwordHash = password ? hashPassword(password) : null;
 
   try {
     await client.query("BEGIN");
@@ -215,11 +237,11 @@ export async function dbRegisterTeacherUser(
 
     await client.query(
       hasCols
-        ? `INSERT INTO public.users (user_id, email, role, nama_lengkap, tutor_id, aktif, sumber_data, status_verifikasi)
-           VALUES ($1, $2, 'pengajar', $3, $4, false, 'asli', 'pending')`
-        : `INSERT INTO public.users (user_id, email, role, nama_lengkap, tutor_id, aktif, sumber_data)
-           VALUES ($1, $2, 'pengajar', $3, $4, false, 'asli')`,
-      [userId, emailLower, name.trim(), tutorId]
+        ? `INSERT INTO public.users (user_id, email, role, nama_lengkap, tutor_id, aktif, sumber_data, status_verifikasi, password_hash)
+           VALUES ($1, $2, 'pengajar', $3, $4, false, 'asli', 'pending', $5)`
+        : `INSERT INTO public.users (user_id, email, role, nama_lengkap, tutor_id, aktif, sumber_data, password_hash)
+           VALUES ($1, $2, 'pengajar', $3, $4, false, 'asli', $5)`,
+      [userId, emailLower, name.trim(), tutorId, passwordHash]
     );
     await client.query("COMMIT");
     return {
@@ -512,15 +534,17 @@ export async function dbDeleteTeacherUser(
 
 export async function dbRegisterParentUser(
   name: string,
-  email: string
+  email: string,
+  password?: string
 ): Promise<{ user_id: string; email: string; nama_lengkap: string; orang_tua_id: string }> {
-  const hasCols = await ensureUserVerificationColumns();
+  await ensureUserVerificationColumns();
   const pool = getDbPool();
   const client = await pool.connect();
   const emailLower = email.trim().toLowerCase();
   const nowSuffix = Date.now().toString(36).toUpperCase();
   const orangTuaId = `OT-${nowSuffix}`;
   const userId = `USR-${nowSuffix}`;
+  const passwordHash = password ? hashPassword(password) : null;
 
   try {
     await client.query("BEGIN");
@@ -547,9 +571,9 @@ export async function dbRegisterParentUser(
     const resolvedOrangTuaId = parentRow.rows[0]?.orang_tua_id ?? orangTuaId;
 
     await client.query(
-      `INSERT INTO public.users (user_id, email, role, nama_lengkap, orang_tua_id, aktif, sumber_data)
-       VALUES ($1, $2, 'orang_tua', $3, $4, true, 'asli')`,
-      [userId, emailLower, name.trim(), resolvedOrangTuaId]
+      `INSERT INTO public.users (user_id, email, role, nama_lengkap, orang_tua_id, aktif, sumber_data, password_hash)
+       VALUES ($1, $2, 'orang_tua', $3, $4, true, 'asli', $5)`,
+      [userId, emailLower, name.trim(), resolvedOrangTuaId, passwordHash]
     );
 
     await client.query("COMMIT");
@@ -680,24 +704,45 @@ export async function dbGetEnrollments(parentEmail?: string): Promise<ParentEnro
     tgl_masuk: string;
     status: string;
     status_diimputasi: boolean;
+    jadwal_pilihan: string | null;
+    catatan_admin: string | null;
     nama_siswa: string;
     jenjang: string;
     tingkat_kelas: number | null;
     kelas_label: string;
+    tgl_lahir: string | null;
+    asal_sekolah: string | null;
+    catatan_siswa: string | null;
     orang_tua_id: string;
     nama_ortu: string;
     email_ortu: string;
+    no_wa: string | null;
+    alamat: string | null;
+    hubungan_wali: string | null;
     program: string | null;
+    payment_id: string | null;
+    pay_metode: string | null;
+    pay_nominal: number | null;
+    pay_bukti_url: string | null;
+    pay_bukti_nama: string | null;
+    pay_catatan: string | null;
+    pay_waktu_kirim: string | null;
   }>(
     `SELECT p.enrollment_id, p.student_code, p.kode_kelas, p.tgl_masuk::text,
-            p.status, p.status_diimputasi,
+            p.status, p.status_diimputasi, p.jadwal_pilihan, p.catatan_admin,
             s.nama_lengkap AS nama_siswa, s.jenjang, s.tingkat_kelas, s.kelas_label,
+            s.tgl_lahir::text AS tgl_lahir, s.asal_sekolah, s.catatan AS catatan_siswa,
             o.orang_tua_id, o.nama_lengkap AS nama_ortu, o.email AS email_ortu,
-            k.program
+            o.no_wa, o.alamat, o.hubungan_wali,
+            k.program,
+            pay.payment_id, pay.metode AS pay_metode, pay.nominal AS pay_nominal,
+            pay.bukti_url AS pay_bukti_url, pay.bukti_nama_file AS pay_bukti_nama,
+            pay.catatan AS pay_catatan, pay.waktu_kirim::text AS pay_waktu_kirim
      FROM public.pendaftaran p
      JOIN public.siswa s ON s.student_code = p.student_code
      JOIN public.orang_tua o ON o.orang_tua_id = s.orang_tua_id
      LEFT JOIN public.kelas k ON k.kode_kelas = p.kode_kelas
+     LEFT JOIN public.pembayaran pay ON pay.enrollment_id = p.enrollment_id
      ${parentEmail ? "WHERE LOWER(o.email) = LOWER($1)" : ""}
      ORDER BY p.tgl_masuk DESC, p.enrollment_id DESC`,
     parentEmail ? [parentEmail.trim()] : []
@@ -709,7 +754,9 @@ export async function dbGetEnrollments(parentEmail?: string): Promise<ParentEnro
         p.id === r.kode_kelas ||
         (r.program && p.title.toLowerCase() === r.program.toLowerCase())
     );
-    const fee = matchedProgram?.price ?? 200000;
+    const fee = r.pay_nominal ?? matchedProgram?.price ?? 200000;
+    const method =
+      r.pay_metode === "qris" || r.pay_metode === "cash" ? r.pay_metode : "transfer";
     return {
       id: r.enrollment_id,
       parentEmail: r.email_ortu,
@@ -717,28 +764,38 @@ export async function dbGetEnrollments(parentEmail?: string): Promise<ParentEnro
       programTitle: r.program || matchedProgram?.title || r.kode_kelas,
       programTag: matchedProgram?.tag ?? r.jenjang,
       selectedSchedule:
-        matchedProgram?.scheduleOptions[0] ?? "Senin, Rabu & Jumat (15.30 - 16.30 WITA)",
+        r.jadwal_pilihan ||
+        matchedProgram?.scheduleOptions[0] ||
+        "Senin, Rabu & Jumat (15.30 - 16.30 WITA)",
+      adminNote: r.catatan_admin ?? undefined,
       student: {
         fullName: r.nama_siswa,
         level: mapDbJenjangToApp(r.jenjang),
         schoolGrade: r.tingkat_kelas ? `Kelas ${r.tingkat_kelas}` : r.kelas_label,
-        birthDate: "",
-        schoolName: r.kelas_label,
+        birthDate: r.tgl_lahir ?? "",
+        schoolName: r.asal_sekolah || r.kelas_label,
+        notes: r.catatan_siswa ?? undefined,
       },
       guardian: {
         fullName: r.nama_ortu,
-        relationship: "Wali",
-        phone: "",
+        relationship:
+          r.hubungan_wali === "Ayah" || r.hubungan_wali === "Ibu"
+            ? r.hubungan_wali
+            : "Wali",
+        phone: r.no_wa ?? "",
         email: r.email_ortu,
-        address: "",
+        address: r.alamat ?? "",
       },
       payment: {
-        id: `pay-${r.enrollment_id}`,
-        method: "transfer",
+        id: r.payment_id || `pay-${r.enrollment_id}`,
+        method,
         amount: fee,
-        proofDataUrl: "",
-        proofFileName: "",
-        submittedAt: new Date(r.tgl_masuk).toISOString(),
+        proofDataUrl: r.pay_bukti_url ?? "",
+        proofFileName: r.pay_bukti_nama ?? "",
+        notes: r.pay_catatan ?? undefined,
+        submittedAt: r.pay_waktu_kirim
+          ? new Date(r.pay_waktu_kirim).toISOString()
+          : new Date(r.tgl_masuk).toISOString(),
       },
       status: mapDbEnrollmentStatusToApp(r.status, r.status_diimputasi),
       createdAt: new Date(r.tgl_masuk).toISOString(),
@@ -761,10 +818,21 @@ export async function dbCreateEnrollment(enrollment: ParentEnrollment): Promise<
     const emailLower = enrollment.parentEmail.trim().toLowerCase();
     const otId = `OT-${Date.now().toString(36).toUpperCase()}`;
     await client.query(
-      `INSERT INTO public.orang_tua (orang_tua_id, nama_lengkap, email, sumber_data)
-       VALUES ($1, $2, $3, 'asli')
-       ON CONFLICT (email) DO UPDATE SET nama_lengkap = EXCLUDED.nama_lengkap`,
-      [otId, enrollment.guardian.fullName || "Orang Tua", emailLower]
+      `INSERT INTO public.orang_tua (orang_tua_id, nama_lengkap, email, no_wa, alamat, hubungan_wali, sumber_data)
+       VALUES ($1, $2, $3, $4, $5, $6, 'asli')
+       ON CONFLICT (email) DO UPDATE SET
+         nama_lengkap = EXCLUDED.nama_lengkap,
+         no_wa = COALESCE(NULLIF(EXCLUDED.no_wa, ''), public.orang_tua.no_wa),
+         alamat = COALESCE(NULLIF(EXCLUDED.alamat, ''), public.orang_tua.alamat),
+         hubungan_wali = COALESCE(NULLIF(EXCLUDED.hubungan_wali, ''), public.orang_tua.hubungan_wali)`,
+      [
+        otId,
+        enrollment.guardian.fullName || "Orang Tua",
+        emailLower,
+        enrollment.guardian.phone || null,
+        enrollment.guardian.address || null,
+        enrollment.guardian.relationship || "Wali",
+      ]
     );
 
     const otRes = await client.query<{ orang_tua_id: string }>(
@@ -776,14 +844,19 @@ export async function dbCreateEnrollment(enrollment: ParentEnrollment): Promise<
     const studentCode = `SIS-${Date.now().toString(36).toUpperCase()}`;
     const dbJenjang = mapAppJenjangToDb(enrollment.student.level);
     const gradeNumMatch = enrollment.student.schoolGrade.match(/\d+/);
-    const tingkatKelas = gradeNumMatch ? Number(gradeNumMatch[0]) : null;
+    const rawGrade = gradeNumMatch ? Number(gradeNumMatch[0]) : null;
+    const tingkatKelas = dbJenjang === "TK/PAUD" ? null : rawGrade;
     const tglMasuk = (enrollment.createdAt || new Date().toISOString()).slice(0, 10);
+    const birthDateVal = /^\d{4}-\d{2}-\d{2}$/.test(enrollment.student.birthDate ?? "")
+      ? enrollment.student.birthDate
+      : null;
 
     await client.query(
       `INSERT INTO public.siswa (
          student_code, nama_lengkap, jenjang, tingkat_kelas, kelas_label,
-         orang_tua_id, tgl_pertama_masuk, status_siswa, jenjang_sumber, profil_sumber, sumber_data
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'aktif', 'web', 'web', 'asli')`,
+         orang_tua_id, tgl_pertama_masuk, status_siswa, jenjang_sumber, profil_sumber, sumber_data,
+         tgl_lahir, asal_sekolah, catatan
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'aktif', 'web', 'web', 'asli', $8::date, $9, $10)`,
       [
         studentCode,
         enrollment.student.fullName,
@@ -792,6 +865,9 @@ export async function dbCreateEnrollment(enrollment: ParentEnrollment): Promise<
         enrollment.student.schoolGrade || enrollment.student.level,
         resolvedOtId,
         tglMasuk,
+        birthDateVal,
+        enrollment.student.schoolName || null,
+        enrollment.student.notes || null,
       ]
     );
 
@@ -812,11 +888,12 @@ export async function dbCreateEnrollment(enrollment: ParentEnrollment): Promise<
 
     if (kodeKelas) {
       const statusMapped = mapAppEnrollmentStatusToDb(enrollment.status);
+      const bulanBerhenti = statusMapped.status === "berhenti" ? tglMasuk : null;
       await client.query(
         `INSERT INTO public.pendaftaran (
            enrollment_id, student_code, kode_kelas, tgl_masuk, tgl_masuk_sumber,
-           status, status_diimputasi, sumber_data
-         ) VALUES ($1, $2, $3, $4, 'web', $5, $6, 'asli')
+           status, status_diimputasi, bulan_berhenti, sumber_data, jadwal_pilihan, catatan_admin
+         ) VALUES ($1, $2, $3, $4, 'web', $5, $6, $7::date, 'asli', $8, $9)
          ON CONFLICT (enrollment_id) DO NOTHING`,
         [
           enrollment.id,
@@ -825,6 +902,41 @@ export async function dbCreateEnrollment(enrollment: ParentEnrollment): Promise<
           tglMasuk,
           statusMapped.status,
           statusMapped.status_diimputasi,
+          bulanBerhenti,
+          enrollment.selectedSchedule || null,
+          enrollment.adminNote || null,
+        ]
+      );
+
+      const payStatus =
+        enrollment.status === "rejected"
+          ? "rejected"
+          : enrollment.status === "approved"
+            ? "verified"
+            : "pending";
+      const paymentId = enrollment.payment?.id || `pay-${enrollment.id}`;
+      await client.query(
+        `INSERT INTO public.pembayaran (
+           payment_id, enrollment_id, metode, nominal, bukti_url, bukti_nama_file, catatan, status, waktu_kirim
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz)
+         ON CONFLICT (enrollment_id) DO UPDATE SET
+           metode = EXCLUDED.metode,
+           nominal = EXCLUDED.nominal,
+           bukti_url = EXCLUDED.bukti_url,
+           bukti_nama_file = EXCLUDED.bukti_nama_file,
+           catatan = EXCLUDED.catatan,
+           status = EXCLUDED.status,
+           updated_at = now()`,
+        [
+          paymentId,
+          enrollment.id,
+          enrollment.payment?.method || "transfer",
+          Math.round(enrollment.payment?.amount || 0),
+          enrollment.payment?.proofDataUrl || null,
+          enrollment.payment?.proofFileName || null,
+          enrollment.payment?.notes || null,
+          payStatus,
+          enrollment.payment?.submittedAt || new Date().toISOString(),
         ]
       );
     }
@@ -840,16 +952,81 @@ export async function dbCreateEnrollment(enrollment: ParentEnrollment): Promise<
 
 export async function dbUpdateEnrollmentStatus(
   enrollmentId: string,
-  status: ApprovalStatus
+  status: ApprovalStatus,
+  adminNote?: string
 ): Promise<void> {
   if (!isDatabaseConfigured()) return;
   const mapped = mapAppEnrollmentStatusToDb(status);
-  await dbQuery(
-    `UPDATE public.pendaftaran
-     SET status = $1, status_diimputasi = $2
-     WHERE enrollment_id = $3`,
-    [mapped.status, mapped.status_diimputasi, enrollmentId]
-  );
+  const pool = getDbPool();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      `UPDATE public.pendaftaran
+       SET status = $1,
+           status_diimputasi = $2,
+           bulan_berhenti = CASE WHEN $1 = 'berhenti' THEN CURRENT_DATE ELSE NULL END,
+           catatan_admin = CASE WHEN $3::text IS NOT NULL THEN $3::text ELSE catatan_admin END
+       WHERE enrollment_id = $4`,
+      [mapped.status, mapped.status_diimputasi, adminNote ?? null, enrollmentId]
+    );
+    const payStatus =
+      status === "rejected" ? "rejected" : status === "approved" ? "verified" : "pending";
+    await client.query(
+      `UPDATE public.pembayaran
+       SET status = $1, updated_at = now()
+       WHERE enrollment_id = $2`,
+      [payStatus, enrollmentId]
+    );
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export async function dbResubmitPayment(
+  enrollmentId: string,
+  proofDataUrl: string,
+  proofFileName: string,
+  notes?: string
+): Promise<void> {
+  if (!isDatabaseConfigured()) return;
+  const pool = getDbPool();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      `UPDATE public.pendaftaran
+       SET status = 'aktif',
+           status_diimputasi = true,
+           bulan_berhenti = NULL,
+           catatan_admin = NULL
+       WHERE enrollment_id = $1`,
+      [enrollmentId]
+    );
+    await client.query(
+      `INSERT INTO public.pembayaran (
+         payment_id, enrollment_id, metode, nominal, bukti_url, bukti_nama_file, catatan, status, waktu_kirim, updated_at
+       ) VALUES ($1, $2, 'transfer', 0, $3, $4, $5, 'pending', now(), now())
+       ON CONFLICT (enrollment_id) DO UPDATE SET
+         bukti_url = EXCLUDED.bukti_url,
+         bukti_nama_file = EXCLUDED.bukti_nama_file,
+         catatan = COALESCE(NULLIF(EXCLUDED.catatan, ''), public.pembayaran.catatan),
+         status = 'pending',
+         waktu_kirim = now(),
+         updated_at = now()`,
+      [`pay-${enrollmentId}`, enrollmentId, proofDataUrl, proofFileName, notes ?? null]
+    );
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 export async function dbUpdateProfile(
@@ -866,25 +1043,49 @@ export async function dbUpdateProfile(
     await client.query("BEGIN");
     await client.query(
       `UPDATE public.orang_tua
-       SET nama_lengkap = $1
-       WHERE LOWER(email) = LOWER($2)`,
-      [guardian.fullName, parentEmail.trim()]
+       SET nama_lengkap = $1,
+           no_wa = COALESCE(NULLIF($2, ''), no_wa),
+           alamat = COALESCE(NULLIF($3, ''), alamat),
+           hubungan_wali = COALESCE(NULLIF($4, ''), hubungan_wali)
+       WHERE LOWER(email) = LOWER($5)`,
+      [
+        guardian.fullName,
+        guardian.phone || "",
+        guardian.address || "",
+        guardian.relationship || "",
+        parentEmail.trim(),
+      ]
     );
 
+    const dbJenjang = mapAppJenjangToDb(student.level);
     const gradeNumMatch = student.schoolGrade.match(/\d+/);
-    const tingkatKelas = gradeNumMatch ? Number(gradeNumMatch[0]) : null;
+    const rawGrade = gradeNumMatch ? Number(gradeNumMatch[0]) : null;
+    const tingkatKelas = dbJenjang === "TK/PAUD" ? null : rawGrade;
+    const birthDateVal = /^\d{4}-\d{2}-\d{2}$/.test(student.birthDate ?? "")
+      ? student.birthDate
+      : null;
+
     await client.query(
       `UPDATE public.siswa s
-       SET nama_lengkap = $1, jenjang = $2, tingkat_kelas = $3, kelas_label = $4
+       SET nama_lengkap = $1,
+           jenjang = $2,
+           tingkat_kelas = $3,
+           kelas_label = $4,
+           tgl_lahir = COALESCE($5::date, s.tgl_lahir),
+           asal_sekolah = COALESCE(NULLIF($6, ''), s.asal_sekolah),
+           catatan = COALESCE(NULLIF($7, ''), s.catatan)
        FROM public.orang_tua o
        WHERE s.orang_tua_id = o.orang_tua_id
-         AND LOWER(o.email) = LOWER($5)
-         AND LOWER(s.nama_lengkap) = LOWER($6)`,
+         AND LOWER(o.email) = LOWER($8)
+         AND LOWER(s.nama_lengkap) = LOWER($9)`,
       [
         student.fullName,
-        mapAppJenjangToDb(student.level),
+        dbJenjang,
         tingkatKelas,
         student.schoolGrade || student.level,
+        birthDateVal,
+        student.schoolName || "",
+        student.notes || "",
         parentEmail.trim(),
         previousStudentName.trim(),
       ]
@@ -1112,10 +1313,14 @@ export interface DbStudentRecap {
   orang_tua_id: string;
   nama_orang_tua: string;
   email_orang_tua: string;
+  no_wa?: string;
+  alamat?: string;
   jenjang: string;
   tingkat_kelas: number | null;
   kelas_label: string;
   tgl_pertama_masuk: string;
+  tgl_lahir?: string;
+  asal_sekolah?: string;
   status_siswa: string;
   kode_kelas: string;
   program: string;
@@ -1259,10 +1464,14 @@ export async function dbGetStudentAttendanceRecap(): Promise<DbStudentRecap[]> {
     orang_tua_id: string;
     nama_orang_tua: string | null;
     email_orang_tua: string | null;
+    no_wa: string | null;
+    alamat: string | null;
     jenjang: string | null;
     tingkat_kelas: number | null;
     kelas_label: string | null;
     tgl_pertama_masuk: string | null;
+    tgl_lahir: string | null;
+    asal_sekolah: string | null;
     status_siswa: string | null;
     kode_kelas: string;
     program: string | null;
@@ -1275,8 +1484,12 @@ export async function dbGetStudentAttendanceRecap(): Promise<DbStudentRecap[]> {
   }>(
     `SELECT s.student_code, s.nama_lengkap, s.orang_tua_id,
             o.nama_lengkap AS nama_orang_tua, o.email AS email_orang_tua,
+            o.no_wa, o.alamat,
             s.jenjang, s.tingkat_kelas, s.kelas_label,
-            s.tgl_pertama_masuk::text AS tgl_pertama_masuk, s.status_siswa,
+            s.tgl_pertama_masuk::text AS tgl_pertama_masuk,
+            s.tgl_lahir::text AS tgl_lahir,
+            s.asal_sekolah,
+            s.status_siswa,
             COALESCE(v.kode_kelas, p.kode_kelas, '') AS kode_kelas,
             k.program,
             COALESCE(v.status, p.status, s.status_siswa) AS status,
@@ -1300,10 +1513,14 @@ export async function dbGetStudentAttendanceRecap(): Promise<DbStudentRecap[]> {
     orang_tua_id: r.orang_tua_id,
     nama_orang_tua: r.nama_orang_tua || "-",
     email_orang_tua: r.email_orang_tua || "",
+    no_wa: r.no_wa || "",
+    alamat: r.alamat || "",
     jenjang: r.jenjang || "-",
     tingkat_kelas: r.tingkat_kelas !== null && r.tingkat_kelas !== undefined ? Number(r.tingkat_kelas) : null,
     kelas_label: r.kelas_label || "-",
     tgl_pertama_masuk: r.tgl_pertama_masuk || "",
+    tgl_lahir: r.tgl_lahir || "",
+    asal_sekolah: r.asal_sekolah || "",
     status_siswa: r.status_siswa || "aktif",
     kode_kelas: r.kode_kelas,
     program: r.program || r.kode_kelas,
@@ -1325,6 +1542,7 @@ export interface DbUpdateSiswaInput {
   tingkat_kelas: number | null;
   kelas_label: string;
   tgl_pertama_masuk: string;
+  tgl_lahir?: string;
   status_siswa: "aktif" | "berhenti" | "selesai_modul";
 }
 
@@ -1333,6 +1551,9 @@ export async function dbUpdateSiswa(input: DbUpdateSiswaInput): Promise<boolean>
   const pool = getDbPool();
   const client = await pool.connect();
   const code = input.student_code.trim();
+  const birthDateVal = /^\d{4}-\d{2}-\d{2}$/.test(input.tgl_lahir ?? "")
+    ? input.tgl_lahir
+    : null;
 
   try {
     await client.query("BEGIN");
@@ -1344,8 +1565,9 @@ export async function dbUpdateSiswa(input: DbUpdateSiswaInput): Promise<boolean>
            tingkat_kelas = $3,
            kelas_label = $4,
            tgl_pertama_masuk = $5::date,
-           status_siswa = $6
-       WHERE student_code = $7
+           status_siswa = $6,
+           tgl_lahir = COALESCE($7::date, tgl_lahir)
+       WHERE student_code = $8
        RETURNING student_code, orang_tua_id`,
       [
         input.nama_lengkap.trim(),
@@ -1354,6 +1576,7 @@ export async function dbUpdateSiswa(input: DbUpdateSiswaInput): Promise<boolean>
         input.kelas_label.trim(),
         input.tgl_pertama_masuk,
         input.status_siswa,
+        birthDateVal,
         code,
       ]
     );
