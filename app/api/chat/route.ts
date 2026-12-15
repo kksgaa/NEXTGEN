@@ -4,10 +4,16 @@ import { GoogleGenerativeAI } from "@google/generative-ai"
 import { BIMBEL_PROGRAMS, formatRupiah } from "@/lib/parent-store"
 import { NEXTGEN_CONTACT } from "@/lib/contact"
 
-const chatMessageSchema = z.object({
-  role: z.enum(["user", "assistant"]),
-  content: z.string().max(300),
-})
+const chatMessageSchema = z.discriminatedUnion("role", [
+  z.object({
+    role: z.literal("user"),
+    content: z.string().min(1).max(300),
+  }),
+  z.object({
+    role: z.literal("assistant"),
+    content: z.string().max(4000),
+  }),
+])
 
 const chatRequestSchema = z.object({
   messages: z.array(chatMessageSchema).max(10),

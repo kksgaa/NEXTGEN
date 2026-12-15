@@ -1183,14 +1183,17 @@ export async function dbUpsertAttendance(records: AttendanceRecord[]): Promise<v
           .rows[0];
       if (!anyMapelRes) continue;
 
-      const sesiId = `SES-${pendaftaran.kode_kelas}-${rec.sessionDate}-M${rec.meetingNumber}`;
-      await client.query(
+      const defaultSesiId = `SES-${pendaftaran.kode_kelas}-${rec.sessionDate}-M${rec.meetingNumber}`;
+      const sesiRes = await client.query<{ sesi_id: string }>(
         `INSERT INTO public.sesi (
            sesi_id, kode_kelas, tanggal, jam_mulai, jam_selesai, tutor_id, jenis_sesi, sumber_data
-         ) VALUES ($1, $2, $3, $4, $5, $6, 'reguler', 'asli')
-         ON CONFLICT (sesi_id) DO NOTHING`,
+         ) VALUES ($1, $2, $3::date, $4, $5, $6, 'reguler', 'asli')
+         ON CONFLICT (kode_kelas, tanggal) DO UPDATE SET
+           jam_mulai = COALESCE(EXCLUDED.jam_mulai, public.sesi.jam_mulai),
+           jam_selesai = COALESCE(EXCLUDED.jam_selesai, public.sesi.jam_selesai)
+         RETURNING sesi_id`,
         [
-          sesiId,
+          defaultSesiId,
           pendaftaran.kode_kelas,
           rec.sessionDate,
           rec.startTime || "15:30",
@@ -1198,17 +1201,28 @@ export async function dbUpsertAttendance(records: AttendanceRecord[]): Promise<v
           tutorId,
         ]
       );
+      const resolvedSesiId = sesiRes.rows[0]?.sesi_id ?? defaultSesiId;
+      const dbStatus = mapAppAttendanceToDb(rec.status);
+      const nilaiVal = dbStatus === "hadir" ? 5 : null;
 
       await client.query(
         `INSERT INTO public.presensi (
-           sesi_id, student_code, kode_mapel, materi, status_kehadiran, catatan_guru, foto_url, status_diimputasi, sumber_data
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, false, 'asli')`,
+           sesi_id, student_code, kode_mapel, materi, status_kehadiran, nilai, catatan_guru, foto_url, status_diimputasi, sumber_data
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, false, 'asli')
+         ON CONFLICT (sesi_id, student_code) DO UPDATE SET
+           kode_mapel = EXCLUDED.kode_mapel,
+           materi = EXCLUDED.materi,
+           status_kehadiran = EXCLUDED.status_kehadiran,
+           nilai = EXCLUDED.nilai,
+           catatan_guru = EXCLUDED.catatan_guru,
+           foto_url = COALESCE(EXCLUDED.foto_url, public.presensi.foto_url)`,
         [
-          sesiId,
+          resolvedSesiId,
           pendaftaran.student_code,
           anyMapelRes.kode_mapel,
           rec.topic || `Pertemuan ${rec.meetingNumber}`,
-          mapAppAttendanceToDb(rec.status),
+          dbStatus,
+          nilaiVal,
           rec.note || "",
           rec.photoUrl || null,
         ]
@@ -1241,7 +1255,7 @@ export async function dbGetTeacherAttendance(): Promise<TeacherAttendanceRecord[
 
   return rows.map((r, idx) => ({
     id: r.sesi_id,
-    teacherEmail: r.email || "teacher@nextgen.com",
+    teacherEmail: r.email || "",
     classKey: r.kode_kelas,
     programTitle: r.program || r.kode_kelas,
     meetingNumber: idx + 1,
@@ -1274,8 +1288,9 @@ export async function dbUpsertTeacherAttendance(record: TeacherAttendanceRecord)
   await dbQuery(
     `INSERT INTO public.sesi (
        sesi_id, kode_kelas, tanggal, jam_mulai, jam_selesai, tutor_id, jenis_sesi, sumber_data
-     ) VALUES ($1, $2, $3, '15:30', '16:30', $4, 'reguler', 'asli')
-     ON CONFLICT (sesi_id) DO NOTHING`,
+     ) VALUES ($1, $2, $3::date, '15:30', '16:30', $4, 'reguler', 'asli')
+     ON CONFLICT (kode_kelas, tanggal) DO UPDATE SET
+       tutor_id = EXCLUDED.tutor_id`,
     [record.id, kodeKelas, record.sessionDate, fallbackTutor]
   );
 }

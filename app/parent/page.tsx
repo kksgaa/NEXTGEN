@@ -97,6 +97,12 @@ export default function ParentPage() {
   }
 
   const hasApprovedChild = enrollments.some((e) => e.status === "approved");
+  const existingGuardian =
+    enrollments.find(
+      (e) =>
+        Boolean(e.guardian.fullName) &&
+        (Boolean(e.guardian.phone) || Boolean(e.guardian.address))
+    )?.guardian ?? enrollments[0]?.guardian;
 
   // 1. Jika belum ada pendaftaran, sedang tambah anak baru, atau tambah kelas untuk anak yang sudah ada
   if (enrollments.length === 0 || isAddingChild || addingClassForChild) {
@@ -108,7 +114,7 @@ export default function ParentPage() {
           prefillProgramId={prefillProgramId}
           prefillLevel={prefillLevel}
           prefillStudent={addingClassForChild?.student}
-          prefillGuardian={addingClassForChild?.guardian}
+          prefillGuardian={addingClassForChild?.guardian ?? existingGuardian}
           onCancel={
             enrollments.length > 0
               ? () => {

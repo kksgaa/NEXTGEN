@@ -40,9 +40,7 @@ export async function GET(request: Request) {
     }
   }
 
-  const isBuiltinDemoTeacher = email.toLowerCase() === "teacher@nextgen.com";
-
-  if (dbSucceeded && !isBuiltinDemoTeacher) {
+  if (dbSucceeded) {
     deleteServerTeacher(email);
     return NextResponse.json({ found: false, aktif: false, status: "not_found" });
   }
@@ -50,23 +48,21 @@ export async function GET(request: Request) {
   const memTeacher = getServerTeacherUsers().find(
     (u) => u.email.toLowerCase() === email.toLowerCase()
   );
-  if (memTeacher || isBuiltinDemoTeacher) {
-    const isAktif = memTeacher
-      ? (memTeacher.aktif ?? isBuiltinDemoTeacher)
-      : isBuiltinDemoTeacher;
+  if (memTeacher) {
+    const isAktif = memTeacher.aktif ?? false;
     const status = isAktif
       ? "approved"
-      : memTeacher?.approvalStatus === "rejected"
+      : memTeacher.approvalStatus === "rejected"
         ? "rejected"
-        : memTeacher?.approvalStatus === "deactivated" || isServerTeacherDeactivated(email)
+        : memTeacher.approvalStatus === "deactivated" || isServerTeacherDeactivated(email)
           ? "deactivated"
           : "pending";
     return NextResponse.json({
       found: true,
       aktif: isAktif,
       status,
-      name: memTeacher?.name || "Pengajar NextGen",
-      reason: memTeacher?.rejectionReason,
+      name: memTeacher.name || "Pengajar",
+      reason: memTeacher.rejectionReason,
     });
   }
 
