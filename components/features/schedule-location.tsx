@@ -29,7 +29,7 @@ const SCHEDULES = [
 
 export default function ScheduleLocation() {
   return (
-    <section id="jadwal" className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-b scroll-mt-24">
+    <section id="jadwal" className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-b scroll-mt-[calc(var(--nav-h)+8px)]">
       <div className="relative z-10 max-w-6xl mx-auto space-y-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-2.5">
@@ -52,7 +52,7 @@ export default function ScheduleLocation() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.45 }}
-          className="rounded-3xl bg-slate-50 border border-border p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+          className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-md shadow-slate-900/5 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
         >
           {/* Left: Schedule & Address */}
           <div className="lg:col-span-6 space-y-6">
@@ -73,7 +73,7 @@ export default function ScheduleLocation() {
               {SCHEDULES.map((item) => (
                 <div
                   key={item.days}
-                  className="p-4 rounded-2xl bg-white border border-border flex items-center justify-between gap-3"
+                  className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm shadow-slate-900/5 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-accent-strong shrink-0 mt-0.5" />

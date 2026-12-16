@@ -16,6 +16,7 @@ import { ParentOnboarding } from "@/components/features/parent/parent-onboarding
 import { PendingApprovalView } from "@/components/features/parent/pending-approval-view";
 import { ParentPanel } from "@/components/features/parent/parent-panel";
 import { LogoutConfirmModal } from "@/components/ui/logout-confirm-modal";
+import { PortalPageSkeleton } from "@/components/ui/page-skeletons";
 import ChatbotWidget from "@/components/features/chatbot-widget";
 
 export default function ParentPage() {
@@ -85,15 +86,7 @@ export default function ParentPage() {
   };
 
   if (loading || !session) {
-    return (
-      <div className="min-h-screen bg-bg-muted flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-white rounded-2xl border border-border p-6 space-y-4 animate-pulse">
-          <div className="h-6 bg-bg-muted rounded-lg w-1/2" />
-          <div className="h-24 bg-bg-muted rounded-xl" />
-          <div className="h-10 bg-bg-muted rounded-xl w-1/3" />
-        </div>
-      </div>
-    );
+    return <PortalPageSkeleton />;
   }
 
   const hasApprovedChild = enrollments.some((e) => e.status === "approved");

@@ -22,7 +22,7 @@ const KEUNGGULAN_ITEMS = [
 
 export default function About() {
   return (
-    <section id="tentang" className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-a scroll-mt-24">
+    <section id="tentang" className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-a scroll-mt-[calc(var(--nav-h)+8px)]">
       <div className="relative z-10 max-w-6xl mx-auto space-y-12">
         {/* Section Heading */}
         <div className="max-w-3xl space-y-2.5">
@@ -46,7 +46,7 @@ export default function About() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.45 }}
-            className="lg:col-span-7 rounded-3xl bg-slate-50 border border-border p-7 sm:p-9 flex flex-col justify-between gap-8"
+            className="lg:col-span-7 rounded-3xl bg-white/95 border border-slate-200/90 shadow-md shadow-slate-900/5 p-7 sm:p-9 flex flex-col justify-between gap-8"
           >
             <div className="space-y-4">
               <span className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
@@ -77,7 +77,7 @@ export default function About() {
             transition={{ duration: 0.45, delay: 0.1 }}
             className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-5"
           >
-            <div className="rounded-3xl bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] text-white p-6 sm:p-7 flex flex-col justify-between gap-4 shadow-md">
+            <div className="rounded-3xl bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] text-white p-6 sm:p-7 flex flex-col justify-between gap-4 shadow-lg shadow-primary/15">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-[0.14em] text-white/80">
@@ -91,7 +91,7 @@ export default function About() {
               </div>
             </div>
 
-            <div className="rounded-3xl bg-white border border-border p-6 sm:p-7 flex flex-col justify-between gap-3 shadow-xs">
+            <div className="rounded-3xl bg-white/95 border border-slate-200/90 p-6 sm:p-7 flex flex-col justify-between gap-3 shadow-md shadow-slate-900/5">
               <div className="space-y-2.5">
                 <span className="text-xs font-bold uppercase tracking-[0.14em] text-accent-strong">
                   Misi

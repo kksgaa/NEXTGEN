@@ -568,9 +568,11 @@ export function ParentPanel({
       <div className="space-y-5">
         <div className="pr-5 pb-4 border-b border-white/15 flex items-center justify-between">
           <div>
-            <span className="font-poppins font-bold text-2xl tracking-tight text-white">
-              /nextgen
-            </span>
+            <img
+              src="/assets/logo.png"
+              alt="NextGen"
+              className="h-14 w-auto object-contain block"
+            />
             <p className="text-xs text-white/75 mt-0.5">Portal Orang Tua</p>
           </div>
           {isMobile && (
@@ -687,7 +689,7 @@ export function ParentPanel({
         </div>
 
         {/* 2. Menu Navigasi: Dashboard, Kelas Bimbel, Data Siswa & Wali, Status Pembayaran */}
-        <nav aria-label="Menu Panel Orang Tua" className="space-y-1.5">
+        <nav aria-label="Menu Panel Orang Tua" className="space-y-1.5 pr-3 lg:pr-0">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -701,16 +703,16 @@ export function ParentPanel({
                   setDataSiswaMsg(null);
                   onItemClick?.();
                 }}
-                className={`relative w-full min-h-[48px] pl-4 pr-5 flex items-center gap-3 text-sm font-semibold rounded-l-full transition-colors duration-200 ${isActive
+                className={`relative w-full min-h-[48px] pl-4 pr-5 flex items-center gap-3 text-sm font-semibold rounded-full lg:rounded-l-full lg:rounded-r-none transition-colors duration-200 ${isActive
                   ? "text-primary z-10"
-                  : "text-white/85 hover:bg-white/10 hover:text-white mr-3"
+                  : "text-white/85 hover:bg-white/10 hover:text-white lg:mr-3"
                   }`}
               >
                 {isActive && (
                   <motion.div
                     layoutId={isMobile ? "parent-sidebar-mobile-pill" : "parent-sidebar-active-pill"}
                     transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 bg-white rounded-l-full pointer-events-none"
+                    className="absolute inset-0 bg-white rounded-full lg:rounded-l-full lg:rounded-r-none pointer-events-none"
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -761,17 +763,30 @@ export function ParentPanel({
       </aside>
 
       {/* Mobile Drawer Sidebar */}
-      {mobileDrawerOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div
-            className="fixed inset-0 bg-ink/50"
-            onClick={() => setMobileDrawerOpen(false)}
-          />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-primary h-full flex flex-col overflow-y-auto">
-            {renderSidebarContent(() => setMobileDrawerOpen(false), true)}
-          </aside>
-        </div>
-      )}
+      <AnimatePresence>
+        {mobileDrawerOpen && (
+          <div className="lg:hidden fixed inset-0 z-50 flex">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 bg-ink/50 backdrop-blur-[2px]"
+              onClick={() => setMobileDrawerOpen(false)}
+              aria-hidden="true"
+            />
+            <motion.aside
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 w-72 max-w-[85vw] bg-primary h-full flex flex-col overflow-y-auto shadow-2xl"
+            >
+              {renderSidebarContent(() => setMobileDrawerOpen(false), true)}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Main Content Rounded Container */}
       <div className="flex-1 min-w-0 bg-nextgen-panel lg:rounded-[28px] flex flex-col overflow-hidden">

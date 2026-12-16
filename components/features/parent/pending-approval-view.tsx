@@ -158,9 +158,11 @@ export function PendingApprovalView({
     <div className="min-h-screen bg-bg-muted">
       <header className="sticky top-0 z-30 bg-white border-b border-border">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <span className="font-poppins font-bold text-xl text-primary tracking-tight">
-            /nextgen
-          </span>
+          <img
+            src="/assets/logo.png"
+            alt="NextGen"
+            className="h-12 w-auto object-contain"
+          />
           <div className="flex items-center gap-3">
             <span className="hidden sm:block text-sm text-text-muted">
               {session.name}

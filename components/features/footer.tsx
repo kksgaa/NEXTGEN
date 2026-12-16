@@ -7,9 +7,11 @@ export default function Footer() {
         {/* Footer Links Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
           <div className="space-y-3">
-            <span className="font-poppins font-bold text-2xl text-white tracking-tight block">
-              /nextgen
-            </span>
+            <img
+              src="/assets/logo.png"
+              alt="NextGen"
+              className="h-12 w-auto object-contain block"
+            />
             <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
               Bimbingan belajar untuk masa depan cerah. Calistung, Bahasa Inggris, Bimbel Mata Pelajaran, dan Coding di Samarinda.
             </p>
