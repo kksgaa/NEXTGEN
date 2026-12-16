@@ -136,7 +136,7 @@ export default function ProgramsAndLevels() {
   );
 
   return (
-    <section className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-b" id="program-jenjang">
+    <section className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-b scroll-mt-[calc(var(--nav-h)+8px)]" id="program-jenjang">
       <div className="relative z-10 max-w-7xl mx-auto text-center">
         <div className="inline-flex items-center justify-center gap-3.5 mb-2">
           <span className="w-12 sm:w-24 h-[2px] rounded-full bg-accent-strong shrink-0" aria-hidden="true" />
@@ -192,7 +192,7 @@ export default function ProgramsAndLevels() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: idx * 0.1 }}
-              className={`relative flex flex-col w-full md:w-[calc((100%-3rem)/3)] p-8 rounded-3xl text-left transition-shadow border ${prog.highlight ? 'bg-biru-primer text-white shadow-xl' : 'bg-white border-border text-ink hover:shadow-lg'}`}
+              className={`relative flex flex-col w-full md:w-[calc((100%-3rem)/3)] p-8 rounded-3xl text-left transition-shadow border ${prog.highlight ? 'bg-biru-primer border-primary/20 text-white shadow-xl shadow-primary/20' : 'bg-white/95 border-slate-200/90 text-ink shadow-md shadow-slate-900/5 hover:shadow-xl'}`}
             >
               {prog.highlight && (
                 <div className="absolute -top-3 right-6 bg-aksen-oranye text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
@@ -263,7 +263,7 @@ export default function ProgramsAndLevels() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: 0.3 }}
-            className="w-full md:w-[calc((100%-3rem)/3)] bg-gray-50 border border-border rounded-3xl p-8 flex flex-col text-left items-start hover:shadow-lg transition-shadow"
+            className="w-full md:w-[calc((100%-3rem)/3)] bg-white/95 border border-slate-200/90 rounded-3xl p-8 flex flex-col text-left items-start shadow-md shadow-slate-900/5 hover:shadow-xl transition-shadow"
           >
             <div className="w-12 h-12 bg-biru-primer rounded-2xl flex items-center justify-center text-white mb-6">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -247,9 +247,11 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
               : "translate-x-0 opacity-100 z-20"
           }`}
         >
-          <span className="text-lg font-bold tracking-tight text-primary mb-1">
-            /nextgen
-          </span>
+          <img
+            src="/assets/logo.png"
+            alt="NextGen"
+            className="h-12 sm:h-14 w-auto object-contain mb-2 self-start"
+          />
           <h2 className="text-2xl font-bold text-slate-900 mb-5">Masuk ke Sistem</h2>
 
           {justRegistered && (
@@ -350,9 +352,11 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
               : "-translate-x-full opacity-0 pointer-events-none z-0"
           }`}
         >
-          <span className="text-lg font-bold tracking-tight text-primary mb-1">
-            /nextgen
-          </span>
+          <img
+            src="/assets/logo.png"
+            alt="NextGen"
+            className="h-12 sm:h-14 w-auto object-contain mb-2 self-start"
+          />
           <h2 className="text-2xl font-bold text-slate-900 mb-2">
             {registerRole === "teacher" ? "Daftar Akun Pengajar" : "Daftar Akun Orang Tua"}
           </h2>
@@ -510,9 +514,11 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
       <div className="md:hidden p-6 sm:p-8">
         {!isRegister ? (
           <div>
-            <span className="text-base font-bold tracking-tight text-primary block mb-1">
-              /nextgen
-            </span>
+            <img
+              src="/assets/logo.png"
+              alt="NextGen"
+              className="h-12 sm:h-14 w-auto object-contain mb-2"
+            />
             <h2 className="text-2xl font-bold text-slate-900 mb-4">Masuk ke Sistem</h2>
             {justRegistered && (
               <div
@@ -600,9 +606,11 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
           </div>
         ) : (
           <div>
-            <span className="text-base font-bold tracking-tight text-primary block mb-1">
-              /nextgen
-            </span>
+            <img
+              src="/assets/logo.png"
+              alt="NextGen"
+              className="h-12 sm:h-14 w-auto object-contain mb-2"
+            />
             <h2 className="text-2xl font-bold text-slate-900 mb-2">
               {registerRole === "teacher" ? "Daftar Akun Pengajar" : "Daftar Akun Orang Tua"}
             </h2>

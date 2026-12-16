@@ -344,9 +344,11 @@ export function ParentOnboarding({
       <header className="sticky top-0 z-30 bg-white/75 backdrop-blur-md border-b border-border/70">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="font-poppins font-bold text-xl text-primary tracking-tight">
-              /nextgen
-            </span>
+            <img
+              src="/assets/logo.png"
+              alt="NextGen"
+              className="h-12 w-auto object-contain"
+            />
           </div>
 
           <div className="flex items-center gap-3">

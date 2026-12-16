@@ -37,7 +37,7 @@ export const FAQ = ({
     <section
       id="faq"
       className={cn(
-        "relative overflow-hidden bg-nextgen-soft-a px-4 sm:px-6 py-20 text-ink scroll-mt-24",
+        "relative overflow-hidden bg-nextgen-soft-a px-4 sm:px-6 py-20 text-ink scroll-mt-[calc(var(--nav-h)+8px)]",
         className
       )}
     >
@@ -67,7 +67,7 @@ export const FAQ = ({
           </div>
 
           {/* Right: Tidak menemukan jawabannya? */}
-          <aside className="lg:col-span-4 lg:sticky lg:top-28 rounded-3xl border border-border bg-white p-6 sm:p-7 space-y-5 shadow-xs">
+          <aside className="lg:col-span-4 lg:sticky lg:top-28 rounded-3xl border border-slate-200/90 bg-white/95 p-6 sm:p-7 space-y-5 shadow-md shadow-slate-900/5">
             <div className="space-y-2">
               <h3 className="text-lg font-poppins font-bold text-ink">
                 Tidak menemukan jawabannya?
@@ -116,10 +116,10 @@ const FAQItem = ({
   return (
     <div
       className={cn(
-        "rounded-2xl border transition-colors bg-white",
+        "rounded-2xl border transition-[border-color,box-shadow] bg-white/95",
         isOpen
-          ? "border-accent-strong/50 shadow-sm"
-          : "border-border hover:border-primary/35"
+          ? "border-accent-strong/50 shadow-md shadow-slate-900/5"
+          : "border-slate-200/90 shadow-sm shadow-slate-900/5 hover:border-primary/35"
       )}
     >
       <button

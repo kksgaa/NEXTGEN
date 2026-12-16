@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Users,
   BookOpen,
+  CalendarDays,
   BadgeCheck,
   UserCheck,
   UserCircle2,
@@ -19,9 +20,10 @@ import { DashboardTab } from "./tabs/dashboard-tab";
 import { StudentsTab } from "./tabs/students-tab";
 import { VerificationsTab } from "./tabs/verifications-tab";
 import { ClassesTab } from "./tabs/classes-tab";
+import { ScheduleCalendarTab } from "./tabs/schedule-calendar-tab";
 import { AccountsTab } from "./tabs/accounts-tab";
 
-type AdminTab = "dashboard" | "students" | "verifications" | "classes" | "accounts";
+type AdminTab = "dashboard" | "students" | "verifications" | "classes" | "calendar" | "accounts";
 
 interface AdminPanelProps {
   session: SessionUser;
@@ -34,6 +36,7 @@ const VALID_ADMIN_TABS: AdminTab[] = [
   "students",
   "verifications",
   "classes",
+  "calendar",
   "accounts",
 ];
 
@@ -75,6 +78,7 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
     { id: "verifications", label: "Verifikasi Pendaftaran", icon: BadgeCheck },
     { id: "students", label: "Data Siswa", icon: Users },
     { id: "classes", label: "Kelas & Program", icon: BookOpen },
+    { id: "calendar", label: "Kalender Jadwal", icon: CalendarDays },
     { id: "accounts", label: "Kelola Akun", icon: UserCheck },
   ];
 
@@ -91,6 +95,8 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
         return <VerificationsTab onRefresh={onRefresh} />;
       case "classes":
         return <ClassesTab onRefresh={onRefresh} />;
+      case "calendar":
+        return <ScheduleCalendarTab />;
       case "accounts":
         return <AccountsTab onRefresh={onRefresh} />;
       default:
@@ -103,9 +109,11 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
       <div className="space-y-6">
         <div className="pr-5 pb-4 border-b border-white/15 flex items-center justify-between">
           <div>
-            <span className="font-poppins font-bold text-2xl tracking-tight text-white">
-              /nextgen
-            </span>
+            <img
+              src="/assets/logo.png"
+              alt="NextGen"
+              className="h-14 w-auto object-contain block"
+            />
             <p className="text-xs text-white/75 mt-0.5">Portal Pengelola</p>
           </div>
           {isMobile && (
@@ -120,7 +128,7 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
           )}
         </div>
 
-        <nav aria-label="Menu Pengelola" className="space-y-1.5">
+        <nav aria-label="Menu Pengelola" className="space-y-1.5 pr-3 lg:pr-0">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -133,16 +141,16 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
                   setMobileDrawerOpen(false);
                 }}
                 aria-current={isActive ? "page" : undefined}
-                className={`relative w-full min-h-12 pl-4 pr-5 text-sm font-semibold flex items-center gap-3 rounded-l-full transition-colors duration-200 ${isActive
+                className={`relative w-full min-h-12 pl-4 pr-5 text-sm font-semibold flex items-center gap-3 rounded-full lg:rounded-l-full lg:rounded-r-none transition-colors duration-200 ${isActive
                   ? "text-primary z-10"
-                  : "text-white/85 hover:bg-white/10 hover:text-white mr-3"
+                  : "text-white/85 hover:bg-white/10 hover:text-white lg:mr-3"
                 }`}
               >
                 {isActive && (
                   <motion.div
                     layoutId={isMobile ? "admin-sidebar-mobile-pill" : "admin-sidebar-active-pill"}
                     transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 bg-white rounded-l-full pointer-events-none"
+                    className="absolute inset-0 bg-white rounded-full lg:rounded-l-full lg:rounded-r-none pointer-events-none"
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -189,24 +197,36 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
       </aside>
 
       {/* Mobile Drawer */}
-      {mobileDrawerOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div
-            className="fixed inset-0 bg-ink/50"
-            onClick={() => setMobileDrawerOpen(false)}
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-primary h-full flex flex-col overflow-y-auto">
-            {renderSidebarContent(true)}
-          </aside>
-        </div>
-      )}
+      <AnimatePresence>
+        {mobileDrawerOpen && (
+          <div className="lg:hidden fixed inset-0 z-50 flex">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 bg-ink/50 backdrop-blur-[2px]"
+              onClick={() => setMobileDrawerOpen(false)}
+              aria-hidden="true"
+            />
+            <motion.aside
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 w-72 max-w-[85vw] bg-primary h-full flex flex-col overflow-y-auto shadow-2xl"
+            >
+              {renderSidebarContent(true)}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Main Content Rounded Container */}
       <div className="flex-1 min-w-0 bg-nextgen-panel lg:rounded-[28px] flex flex-col overflow-hidden">
         <PanelSmoothScroll activeKey={activeTab}>
         {/* Top Bar */}
-        <header className="relative z-30 h-16 bg-transparent px-4 sm:px-7 flex items-center justify-between gap-4">
+        <header className="relative z-30 h-14 sm:h-16 bg-transparent px-3 sm:px-7 flex items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -231,7 +251,7 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 px-4 sm:px-7 py-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-3 sm:px-7 py-4 sm:py-6 max-w-7xl w-full mx-auto">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -239,11 +259,11 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="space-y-6"
+              className="space-y-4 sm:space-y-6"
             >
               {/* Judul Halaman Aktif */}
               <div className="flex items-center gap-3">
-                <h1 className="text-xl sm:text-2xl font-bold text-primary tracking-tight uppercase">
+                <h1 className="text-lg sm:text-2xl font-bold text-primary tracking-tight uppercase">
                   {activeNavLabel}
                 </h1>
               </div>

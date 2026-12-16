@@ -12,6 +12,7 @@ import {
 } from "@/lib/parent-store";
 import { AdminPanel } from "@/components/features/admin/admin-panel";
 import { LogoutConfirmModal } from "@/components/ui/logout-confirm-modal";
+import { PortalPageSkeleton } from "@/components/ui/page-skeletons";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -57,7 +58,7 @@ export default function AdminPage() {
     window.location.assign("/login");
   };
 
-  if (loading || !session) return null;
+  if (loading || !session) return <PortalPageSkeleton />;
 
   return (
     <>

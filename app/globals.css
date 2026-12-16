@@ -37,6 +37,10 @@
   --color-text-muted: #64748B;
 }
 
+:root {
+  --nav-h: 76px;
+}
+
 @layer base {
   body {
     @apply font-inter text-ink bg-bg antialiased;

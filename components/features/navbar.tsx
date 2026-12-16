@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import { Menu, X } from "lucide-react";
 
 const NAV_ITEMS = [
   { id: "tentang", label: "Tentang", href: "#tentang" },
@@ -107,21 +109,26 @@ export function Navbar() {
     >
       <div
         className={`pointer-events-auto relative flex items-center justify-between w-full rounded-full border transform-gpu transition-[max-width,height,padding,background-color,box-shadow,border-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${scrolled
-            ? "max-w-5xl h-[58px] px-6 bg-white/90 backdrop-blur-md shadow-lg border-slate-200/70 text-ink"
-            : "max-w-7xl h-[72px] px-6 lg:px-10 bg-transparent shadow-none border-transparent text-white"
+            ? "max-w-5xl h-[58px] px-5 sm:px-6 bg-white/90 backdrop-blur-md shadow-lg border-slate-200/70 text-ink"
+            : "max-w-7xl h-[72px] px-5 sm:px-6 lg:px-10 bg-transparent shadow-none border-transparent text-white"
           }`}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {
               setActiveSection("");
+              closeMobileMenu();
               document.getElementById("hero")?.scrollIntoView({ behavior: "smooth" });
             }}
-            className={`cursor-pointer bg-transparent border-none p-0 font-bold text-xl tracking-tight transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-biru-primer rounded-sm ${scrolled ? "text-ink hover:text-accent-strong" : "text-white hover:text-accent-soft"
-              }`}
+            className="cursor-pointer bg-transparent border-none p-0 flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-biru-primer rounded-sm"
+            aria-label="NextGen Beranda"
           >
-            /nextgen
+            <img
+              src="/assets/logo.png"
+              alt="NextGen"
+              className="h-10 sm:h-12 w-auto object-contain"
+            />
           </button>
         </div>
 
@@ -155,22 +162,22 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 shrink-0">
           <button
             type="button"
-            className={`md:hidden flex items-center justify-center p-2 rounded-full transition ${scrolled ? "text-ink hover:bg-slate-100" : "text-white hover:bg-white/10"
+            className={`md:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl border transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${scrolled
+                ? "text-ink border-slate-200/80 bg-white/80 hover:bg-slate-100"
+                : "text-white border-white/20 bg-white/10 hover:bg-white/20 backdrop-blur-md"
               }`}
-            aria-label="Buka menu"
+            aria-label={isMobileMenuOpen ? "Tutup menu" : "Buka menu"}
             aria-expanded={isMobileMenuOpen}
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              {isMobileMenuOpen ? (
-                <path d="M18 6L6 18M6 6l12 12" />
-              ) : (
-                <path d="M4 6h16M4 12h16M4 18h16" />
-              )}
-            </svg>
+            {isMobileMenuOpen ? (
+              <X className="w-5 h-5" aria-hidden="true" />
+            ) : (
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            )}
           </button>
 
           <Link
@@ -184,7 +191,7 @@ export function Navbar() {
           </Link>
           <Link
             href="/register"
-            className={`px-5 py-2 text-sm font-semibold rounded-full transition-all duration-300 shadow-sm ${scrolled
+            className={`hidden md:inline-flex items-center justify-center px-5 py-2 text-sm font-semibold rounded-full transition-all duration-300 shadow-sm ${scrolled
                 ? "bg-accent-strong text-white hover:bg-accent-hover shadow-md shadow-accent-strong/20"
                 : "text-white bg-white/10 hover:bg-white/25 backdrop-blur-md border border-white/20"
               }`}
@@ -193,44 +200,53 @@ export function Navbar() {
           </Link>
         </div>
 
-        {isMobileMenuOpen && (
-          <div className="md:hidden absolute top-full left-0 right-0 mt-4 bg-white shadow-lg rounded-2xl overflow-hidden z-50 border border-border">
-            <nav className="flex flex-col p-4 gap-1.5 text-sm font-medium text-ink">
-              {NAV_ITEMS.map((item) => {
-                const isActive = activeSection === item.id;
-                return (
+        <AnimatePresence>
+          {isMobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.98 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="md:hidden absolute top-full left-0 right-0 mt-3 bg-white/95 backdrop-blur-md shadow-xl rounded-2xl overflow-hidden z-50 border border-slate-200/80"
+            >
+              <nav aria-label="Menu navigasi mobile" className="flex flex-col p-3.5 gap-1 text-sm font-medium text-ink">
+                {NAV_ITEMS.map((item) => {
+                  const isActive = activeSection === item.id;
+                  return (
+                    <Link
+                      key={item.id}
+                      href={item.href}
+                      onClick={() => handleNavClick(item.id)}
+                      className={`min-h-[44px] px-3.5 rounded-xl flex items-center transition-colors ${isActive
+                          ? "bg-primary-soft text-primary font-bold"
+                          : "text-ink hover:bg-slate-100/80 hover:text-primary"
+                        }`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+                <div className="h-px bg-slate-200/80 my-2" />
+                <div className="grid grid-cols-2 gap-2.5 pt-0.5">
                   <Link
-                    key={item.id}
-                    href={item.href}
-                    onClick={() => handleNavClick(item.id)}
-                    className={`p-3 rounded-xl transition-colors ${isActive
-                        ? "text-primary font-bold underline decoration-primary decoration-2 underline-offset-4"
-                        : "text-ink hover:bg-slate-50 hover:text-primary active:text-primary-hover"
-                      }`}
+                    href="/login"
+                    onClick={closeMobileMenu}
+                    className="min-h-[44px] px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink font-semibold flex items-center justify-center transition-colors"
                   >
-                    {item.label}
+                    Masuk
                   </Link>
-                );
-              })}
-              <div className="h-px bg-slate-100 my-2" />
-              <Link
-                href="/login"
-                onClick={closeMobileMenu}
-                className="p-3 hover:bg-slate-50 hover:text-accent-strong rounded-xl transition-colors"
-              >
-                Masuk
-              </Link>
-              <Link
-                href="/register"
-                onClick={closeMobileMenu}
-                className={`p-3 rounded-xl text-center font-bold text-white transition ${scrolled ? "bg-accent-strong hover:bg-accent-hover" : "bg-biru-primer hover:bg-biru-primer/90"
-                  }`}
-              >
-                Daftar Sekarang
-              </Link>
-            </nav>
-          </div>
-        )}
+                  <Link
+                    href="/register"
+                    onClick={closeMobileMenu}
+                    className="min-h-[44px] px-4 rounded-xl bg-accent-strong hover:bg-accent-hover text-white font-bold flex items-center justify-center transition-colors shadow-sm"
+                  >
+                    Daftar Sekarang
+                  </Link>
+                </div>
+              </nav>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </header>
   );

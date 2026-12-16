@@ -81,7 +81,7 @@ export function DashboardTab({ onNavigate }: DashboardTabProps) {
         if (Array.isArray(data.classes)) setDbClasses(data.classes);
         if (Array.isArray(data.classMonthlyRecap)) setMonthlyRecap(data.classMonthlyRecap);
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false));
   }, []);
 
@@ -185,31 +185,25 @@ export function DashboardTab({ onNavigate }: DashboardTabProps) {
 
   if (loading) {
     return (
-      <div className="space-y-6 animate-pulse">
-        <div className="h-12 bg-white rounded-xl border border-border" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div className="h-32 bg-white rounded-2xl border border-border" />
-          <div className="h-32 bg-white rounded-2xl border border-border" />
-          <div className="h-32 bg-white rounded-2xl border border-border" />
-          <div className="h-32 bg-white rounded-2xl border border-border" />
+      <div className="space-y-4 sm:space-y-6 animate-pulse">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+          <div className="h-24 sm:h-32 bg-white rounded-2xl border border-border" />
+          <div className="h-24 sm:h-32 bg-white rounded-2xl border border-border" />
+          <div className="h-24 sm:h-32 bg-white rounded-2xl border border-border" />
+          <div className="h-24 sm:h-32 bg-white rounded-2xl border border-border" />
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="h-72 bg-white rounded-2xl border border-border" />
-          <div className="h-72 bg-white rounded-2xl border border-border" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
+          <div className="h-60 sm:h-72 bg-white rounded-2xl border border-border" />
+          <div className="h-60 sm:h-72 bg-white rounded-2xl border border-border" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl bg-primary-soft/70 border border-primary/20 px-4 py-3 flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-ink">
-        <p>
-          Ringkasan operasional NextGen Loa Bakung. Semua angka dihitung real-time dari data pendaftaran dan presensi yang tercatat.
-        </p>
-      </div>
+    <div className="space-y-4 sm:space-y-6">
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
@@ -217,31 +211,31 @@ export function DashboardTab({ onNavigate }: DashboardTabProps) {
               key={card.label}
               type="button"
               onClick={card.onClick}
-              className="text-left bg-white rounded-2xl border border-border p-5 transition hover:shadow-sm focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              className="text-left bg-white rounded-2xl border border-border p-3.5 sm:p-5 transition hover:shadow-sm focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer"
             >
               <div className="flex items-center justify-between">
                 <span
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center ${card.iconBg}`}
+                  className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center ${card.iconBg}`}
                 >
-                  <Icon className="w-5 h-5" aria-hidden="true" />
+                  <Icon className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
                 </span>
               </div>
-              <p className="mt-4 text-3xl font-poppins font-bold text-ink tabular-nums">
+              <p className="mt-2.5 sm:mt-4 text-2xl sm:text-3xl font-poppins font-bold text-ink tabular-nums">
                 {card.value}
               </p>
-              <p className="mt-1 text-sm text-text-muted font-medium">{card.label}</p>
+              <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-text-muted font-medium leading-snug">{card.label}</p>
             </button>
           );
         })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
         {/* Kehadiran per program */}
-        <section className="bg-white rounded-2xl border border-border p-5">
-          <h2 className="text-base font-bold text-ink mb-1">
+        <section className="bg-white rounded-2xl border border-border p-3.5 sm:p-5 min-w-0">
+          <h2 className="text-sm sm:text-base font-bold text-ink mb-1">
             Jumlah Pendaftaran per Program
           </h2>
-          <p className="text-xs text-text-muted mb-4">
+          <p className="text-xs text-text-muted mb-3 sm:mb-4">
             Pendaftaran disetujui berdasarkan program bimbel.
           </p>
           {programData.length === 0 ? (
@@ -249,8 +243,8 @@ export function DashboardTab({ onNavigate }: DashboardTabProps) {
               Belum ada data pendaftaran disetujui.
             </div>
           ) : (
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="w-full h-56 sm:h-64 min-w-0">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={208}>
                 <BarChart data={programData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                   <XAxis
@@ -282,11 +276,11 @@ export function DashboardTab({ onNavigate }: DashboardTabProps) {
         </section>
 
         {/* Distribusi status */}
-        <section className="bg-white rounded-2xl border border-border p-5">
-          <h2 className="text-base font-bold text-ink mb-1">
+        <section className="bg-white rounded-2xl border border-border p-3.5 sm:p-5 min-w-0">
+          <h2 className="text-sm sm:text-base font-bold text-ink mb-1">
             Distribusi Status Kehadiran
           </h2>
-          <p className="text-xs text-text-muted mb-4">
+          <p className="text-xs text-text-muted mb-3 sm:mb-4">
             Rekap seluruh sesi presensi yang tercatat.
           </p>
           {totalStatus === 0 ? (
@@ -295,7 +289,7 @@ export function DashboardTab({ onNavigate }: DashboardTabProps) {
             </div>
           ) : (
             <div className="flex flex-col sm:flex-row items-center gap-4">
-              <div className="w-44 h-44 shrink-0">
+              <div className="w-36 h-36 sm:w-44 sm:h-44 shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -345,10 +339,10 @@ export function DashboardTab({ onNavigate }: DashboardTabProps) {
       </div>
 
       {monthlyRecap.length > 0 && (
-        <section className="bg-white rounded-2xl border border-border p-5 space-y-4">
+        <section className="bg-white rounded-2xl border border-border p-3.5 sm:p-5 space-y-3 sm:space-y-4 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-ink">
+              <h2 className="text-sm sm:text-base font-bold text-ink">
                 Rekap Kehadiran Kelas per Bulan
               </h2>
               <p className="text-xs text-text-muted mt-0.5">
@@ -359,8 +353,8 @@ export function DashboardTab({ onNavigate }: DashboardTabProps) {
               {monthlyRecap.length} Baris Rekap
             </span>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs sm:text-sm">
+          <div className="overflow-x-auto -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
+            <table className="w-full min-w-[540px] text-left border-collapse text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-border text-text-muted">
                   <th className="py-2.5 px-3 font-semibold">Kelas</th>

@@ -112,7 +112,7 @@ export default function Facilities() {
   };
 
   return (
-    <section id="fasilitas" className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-a scroll-mt-24">
+    <section id="fasilitas" className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-a scroll-mt-[calc(var(--nav-h)+8px)]">
       <div className="relative z-10 max-w-6xl mx-auto space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-2.5">
           <div className="inline-flex items-center justify-center gap-3.5">

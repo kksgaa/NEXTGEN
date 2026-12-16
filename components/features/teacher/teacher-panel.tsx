@@ -1093,13 +1093,15 @@ export function TeacherPanel({
     <div className="flex flex-col h-full justify-between py-6 pl-5 pr-0 bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] lg:bg-none lg:bg-transparent text-white overflow-y-auto overflow-x-hidden">
       <div className="space-y-6">
         <div className="pr-5 pb-4 border-b border-white/15">
-          <span className="font-poppins font-bold text-2xl tracking-tight text-white">
-            /nextgen
-          </span>
+          <img
+            src="/assets/logo.png"
+            alt="NextGen"
+            className="h-14 w-auto object-contain block"
+          />
           <p className="text-xs text-white/75 mt-0.5">Portal Pengajar</p>
         </div>
 
-        <nav aria-label="Menu Pengajar" className="space-y-1.5">
+        <nav aria-label="Menu Pengajar" className="space-y-1.5 pr-3 lg:pr-0">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -1117,16 +1119,16 @@ export function TeacherPanel({
                   setActiveTab(item.id);
                   setMobileMenuOpen(false);
                 }}
-                className={`relative w-full min-h-[48px] pl-4 pr-5 text-sm font-semibold flex items-center gap-3 rounded-l-full transition-colors duration-200 ${active
+                className={`relative w-full min-h-[48px] pl-4 pr-5 text-sm font-semibold flex items-center gap-3 rounded-full lg:rounded-l-full lg:rounded-r-none transition-colors duration-200 ${active
                   ? "text-primary z-10"
-                  : "text-white/85 hover:bg-white/10 hover:text-white mr-3"
+                  : "text-white/85 hover:bg-white/10 hover:text-white lg:mr-3"
                   }`}
               >
                 {active && (
                   <motion.div
                     layoutId="teacher-sidebar-active-pill"
                     transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 bg-white rounded-l-full pointer-events-none"
+                    className="absolute inset-0 bg-white rounded-full lg:rounded-l-full lg:rounded-r-none pointer-events-none"
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -1173,16 +1175,31 @@ export function TeacherPanel({
       </aside>
 
       {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-ink/50 lg:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          <div className="w-72 h-full" onClick={(e) => e.stopPropagation()}>
-            {sidebarContent}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 bg-ink/50 backdrop-blur-[2px]"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-hidden="true"
+            />
+            <motion.aside
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 w-72 max-w-[85vw] bg-primary h-full flex flex-col overflow-y-auto shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {sidebarContent}
+            </motion.aside>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
       {/* Main Content Rounded Container (Rubick-style) */}
       <div className="flex-1 min-w-0 bg-nextgen-panel lg:rounded-[28px] flex flex-col overflow-hidden">
@@ -1614,63 +1631,124 @@ export function TeacherPanel({
                         </div>
                       </div>
 
-                      {/* Mobile (< 640px): Otomatis tampilkan tampilan agenda/daftar */}
-                      <div className="sm:hidden space-y-2.5">
-                        {calendarCells.filter(
-                          (c) => c.inCurrentMonth && c.classes.length > 0
-                        ).length === 0 ? (
-                          <div className="p-6 rounded-xl border border-border text-center text-sm text-text-muted">
-                            Belum ada jadwal kelas mengajar pada bulan ini.
-                          </div>
-                        ) : (
-                          calendarCells
-                            .filter((c) => c.inCurrentMonth && c.classes.length > 0)
-                            .map((cell) => (
-                              <div
-                                key={`mob-${cell.dateIso}`}
-                                className={`p-4 rounded-xl border flex flex-col gap-2 ${cell.dateIso === todayIso
-                                  ? "border-[#E8A317] bg-warning-soft/30"
-                                  : "border-border bg-white"
+                      {/* Mobile (< 640px): Tampilan Bulan gaya Google Calendar (7 kolom) */}
+                      <div className="sm:hidden rounded-xl border border-border bg-white overflow-hidden">
+                        {/* Header Hari */}
+                        <div className="grid grid-cols-7 bg-slate-50/70">
+                          {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map(
+                            (day, dayIdx) => {
+                              const isTodayDow = new Date().getDay() === dayIdx;
+                              return (
+                                <div
+                                  key={day}
+                                  className={`py-2 text-center text-[11px] font-semibold ${
+                                    isTodayDow ? "text-primary font-bold" : "text-text-muted"
                                   }`}
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setCalendarDate(new Date(`${cell.dateIso}T00:00:00`));
-                                    setCalendarView("day");
-                                  }}
-                                  className="text-left text-xs font-bold text-primary hover:underline cursor-pointer"
                                 >
-                                  {formatIndoDate(cell.dateIso)}
-                                  {cell.dateIso === todayIso && " (Hari Ini)"}
-                                </button>
-                                <div className="flex flex-col gap-1.5">
-                                  {cell.classes.map((cls) => (
-                                    <button
-                                      key={`${cell.dateIso}-mob-${cls.key}`}
-                                      type="button"
-                                      onClick={() =>
-                                        setSelectedCalendarEvent({
-                                          cls,
-                                          dateIso: cell.dateIso,
-                                        })
-                                      }
-                                      className={`w-full h-[28px] px-2.5 rounded-[4px] flex items-center justify-between gap-2 ${getProgramSoftPillClass(
-                                        cls.programId
-                                      )}`}
-                                    >
-                                      <span className="text-[11px] font-bold text-slate-700 shrink-0 tabular-nums">
-                                        {extractTimeLabel(cls.schedule)}
-                                      </span>
-                                      <span className="text-xs font-semibold text-slate-700 truncate">
-                                        {cls.programTitle}
-                                      </span>
-                                    </button>
-                                  ))}
+                                  {day}
                                 </div>
-                              </div>
-                            ))
-                        )}
+                              );
+                            }
+                          )}
+                        </div>
+
+                        {/* Baris Minggu */}
+                        <div>
+                          {Array.from(
+                            { length: Math.ceil(calendarCells.length / 7) },
+                            (_, weekIdx) => {
+                              const weekCells = calendarCells.slice(
+                                weekIdx * 7,
+                                weekIdx * 7 + 7
+                              );
+                              return (
+                                <div
+                                  key={`mob-week-${weekIdx}`}
+                                  className="grid grid-cols-7 border-t border-border divide-x divide-border"
+                                >
+                                  {weekCells.map((cell) => {
+                                    const isToday = cell.dateIso === todayIso;
+                                    const mobVisible = cell.classes.slice(0, 3);
+                                    const mobExtra = Math.max(0, cell.classes.length - 3);
+                                    return (
+                                      <div
+                                        key={`mob-${cell.dateIso}`}
+                                        onClick={() => {
+                                          setCalendarDate(
+                                            new Date(`${cell.dateIso}T00:00:00`)
+                                          );
+                                          setCalendarView("day");
+                                        }}
+                                        className={`min-h-[80px] p-1 flex flex-col gap-0.5 cursor-pointer transition-colors ${
+                                          !cell.inCurrentMonth
+                                            ? "bg-slate-50/70"
+                                            : isToday
+                                              ? "bg-primary-soft/25"
+                                              : "bg-white active:bg-slate-50"
+                                        }`}
+                                      >
+                                        <div className="flex justify-center pb-0.5">
+                                          <span
+                                            className={`inline-flex items-center justify-center text-[11px] leading-none tabular-nums ${
+                                              isToday
+                                                ? "bg-primary text-white font-bold rounded-full px-2 py-0.5"
+                                                : cell.inCurrentMonth
+                                                  ? "text-ink font-medium py-0.5"
+                                                  : "text-text-muted/50 py-0.5"
+                                            }`}
+                                          >
+                                            {cell.dayNumber}
+                                          </span>
+                                        </div>
+
+                                        <div
+                                          className={`flex flex-col gap-0.5 min-w-0 ${
+                                            !cell.inCurrentMonth ? "opacity-50" : ""
+                                          }`}
+                                        >
+                                          {mobVisible.map((cls) => (
+                                            <button
+                                              key={`${cell.dateIso}-mob-${cls.key}`}
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSelectedCalendarEvent({
+                                                  cls,
+                                                  dateIso: cell.dateIso,
+                                                });
+                                              }}
+                                              className={`w-full px-1 py-0.5 rounded-[3px] text-[9px] leading-tight font-semibold text-slate-700 truncate text-left cursor-pointer ${getProgramSoftPillClass(
+                                                cls.programId
+                                              )}`}
+                                              title={`${cls.programTitle} • ${cls.schedule}`}
+                                            >
+                                              {cls.programTitle}
+                                            </button>
+                                          ))}
+                                          {mobExtra > 0 && (
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSelectedDayEventsModal({
+                                                  dateIso: cell.dateIso,
+                                                  classes: cell.classes,
+                                                });
+                                              }}
+                                              className="w-full text-left text-[9px] font-bold text-primary px-0.5 leading-tight cursor-pointer"
+                                            >
+                                              +{mobExtra}
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              );
+                            }
+                          )}
+                        </div>
                       </div>
                     </>
                   ) : (() => {

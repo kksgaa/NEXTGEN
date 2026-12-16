@@ -17,6 +17,7 @@ import {
 } from "@/lib/parent-store";
 import { TeacherPanel } from "@/components/features/teacher/teacher-panel";
 import { LogoutConfirmModal } from "@/components/ui/logout-confirm-modal";
+import { PortalPageSkeleton } from "@/components/ui/page-skeletons";
 
 export default function TeacherPage() {
   const router = useRouter();
@@ -184,20 +185,7 @@ export default function TeacherPage() {
   };
 
   if (loading || !session) {
-    return (
-      <div className="min-h-screen bg-bg-muted p-6">
-        <div className="max-w-5xl mx-auto space-y-4 animate-pulse">
-          <div className="h-8 bg-white rounded-xl w-56" />
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="h-24 bg-white rounded-2xl" />
-            <div className="h-24 bg-white rounded-2xl" />
-            <div className="h-24 bg-white rounded-2xl" />
-            <div className="h-24 bg-white rounded-2xl" />
-          </div>
-          <div className="h-64 bg-white rounded-2xl" />
-        </div>
-      </div>
-    );
+    return <PortalPageSkeleton />;
   }
 
   if (session.aktif === false) {
@@ -208,9 +196,11 @@ export default function TeacherPage() {
       <div className="min-h-screen bg-bg-muted flex flex-col">
         <header className="bg-white border-b border-border">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <span className="font-poppins font-bold text-xl text-primary tracking-tight">
-              /nextgen
-            </span>
+            <img
+              src="/assets/logo.png"
+              alt="NextGen"
+              className="h-12 w-auto object-contain"
+            />
             <button
               type="button"
               onClick={() => setShowLogoutConfirm(true)}
