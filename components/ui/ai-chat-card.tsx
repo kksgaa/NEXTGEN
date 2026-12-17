@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { motion } from "motion/react"
-import { ArrowUp, MessageCircleDashed, RefreshCw } from "lucide-react"
+import { ArrowUp, RefreshCw } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -139,9 +139,9 @@ export function AIChatCard({
           <motion.div
             animate={{ y: [0, -3, 0] }}
             transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-            className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-biru-primer-soft"
+            className="flex items-center justify-center"
           >
-            {icon ?? <MessageCircleDashed className="h-5 w-5 text-biru-primer" />}
+            {icon ?? <img src="/assets/logo-mark.png" alt="NextGen" className="h-12 w-auto object-contain" />}
           </motion.div>
           <motion.p
             initial={{ opacity: 0, y: 8 }}

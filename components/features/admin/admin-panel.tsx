@@ -110,7 +110,7 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
         <div className="pr-5 pb-4 border-b border-white/15 flex items-center justify-between">
           <div>
             <img
-              src="/assets/logo.png"
+              src="/assets/logo-full-outline.png"
               alt="NextGen"
               className="h-14 w-auto object-contain block"
             />
@@ -251,7 +251,8 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 px-3 sm:px-7 py-4 sm:py-6 max-w-7xl w-full mx-auto">
+        {/* Kalender memenuhi lebar panel (sama seperti portal pengajar) */}
+        <main className={`flex-1 px-3 sm:px-7 py-4 sm:py-6 w-full mx-auto ${activeTab === "calendar" ? "" : "max-w-7xl"}`}>
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -261,12 +262,14 @@ export function AdminPanel({ session, onRefresh, onLogout }: AdminPanelProps) {
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="space-y-4 sm:space-y-6"
             >
-              {/* Judul Halaman Aktif */}
+              {/* Judul Halaman Aktif (kalender punya judul di dalam kartunya) */}
+              {activeTab !== "calendar" && (
               <div className="flex items-center gap-3">
                 <h1 className="text-lg sm:text-2xl font-bold text-primary tracking-tight uppercase">
                   {activeNavLabel}
                 </h1>
               </div>
+              )}
 
               {content}
             </motion.div>

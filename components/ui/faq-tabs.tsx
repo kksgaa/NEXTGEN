@@ -37,12 +37,12 @@ export const FAQ = ({
     <section
       id="faq"
       className={cn(
-        "relative overflow-hidden bg-nextgen-soft-a px-4 sm:px-6 py-20 text-ink scroll-mt-[calc(var(--nav-h)+8px)]",
+        "relative overflow-hidden bg-nextgen-soft-a px-4 sm:px-6 py-10 sm:py-12 text-ink scroll-mt-[calc(var(--nav-h)+8px)]",
         className
       )}
     >
       <div className="relative z-10 max-w-6xl mx-auto">
-        <div className="flex flex-col items-center justify-center text-center mb-12 space-y-2.5">
+        <div className="flex flex-col items-center justify-center text-center mb-8 space-y-2.5">
           <div className="inline-flex items-center justify-center gap-3.5">
             <span className="w-12 sm:w-24 h-[2px] rounded-full bg-accent-strong shrink-0" aria-hidden="true" />
             <h2 className="text-3xl sm:text-4xl font-poppins font-bold tracking-tight text-ink">

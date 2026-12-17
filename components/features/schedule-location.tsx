@@ -29,7 +29,7 @@ const SCHEDULES = [
 
 export default function ScheduleLocation() {
   return (
-    <section id="jadwal" className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-b scroll-mt-[calc(var(--nav-h)+8px)]">
+    <section id="jadwal" className="relative py-10 sm:py-12 px-4 sm:px-6 bg-nextgen-soft-b scroll-mt-[calc(var(--nav-h)+8px)]">
       <div className="relative z-10 max-w-6xl mx-auto space-y-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-2.5">

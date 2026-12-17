@@ -470,15 +470,24 @@ export function ClassesTab({ onRefresh }: { onRefresh: () => void }) {
         </button>
       </div>
 
-      {loading && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 animate-pulse">
-          <div className="h-56 bg-white rounded-2xl border border-border" />
-          <div className="h-56 bg-white rounded-2xl border border-border" />
-          <div className="h-56 bg-white rounded-2xl border border-border" />
+      {loading ? (
+        <div
+          className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 animate-pulse"
+          role="status"
+          aria-label="Memuat kelas..."
+        >
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="bg-white rounded-2xl border border-border p-5 space-y-3">
+              <div className="h-5 w-24 rounded-full bg-slate-200" />
+              <div className="h-6 w-2/3 rounded-lg bg-slate-200" />
+              <div className="h-3 w-full rounded bg-slate-100" />
+              <div className="h-3 w-4/5 rounded bg-slate-100" />
+              <div className="h-3 w-3/5 rounded bg-slate-100" />
+              <div className="h-9 w-full rounded-xl bg-slate-100 mt-4" />
+            </div>
+          ))}
         </div>
-      )}
-
-      {!loading && classGroups.length === 0 ? (
+      ) : classGroups.length === 0 ? (
         <div className="bg-white rounded-2xl border border-border p-10 text-center">
           <p className="text-sm font-semibold text-ink">Belum ada kelas</p>
           <p className="text-xs text-text-muted mt-1">

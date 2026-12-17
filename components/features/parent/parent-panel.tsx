@@ -52,8 +52,9 @@ import {
   updateChildAndGuardianProfile,
 } from "@/lib/parent-store";
 import { PendingApprovalView } from "./pending-approval-view";
+import { ParentScheduleCalendar } from "./parent-schedule-calendar";
 
-type TabId = "dashboard" | "classes" | "student-data" | "payments";
+type TabId = "dashboard" | "classes" | "schedule" | "student-data" | "payments";
 
 interface ParentPanelProps {
   session: SessionUser;
@@ -119,6 +120,7 @@ export function ParentPanel({
       if (
         saved === "dashboard" ||
         saved === "classes" ||
+        saved === "schedule" ||
         saved === "student-data" ||
         saved === "payments"
       ) {
@@ -145,6 +147,7 @@ export function ParentPanel({
       if (
         saved !== "dashboard" &&
         saved !== "classes" &&
+        saved !== "schedule" &&
         saved !== "student-data" &&
         saved !== "payments"
       ) {
@@ -314,6 +317,7 @@ export function ParentPanel({
 
   const navItems: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "schedule", label: "Jadwal Bimbel", icon: Calendar },
     { id: "classes", label: "Kelas Bimbel", icon: BookOpen },
     { id: "student-data", label: "Data Siswa & Wali", icon: Users },
     { id: "payments", label: "Status Pembayaran", icon: Wallet },
@@ -569,7 +573,7 @@ export function ParentPanel({
         <div className="pr-5 pb-4 border-b border-white/15 flex items-center justify-between">
           <div>
             <img
-              src="/assets/logo.png"
+              src="/assets/logo-full-outline.png"
               alt="NextGen"
               className="h-14 w-auto object-contain block"
             />
@@ -679,7 +683,7 @@ export function ParentPanel({
                       className="w-full min-h-[38px] px-3 rounded-xl bg-primary text-white hover:bg-primary-hover text-xs font-bold flex items-center justify-center gap-1.5 transition"
                     >
                       <Plus className="w-4 h-4" />
-                      Tambah Akun Anak
+                      Tambah Data Anak
                     </button>
                   </div>
                 </div>
@@ -1576,6 +1580,15 @@ export function ParentPanel({
                         </>
                       )}
                     </div>
+                  )}
+
+                  {/* TAB: JADWAL BIMBEL (kalender jadwal kelas anak, read-only) */}
+                  {activeTab === "schedule" && selectedChild && (
+                    <ParentScheduleCalendar
+                      key={selectedChildKey}
+                      classes={approvedClasses}
+                      studentName={selectedChild.student.fullName}
+                    />
                   )}
 
                   {/* TAB: DATA SISWA (Edit Data Anak & Wali di Sidebar) */}

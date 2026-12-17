@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import type { BimbelProgram } from "@/lib/parent-store";
+import { ProgramCardsSkeleton } from "@/components/ui/page-skeletons";
 
 interface ProgramCardItem {
   id: string;
@@ -96,6 +97,7 @@ const FALLBACK_PROGRAMS: ProgramCardItem[] = [
 export default function ProgramsAndLevels() {
   const [activeTab, setActiveTab] = useState("Preschool/TK");
   const [programs, setPrograms] = useState<ProgramCardItem[]>(FALLBACK_PROGRAMS);
+  const [programsLoading, setProgramsLoading] = useState(true);
 
   useEffect(() => {
     fetch("/api/programs", { cache: "no-store" })
@@ -119,7 +121,8 @@ export default function ProgramsAndLevels() {
         }));
         setPrograms(mapped);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setProgramsLoading(false));
   }, []);
 
   const levels = [
@@ -136,7 +139,7 @@ export default function ProgramsAndLevels() {
   );
 
   return (
-    <section className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-b scroll-mt-[calc(var(--nav-h)+8px)]" id="program-jenjang">
+    <section className="relative py-10 sm:py-12 px-4 sm:px-6 bg-nextgen-soft-b scroll-mt-[calc(var(--nav-h)+8px)]" id="program-jenjang">
       <div className="relative z-10 max-w-7xl mx-auto text-center">
         <div className="inline-flex items-center justify-center gap-3.5 mb-2">
           <span className="w-12 sm:w-24 h-[2px] rounded-full bg-accent-strong shrink-0" aria-hidden="true" />
@@ -145,12 +148,12 @@ export default function ProgramsAndLevels() {
           </h2>
           <span className="w-12 sm:w-24 h-[2px] rounded-full bg-accent-strong shrink-0" aria-hidden="true" />
         </div>
-        <p className="text-base sm:text-lg font-medium text-text-muted mb-10">
+        <p className="text-base sm:text-lg font-medium text-text-muted mb-7">
           Pilihan Jenjang &amp; Program Bimbel Lengkap
         </p>
 
         {/* Tab Selection */}
-        <div className="flex flex-col items-center mb-14">
+        <div className="flex flex-col items-center mb-8">
           <div className="flex items-center gap-2 mb-5 text-text-muted font-bold text-xs uppercase tracking-[0.14em]">
             <svg className="w-4 h-4 text-accent-strong" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z" />
@@ -184,7 +187,9 @@ export default function ProgramsAndLevels() {
             transition={{ duration: 0.4 }}
             className="flex flex-wrap justify-center items-stretch gap-6"
           >
-          {filteredPrograms.map((prog, idx) => (
+          {programsLoading ? (
+            <ProgramCardsSkeleton />
+          ) : filteredPrograms.map((prog, idx) => (
             <motion.article 
               key={`${activeTab}-${idx}`}
               whileHover={{ y: -10 }}

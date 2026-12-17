@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import { useLockBodyScroll } from "@/lib/use-lock-body-scroll";
 
 const FACILITY_ITEMS = [
@@ -59,10 +59,6 @@ export default function Facilities() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setLightboxIndex(null);
-      } else if (e.key === "ArrowRight") {
-        setLightboxIndex((prev) =>
-          prev === null ? null : (prev + 1) % FACILITY_ITEMS.length
-        );
       } else if (e.key === "ArrowLeft") {
         setLightboxIndex((prev) =>
           prev === null
@@ -112,7 +108,7 @@ export default function Facilities() {
   };
 
   return (
-    <section id="fasilitas" className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-a scroll-mt-[calc(var(--nav-h)+8px)]">
+    <section id="fasilitas" className="relative py-10 sm:py-12 px-4 sm:px-6 bg-nextgen-soft-a scroll-mt-[calc(var(--nav-h)+8px)]">
       <div className="relative z-10 max-w-6xl mx-auto space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-2.5">
           <div className="inline-flex items-center justify-center gap-3.5">
@@ -280,22 +276,7 @@ export default function Facilities() {
                   {FACILITY_ITEMS[lightboxIndex]!.desc}
                 </p>
               </div>
-            </motion.div>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setLightboxIndex((prev) =>
-                  prev === null ? null : (prev + 1) % FACILITY_ITEMS.length
-                );
-              }}
-              aria-label="Gambar berikutnya"
-              className="fixed right-3 sm:right-6 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition cursor-pointer"
-            >
-              <ChevronRight className="w-6 h-6" />
-            </button>
-          </motion.div>
+            </motion.div>          </motion.div>
         )}
       </AnimatePresence>
     </section>

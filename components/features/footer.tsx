@@ -8,7 +8,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
           <div className="space-y-3">
             <img
-              src="/assets/logo.png"
+              src="/assets/logo-full-outline.png"
               alt="NextGen"
               className="h-12 w-auto object-contain block"
             />

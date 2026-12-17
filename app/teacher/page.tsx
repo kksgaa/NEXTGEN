@@ -197,9 +197,9 @@ export default function TeacherPage() {
         <header className="bg-white border-b border-border">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
             <img
-              src="/assets/logo.png"
+              src="/assets/logo-full.png"
               alt="NextGen"
-              className="h-12 w-auto object-contain"
+              className="h-9 sm:h-12 w-auto object-contain"
             />
             <button
               type="button"

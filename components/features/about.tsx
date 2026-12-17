@@ -22,7 +22,7 @@ const KEUNGGULAN_ITEMS = [
 
 export default function About() {
   return (
-    <section id="tentang" className="relative py-20 px-4 sm:px-6 bg-nextgen-soft-a scroll-mt-[calc(var(--nav-h)+8px)]">
+    <section id="tentang" className="relative py-10 sm:py-12 px-4 sm:px-6 bg-nextgen-soft-a scroll-mt-[calc(var(--nav-h)+8px)]">
       <div className="relative z-10 max-w-6xl mx-auto space-y-12">
         {/* Section Heading */}
         <div className="max-w-3xl space-y-2.5">

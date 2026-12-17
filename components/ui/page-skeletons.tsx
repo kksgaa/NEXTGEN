@@ -113,3 +113,56 @@ export function PortalPageSkeleton() {
     </div>
   );
 }
+
+/** Skeleton kartu program pada landing page (section "Program & Jenjang"). */
+export function ProgramCardsSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <div
+          key={i}
+          role="status"
+          aria-label="Memuat program..."
+          className="w-full md:w-[calc((100%-3rem)/3)] p-8 rounded-3xl bg-white/95 border border-slate-200/90 shadow-md shadow-slate-900/5 text-left animate-pulse"
+        >
+          <div className="h-5 w-24 rounded-full bg-slate-200 mb-4" />
+          <div className="h-7 w-3/4 rounded-lg bg-slate-200 mb-2" />
+          <div className="h-4 w-1/2 rounded bg-slate-100 mb-6" />
+          <div className="space-y-2 mb-8">
+            <div className="h-3 w-full rounded bg-slate-100" />
+            <div className="h-3 w-full rounded bg-slate-100" />
+            <div className="h-3 w-2/3 rounded bg-slate-100" />
+          </div>
+          <div className="h-6 w-40 rounded-lg bg-slate-200 mb-6" />
+          <div className="space-y-3 mb-8">
+            <div className="h-3 w-5/6 rounded bg-slate-100" />
+            <div className="h-3 w-4/6 rounded bg-slate-100" />
+            <div className="h-3 w-3/6 rounded bg-slate-100" />
+          </div>
+          <div className="h-11 w-full rounded-xl bg-slate-200" />
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Skeleton kartu pilihan program pada form pendaftaran orang tua. */
+export function ProgramSelectSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div
+      className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse"
+      role="status"
+      aria-label="Memuat daftar program..."
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="rounded-2xl border border-border bg-white p-5 space-y-3">
+          <div className="h-5 w-20 rounded-full bg-slate-200" />
+          <div className="h-6 w-2/3 rounded-lg bg-slate-200" />
+          <div className="h-3 w-full rounded bg-slate-100" />
+          <div className="h-3 w-4/5 rounded bg-slate-100" />
+          <div className="h-5 w-32 rounded bg-slate-200" />
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -159,9 +159,9 @@ export function PendingApprovalView({
       <header className="sticky top-0 z-30 bg-white border-b border-border">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <img
-            src="/assets/logo.png"
+            src="/assets/logo-full.png"
             alt="NextGen"
-            className="h-12 w-auto object-contain"
+            className="h-9 sm:h-12 w-auto object-contain"
           />
           <div className="flex items-center gap-3">
             <span className="hidden sm:block text-sm text-text-muted">

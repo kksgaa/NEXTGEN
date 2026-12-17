@@ -125,9 +125,9 @@ export function Navbar() {
             aria-label="NextGen Beranda"
           >
             <img
-              src="/assets/logo.png"
+              src={scrolled ? "/assets/logo-full.png" : "/assets/logo-full-outline.png"}
               alt="NextGen"
-              className="h-10 sm:h-12 w-auto object-contain"
+              className="h-8 sm:h-9 w-auto object-contain"
             />
           </button>
         </div>

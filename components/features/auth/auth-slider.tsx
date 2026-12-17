@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, ChevronDown, Eye, EyeOff } from "lucide-react";
@@ -235,6 +235,26 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
     switchMode(false);
   };
 
+  // Mobile: tinggi kartu mengikuti form aktif agar transisi halus & tidak terpotong
+  const mobileLoginRef = useRef<HTMLDivElement>(null);
+  const mobileRegisterRef = useRef<HTMLDivElement>(null);
+  const [mobileHeight, setMobileHeight] = useState<number | null>(null);
+  const [mobileReady, setMobileReady] = useState(false);
+
+  useEffect(() => {
+    const el = isRegister ? mobileRegisterRef.current : mobileLoginRef.current;
+    if (!el) return;
+    const update = () => setMobileHeight(el.offsetHeight);
+    update();
+    const raf = requestAnimationFrame(() => setMobileReady(true));
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [isRegister, registerRole, justRegistered, loginError, registerError]);
+
   return (
     <div className="relative w-full max-w-[880px] mx-auto bg-white rounded-[28px] shadow-2xl overflow-hidden border border-white/30">
       {/* Desktop Double-Slider Layout */}
@@ -248,7 +268,7 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
           }`}
         >
           <img
-            src="/assets/logo.png"
+            src="/assets/logo-full.png"
             alt="NextGen"
             className="h-12 sm:h-14 w-auto object-contain mb-2 self-start"
           />
@@ -353,7 +373,7 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
           }`}
         >
           <img
-            src="/assets/logo.png"
+            src="/assets/logo-full.png"
             alt="NextGen"
             className="h-12 sm:h-14 w-auto object-contain mb-2 self-start"
           />
@@ -511,11 +531,74 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
       </div>
 
       {/* Mobile Layout */}
-      <div className="md:hidden p-6 sm:p-8">
-        {!isRegister ? (
-          <div>
+      <div className="md:hidden">
+        {/* Banner gradien (padanan panel geser di desktop) */}
+        <div
+          className={`relative overflow-hidden bg-gradient-to-br from-[#0F2C59] via-primary to-[#1E6EA3] text-white px-6 pt-7 pb-8 transition-[border-radius] duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] ${
+            isRegister ? "rounded-br-[48px] rounded-bl-[16px]" : "rounded-bl-[48px] rounded-br-[16px]"
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute -top-16 h-44 w-44 rounded-full bg-white/10 transition-all duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] ${
+              isRegister ? "-left-12" : "left-[calc(100%-7rem)]"
+            }`}
+          />
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute -bottom-20 h-40 w-40 rounded-full bg-white/5 transition-all duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] ${
+              isRegister ? "left-[calc(100%-6rem)]" : "-left-10"
+            }`}
+          />
+          <div className="relative grid">
+            <div
+              aria-hidden={isRegister}
+              className={`col-start-1 row-start-1 text-center transition-all duration-500 ease-out ${
+                isRegister
+                  ? "opacity-0 translate-x-6 invisible"
+                  : "opacity-100 translate-x-0 delay-200"
+              }`}
+            >
+              <h3 className="text-xl font-bold leading-snug">Bergabung di NextGen!</h3>
+              <p className="mt-1 text-xs text-white/80 leading-relaxed">
+                Buat akun orang tua atau pengajar untuk mengakses portal NextGen.
+              </p>
+            </div>
+            <div
+              aria-hidden={!isRegister}
+              className={`col-start-1 row-start-1 text-center transition-all duration-500 ease-out ${
+                isRegister
+                  ? "opacity-100 translate-x-0 delay-200"
+                  : "opacity-0 -translate-x-6 invisible"
+              }`}
+            >
+              <h3 className="text-xl font-bold leading-snug">Selamat Datang Kembali!</h3>
+              <p className="mt-1 text-xs text-white/80 leading-relaxed">
+                Sudah punya akun? Masuk untuk melihat jadwal belajar dan presensi anak.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Form bertumpuk dalam satu sel grid: tidak ada yang terpotong, tinggi menyesuaikan form aktif */}
+        <div
+          className={`grid overflow-hidden ${
+            mobileReady ? "transition-[height] duration-700 ease-[cubic-bezier(0.65,0,0.35,1)]" : ""
+          }`}
+          style={mobileHeight !== null ? { height: mobileHeight } : undefined}
+        >
+          {/* Login */}
+          <div
+            ref={mobileLoginRef}
+            aria-hidden={isRegister}
+            className={`col-start-1 row-start-1 self-start p-6 sm:p-8 transition-all ease-[cubic-bezier(0.65,0,0.35,1)] ${
+              isRegister
+                ? "-translate-x-10 opacity-0 invisible pointer-events-none duration-300"
+                : "translate-x-0 opacity-100 duration-700 delay-150"
+            }`}
+          >
             <img
-              src="/assets/logo.png"
+              src="/assets/logo-full.png"
               alt="NextGen"
               className="h-12 sm:h-14 w-auto object-contain mb-2"
             />
@@ -604,10 +687,19 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
               </button>
             </p>
           </div>
-        ) : (
-          <div>
+
+          {/* Daftar */}
+          <div
+            ref={mobileRegisterRef}
+            aria-hidden={!isRegister}
+            className={`col-start-1 row-start-1 self-start p-6 sm:p-8 transition-all ease-[cubic-bezier(0.65,0,0.35,1)] ${
+              isRegister
+                ? "translate-x-0 opacity-100 duration-700 delay-150"
+                : "translate-x-10 opacity-0 invisible pointer-events-none duration-300"
+            }`}
+          >
             <img
-              src="/assets/logo.png"
+              src="/assets/logo-full.png"
               alt="NextGen"
               className="h-12 sm:h-14 w-auto object-contain mb-2"
             />
@@ -718,7 +810,7 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
               </button>
             </p>
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

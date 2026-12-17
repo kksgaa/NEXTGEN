@@ -64,6 +64,9 @@ interface TeacherClassGroup {
   jadwalList?: string[];
   teacherName: string;
   students: ParentEnrollment[];
+  programName?: string;
+  serviceType?: string;
+  subjects?: string[];
 }
 
 interface DbTeacherClassResponseItem {
@@ -417,6 +420,7 @@ export function TeacherPanel({
   const [selectedCalendarEvent, setSelectedCalendarEvent] = useState<{
     cls: TeacherClassGroup;
     dateIso: string;
+    timeLabel?: string;
   } | null>(null);
 
   const [dbSource, setDbSource] = useState<"supabase" | "fallback">("fallback");
@@ -486,6 +490,9 @@ export function TeacherPanel({
             ? `${k.tutor_utama} & ${k.tutor_pendamping}`
             : k.tutor_utama,
           students: mergedStudents,
+          programName: k.program,
+          serviceType: k.tipe_layanan,
+          subjects: k.mapel_list,
         };
       });
     }
@@ -1094,7 +1101,7 @@ export function TeacherPanel({
       <div className="space-y-6">
         <div className="pr-5 pb-4 border-b border-white/15">
           <img
-            src="/assets/logo.png"
+            src="/assets/logo-full-outline.png"
             alt="NextGen"
             className="h-14 w-auto object-contain block"
           />
@@ -1941,6 +1948,7 @@ export function TeacherPanel({
                                               setSelectedCalendarEvent({
                                                 cls: ev.cls,
                                                 dateIso: col.dateIso,
+                                                timeLabel: ev.timeLabel,
                                               })
                                             }
                                             style={{
@@ -3461,81 +3469,97 @@ export function TeacherPanel({
         </div>
       )}
 
-      {/* Modal Detail Jadwal Kalender */}
-      {selectedCalendarEvent && (
-        <div
-          className="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-4"
-          onClick={() => setSelectedCalendarEvent(null)}
-        >
+      {/* Modal Detail Jadwal Kalender (tampilan sama dengan kalender Pengelola) */}
+      {selectedCalendarEvent && (() => {
+        const { cls, dateIso, timeLabel } = selectedCalendarEvent;
+        const date = new Date(`${dateIso}T00:00:00`);
+        const dayName = date.toLocaleDateString("id-ID", { weekday: "long" });
+        const time = (
+          timeLabel ?? getDayTimedEvents(cls, date.getDay())[0]?.timeLabel ?? ""
+        ).replace(" - ", " – ");
+
+        return (
           <div
-            className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border border-border"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-4"
+            onClick={() => setSelectedCalendarEvent(null)}
           >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span
-                  className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${getProgramBadgeClass(
-                    selectedCalendarEvent.cls.programId
-                  )}`}
-                >
-                  {selectedCalendarEvent.cls.programTag}
-                </span>
-                <h3 className="text-lg font-bold text-ink mt-2">
-                  {selectedCalendarEvent.cls.programTitle}
-                </h3>
-                <p className="text-xs text-text-muted mt-0.5">
-                  {formatIndoDate(selectedCalendarEvent.dateIso)} •{" "}
-                  {selectedCalendarEvent.cls.schedule}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedCalendarEvent(null)}
-                className="p-1.5 rounded-lg hover:bg-bg-muted text-text-muted"
-                aria-label="Tutup"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-bg-muted border border-border space-y-2">
-              <p className="text-xs font-semibold text-ink">
-                Pengajar: {selectedCalendarEvent.cls.teacherName}
-              </p>
-              <p className="text-xs text-text-muted">
-                Siswa terdaftar ({selectedCalendarEvent.cls.students.length}):
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {selectedCalendarEvent.cls.students.map((st) => (
-                  <span
-                    key={st.id}
-                    className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white border border-border text-ink"
-                  >
-                    {st.student.fullName} ({st.student.level})
+            <div
+              className="bg-white rounded-2xl border border-border max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary-soft text-primary">
+                    {cls.serviceType ? `${cls.key} • ${cls.serviceType}` : cls.programTag}
                   </span>
-                ))}
+                  <h3 className="text-lg font-poppins font-bold text-ink mt-1.5">
+                    {cls.programName ?? cls.programTitle}
+                  </h3>
+                  <p className="text-xs text-text-muted">
+                    {date.toLocaleDateString("id-ID", { weekday: "short" })},{" "}
+                    {date.toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCalendarEvent(null)}
+                  aria-label="Tutup detail jadwal"
+                  className="p-1.5 rounded-lg text-text-muted hover:text-ink hover:bg-bg-muted cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-            </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  const { cls } = selectedCalendarEvent;
-                  setSelectedCalendarEvent(null);
-                  setDetailClassKey(cls.key);
-                  setClassDetailTab("attendance");
-                  setActiveTab("classes");
-                }}
-                className="min-h-[42px] px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold inline-flex items-center gap-1.5 transition shadow-sm cursor-pointer"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                Buka Presensi Kelas
-              </button>
+              <div className="space-y-2.5 text-xs sm:text-sm bg-bg-muted/60 rounded-xl p-3.5 border border-border">
+                <div className="flex items-center gap-2 text-ink">
+                  <Clock className="w-4 h-4 text-primary shrink-0" />
+                  <span className="font-semibold">
+                    {dayName}, {time}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-ink">
+                  <Calendar className="w-4 h-4 text-primary shrink-0" />
+                  <span>
+                    Pengajar: <strong>{cls.teacherName}</strong>
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-ink">
+                  <Users className="w-4 h-4 text-primary shrink-0" />
+                  <span>
+                    Jenjang {cls.programTag} • <strong>{cls.students.length}</strong> siswa aktif
+                  </span>
+                </div>
+                {cls.subjects && cls.subjects.length > 0 && (
+                  <div className="pt-1 border-t border-border/70 text-xs text-text-muted">
+                    Mapel: {cls.subjects.join(", ")}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCalendarEvent(null);
+                    setDetailClassKey(cls.key);
+                    setClassDetailTab("attendance");
+                    setActiveTab("classes");
+                  }}
+                  className="min-h-[42px] px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold inline-flex items-center gap-1.5 transition shadow-sm cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Buka Presensi Kelas
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
+
       {/* Modal Profil Pengajar (Ikon Orang + Info Akun + Reset Kata Sandi) */}
       {profileModalOpen && (
         <div

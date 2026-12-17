@@ -31,6 +31,7 @@ import {
   addParentEnrollment,
   formatRupiah,
 } from "@/lib/parent-store";
+import { ProgramSelectSkeleton } from "@/components/ui/page-skeletons";
 
 interface ParentOnboardingProps {
   session: SessionUser;
@@ -72,6 +73,7 @@ export function ParentOnboarding({
   prefillGuardian,
 }: ParentOnboardingProps) {
   const [programs, setPrograms] = useState<BimbelProgram[]>(BIMBEL_PROGRAMS);
+  const [programsLoading, setProgramsLoading] = useState(true);
   const initialProgram = prefillProgramId
     ? (BIMBEL_PROGRAMS.find((p) => p.id === prefillProgramId) ?? null)
     : null;
@@ -119,7 +121,8 @@ export function ParentOnboarding({
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setProgramsLoading(false));
   }, [prefillProgramId, resolvedPrefillLevel]);
   const birthDateRef = useRef<HTMLInputElement>(null);
 
@@ -345,9 +348,9 @@ export function ParentOnboarding({
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <img
-              src="/assets/logo.png"
+              src="/assets/logo-full.png"
               alt="NextGen"
-              className="h-12 w-auto object-contain"
+              className="h-9 sm:h-12 w-auto object-contain"
             />
           </div>
 
@@ -392,7 +395,7 @@ export function ParentOnboarding({
 
         {/* Stepper */}
         <nav aria-label="Tahapan pendaftaran" className="mb-8">
-          <ol className="grid grid-cols-3 gap-3">
+          <ol className="grid grid-cols-3 gap-2 sm:gap-3">
             {[
               { num: 1, label: "Pilih Bimbel", icon: BookOpen },
               { num: 2, label: "Data Diri", icon: User },
@@ -404,7 +407,7 @@ export function ParentOnboarding({
               return (
                 <li
                   key={item.num}
-                  className={`flex items-center gap-2.5 p-3 sm:p-4 rounded-2xl border transition ${isActive
+                  className={`flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2.5 px-1 py-3 sm:p-4 text-center sm:text-left rounded-2xl border transition ${isActive
                     ? "bg-white border-primary shadow-sm"
                     : isDone
                       ? "bg-success-soft/60 border-success/30"
@@ -422,10 +425,10 @@ export function ParentOnboarding({
                     {isDone ? <Check className="w-4 h-4" /> : item.num}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] uppercase tracking-wider font-semibold text-text-muted">
+                    <p className="text-[10px] sm:text-[11px] uppercase tracking-wide sm:tracking-wider font-semibold text-text-muted">
                       Langkah {item.num}
                     </p>
-                    <p className="text-xs sm:text-sm font-bold text-ink truncate flex items-center gap-1.5">
+                    <p className="text-[11px] leading-tight sm:text-sm font-bold text-ink flex items-center justify-center sm:justify-start gap-1.5">
                       <Icon className="w-3.5 h-3.5 hidden sm:inline shrink-0" />
                       {item.label}
                     </p>
@@ -465,6 +468,9 @@ export function ParentOnboarding({
               </div>
 
               {/* Program Cards */}
+              {programsLoading ? (
+                <ProgramSelectSkeleton />
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {filteredPrograms.map((prog) => {
                   const isSelected = selectedProgram?.id === prog.id;
@@ -535,9 +541,10 @@ export function ParentOnboarding({
                   );
                 })}
               </div>
+              )}
 
               {/* Schedule Selection if program chosen */}
-              {selectedProgram && (
+              {!programsLoading && selectedProgram && (
                 <div className="mt-6 p-5 rounded-2xl bg-bg-muted border border-border">
                   <label className="block text-sm font-semibold text-ink mb-2">
                     Pilih Jadwal Kelas ({selectedProgram.title}){" "}

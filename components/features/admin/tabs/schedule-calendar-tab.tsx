@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Calendar,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Info,
   Users,
   X,
 } from "lucide-react";
@@ -46,7 +47,11 @@ interface CalendarSessionItem {
 interface PositionedEvent extends CalendarSessionItem {
   col: number;
   totalCols: number;
+  clusterId: number;
 }
+
+// Tinggi 1 jam (px); cukup agar 5 kelas 90 menit yang bentrok muat ditumpuk.
+const HOUR_HEIGHT = 80;
 
 const DAY_NAME_TO_NUM: Record<string, number> = {
   minggu: 0,
@@ -140,21 +145,19 @@ function parseJadwalEntry(
   };
 }
 
+// Warna dan legenda disamakan dengan kalender portal pengajar.
+const PROGRAM_STYLES = [
+  { keys: [], title: "Bimbel Mata Pelajaran", badge: "bg-primary", pill: "bg-primary-soft border-l-[3px] border-l-primary" },
+  { keys: ["coding"], title: "Kelas Coding", badge: "bg-purple", pill: "bg-purple-soft border-l-[3px] border-l-purple" },
+  { keys: ["calistung"], title: "Kelas Calistung", badge: "bg-accent-strong", pill: "bg-accent-soft border-l-[3px] border-l-accent-strong" },
+  { keys: ["inggris", "english"], title: "Kelas Bahasa Inggris", badge: "bg-success", pill: "bg-success-soft border-l-[3px] border-l-success" },
+  { keys: ["karir"], title: "Pengembangan Karir", badge: "bg-info", pill: "bg-info-soft border-l-[3px] border-l-info" },
+];
+
 function getProgramSoftPillClass(program: string): string {
   const lower = program.toLowerCase();
-  if (lower.includes("coding")) {
-    return "bg-purple-soft/85 hover:bg-purple-soft border border-purple/20";
-  }
-  if (lower.includes("calistung")) {
-    return "bg-accent-soft/85 hover:bg-accent-soft border border-accent-strong/20";
-  }
-  if (lower.includes("inggris") || lower.includes("english")) {
-    return "bg-success-soft/85 hover:bg-success-soft border border-success/20";
-  }
-  if (lower.includes("vip")) {
-    return "bg-warning-soft/85 hover:bg-warning-soft border border-warning/20";
-  }
-  return "bg-primary-soft/85 hover:bg-primary-soft border border-primary/20";
+  const match = PROGRAM_STYLES.find((st) => st.keys.some((k) => lower.includes(k)));
+  return (match ?? PROGRAM_STYLES[0]).pill;
 }
 
 function layoutEventsForDay(events: CalendarSessionItem[]): PositionedEvent[] {
@@ -164,6 +167,7 @@ function layoutEventsForDay(events: CalendarSessionItem[]): PositionedEvent[] {
   const result: PositionedEvent[] = [];
   let cluster: CalendarSessionItem[] = [];
   let clusterEnd = -1;
+  let clusterId = 0;
 
   const flushCluster = () => {
     if (cluster.length === 0) return;
@@ -181,8 +185,9 @@ function layoutEventsForDay(events: CalendarSessionItem[]): PositionedEvent[] {
     }
     const totalCols = colEnds.length;
     for (const item of assigned) {
-      result.push({ ...item.ev, col: item.col, totalCols });
+      result.push({ ...item.ev, col: item.col, totalCols, clusterId });
     }
+    clusterId += 1;
     cluster = [];
     clusterEnd = -1;
   };
@@ -213,6 +218,8 @@ export function ScheduleCalendarTab() {
     dateIso: string;
     events: CalendarSessionItem[];
   } | null>(null);
+
+  const hourScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -264,6 +271,16 @@ export function ScheduleCalendarTab() {
     }
     return list.sort((a, b) => a.startMinutes - b.startMinutes);
   }, [classes, filterProgram, filterTutor]);
+
+  // Grid berisi 24 jam; saat dibuka, langsung tampilkan jam kelas paling awal.
+  useEffect(() => {
+    const firstHour = allSessions.length
+      ? Math.floor(allSessions[0].startMinutes / 60)
+      : 7;
+    if (hourScrollRef.current) {
+      hourScrollRef.current.scrollTop = firstHour * HOUR_HEIGHT;
+    }
+  }, [calendarView, calendarDate, allSessions]);
 
   const todayIso = getTodayIso();
   const calYear = calendarDate.getFullYear();
@@ -330,7 +347,7 @@ export function ScheduleCalendarTab() {
     } else if (calendarView === "week") {
       d.setDate(d.getDate() + dir * 7);
     } else {
-      d.setMonth(d.getMonth() + dir);
+      d.setMonth(d.getMonth() + dir, 1);
     }
     setCalendarDate(d);
   };
@@ -346,47 +363,34 @@ export function ScheduleCalendarTab() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Toolbar Kalender + Filter */}
-      <div className="bg-white rounded-2xl border border-border p-3.5 sm:p-5 space-y-3.5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      {/* Kartu Kalender: tata letak mengikuti portal pengajar */}
+      <div className="bg-white rounded-2xl border border-border p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="flex items-center gap-2.5">
+          <Calendar className="w-5 h-5 text-primary shrink-0" />
+          <h1 className="text-lg sm:text-xl font-bold text-primary tracking-tight uppercase">
+            Kalender Jadwal
+          </h1>
+        </div>
+
+        <div className="rounded-xl bg-primary-soft/70 border border-primary/20 px-4 py-3 flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-ink">
+          <Info className="w-4 h-4 text-primary shrink-0" />
+          <p>
+            Jadwal kelas bimbel aktif ditampilkan otomatis sesuai hari dan jam
+            kelas. Klik jadwal untuk melihat detail kelas.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center rounded-xl border border-border bg-bg-muted/60 p-0.5">
-              <button
-                type="button"
-                onClick={() => navigateCalendar(-1)}
-                aria-label="Periode sebelumnya"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-ink hover:bg-white cursor-pointer transition"
+            {PROGRAM_STYLES.map((st) => (
+              <span
+                key={st.title}
+                className={`px-3 py-1 rounded-lg text-xs font-bold text-white ${st.badge}`}
               >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setCalendarDate(new Date())}
-                className="px-3 h-8 rounded-lg text-xs font-semibold text-primary hover:bg-white cursor-pointer transition"
-              >
-                Hari Ini
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateCalendar(1)}
-                aria-label="Periode berikutnya"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-ink hover:bg-white cursor-pointer transition"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            <h2 className="text-base sm:text-lg font-poppins font-bold text-ink ml-1">
-              {calendarView === "day"
-                ? formatIndoDate(
-                    `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(
-                      calendarDate.getDate()
-                    ).padStart(2, "0")}`
-                  )
-                : `${INDO_MONTHS[calMonth]} ${calYear}`}
-            </h2>
+                {st.title}
+              </span>
+            ))}
           </div>
-
           <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="Filter program"
@@ -395,13 +399,12 @@ export function ScheduleCalendarTab() {
               className="h-9 px-3 rounded-xl border border-border bg-white text-xs font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="all">Semua Program</option>
-              {programOptions.map((prog) => (
-                <option key={prog} value={prog}>
-                  {prog}
+              {programOptions.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
                 </option>
               ))}
             </select>
-
             <select
               aria-label="Filter pengajar"
               value={filterTutor}
@@ -409,37 +412,88 @@ export function ScheduleCalendarTab() {
               className="h-9 px-3 rounded-xl border border-border bg-white text-xs font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="all">Semua Pengajar</option>
-              {tutorOptions.map((tutor) => (
-                <option key={tutor} value={tutor}>
-                  {tutor}
+              {tutorOptions.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
                 </option>
               ))}
             </select>
+          </div>
+        </div>
 
-            <div className="inline-flex items-center rounded-xl border border-border bg-bg-muted/70 p-0.5">
+        <div className="grid grid-cols-1 lg:grid-cols-3 items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex items-center rounded-lg border border-border bg-white overflow-hidden">
+              <button
+                type="button"
+                onClick={() => navigateCalendar(-1)}
+                aria-label="Periode sebelumnya"
+                className="min-h-[34px] px-2.5 hover:bg-bg-muted text-ink border-r border-border cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateCalendar(1)}
+                aria-label="Periode berikutnya"
+                className="min-h-[34px] px-2.5 hover:bg-bg-muted text-ink cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCalendarDate(new Date())}
+              className="min-h-[34px] px-3.5 rounded-lg border border-border bg-white hover:bg-bg-muted text-xs font-semibold text-ink cursor-pointer"
+            >
+              Sekarang
+            </button>
+          </div>
+
+          <h2 className="text-lg sm:text-xl font-bold text-primary lg:text-center">
+            {INDO_MONTHS[calMonth]} {calYear}
+          </h2>
+
+          <div className="flex flex-wrap items-center lg:justify-end gap-2.5">
+            <div className="min-h-[36px] px-3.5 rounded-xl border border-border bg-white text-xs font-semibold text-ink inline-flex items-center gap-2 tabular-nums">
+              <Calendar className="w-3.5 h-3.5 text-text-muted shrink-0" />
+              {(() => {
+                const fmt = (d: Date, year = true) =>
+                  d.toLocaleDateString("id-ID", {
+                    day: "numeric",
+                    month: "short",
+                    ...(year ? { year: "numeric" } : {}),
+                  });
+                if (calendarView === "day") return fmt(calendarDate);
+                const day = calendarDate.getDate() - calendarDate.getDay();
+                const [from, to] =
+                  calendarView === "week"
+                    ? [new Date(calYear, calMonth, day), new Date(calYear, calMonth, day + 6)]
+                    : [new Date(calYear, calMonth, 1), new Date(calYear, calMonth + 1, 0)];
+                return `${fmt(from, false)} - ${fmt(to)}`;
+              })()}
+            </div>
+            <div className="bg-slate-100 p-1 rounded-xl inline-flex items-center gap-0.5">
               {(
                 [
                   { id: "day", label: "Hari" },
-                  { id: "week", label: "Minggu" },
+                  { id: "week", label: "Pekan" },
                   { id: "month", label: "Bulan" },
                 ] as const
-              ).map((tab) => {
-                const active = calendarView === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setCalendarView(tab.id)}
-                    className={`min-h-[30px] px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                      active
-                        ? "bg-white text-primary shadow-xs"
-                        : "text-text-muted hover:text-ink"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setCalendarView(tab.id)}
+                  className={`min-h-[30px] px-3.5 rounded-lg text-xs transition cursor-pointer ${
+                    calendarView === tab.id
+                      ? "bg-white text-ink font-semibold shadow-xs"
+                      : "text-text-muted hover:text-ink font-medium"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -493,7 +547,7 @@ export function ScheduleCalendarTab() {
                                 <div className="flex items-start justify-between gap-1">
                                   <span className="text-[11px] font-semibold leading-tight pt-0.5">
                                     {isToday ? (
-                                      <span className="text-primary">Hari Ini</span>
+                                      <span className="text-accent-strong">Hari Ini</span>
                                     ) : null}
                                   </span>
                                   <span
@@ -687,7 +741,6 @@ export function ScheduleCalendarTab() {
                 : [new Date(activeYear, activeMonth, activeDay)];
 
             const isWeekMode = calendarView === "week";
-            const HOUR_HEIGHT = 48;
 
             const allDayLayouts = daysToRender.map((dayDate) => {
               const y = dayDate.getFullYear();
@@ -723,7 +776,7 @@ export function ScheduleCalendarTab() {
                       : `${formatIndoDate(allDayLayouts[0].dateIso)} • ${totalInRange} jadwal kelas`}
                   </span>
                   <span className="text-[11px] text-text-muted">
-                    07:00 – 21:00 WITA
+                    Scroll ke bawah/atas untuk melihat seluruh jam (00:00 – 23:00 WITA)
                   </span>
                 </div>
 
@@ -773,10 +826,14 @@ export function ScheduleCalendarTab() {
                       </div>
                     </div>
 
-                    <div className="max-h-[520px] overflow-y-auto">
+                    <div
+                      ref={hourScrollRef}
+                      data-lenis-prevent
+                      className="max-h-[min(520px,60vh)] overflow-y-auto"
+                    >
                       <div className="flex relative">
                         <div className="w-16 shrink-0 border-r border-border bg-slate-50/40">
-                          {Array.from({ length: 15 }, (_, idx) => idx + 7).map((hour) => (
+                          {Array.from({ length: 24 }, (_, hour) => (
                             <div
                               key={hour}
                               style={{ height: HOUR_HEIGHT }}
@@ -796,9 +853,9 @@ export function ScheduleCalendarTab() {
                             <div
                               key={`body-${col.dateIso}`}
                               className="relative"
-                              style={{ height: 15 * HOUR_HEIGHT }}
+                              style={{ height: 24 * HOUR_HEIGHT }}
                             >
-                              {Array.from({ length: 15 }, (_, idx) => (
+                              {Array.from({ length: 24 }, (_, idx) => (
                                 <div
                                   key={idx}
                                   style={{ height: HOUR_HEIGHT }}
@@ -806,10 +863,63 @@ export function ScheduleCalendarTab() {
                                 />
                               ))}
 
-                              {col.events.map((ev) => {
+                              {col.isToday && (
+                                <div
+                                  className="absolute inset-x-0 z-20 h-[2px] bg-red-500 pointer-events-none"
+                                  style={{
+                                    top:
+                                      ((new Date().getHours() * 60 + new Date().getMinutes()) / 60) *
+                                      HOUR_HEIGHT,
+                                  }}
+                                />
+                              )}
+
+                              {/* Minggu: 3+ kelas bentrok ditumpuk dalam satu blok */}
+                              {Array.from(
+                                new Set(
+                                  col.events
+                                    .filter((ev) => isWeekMode && ev.totalCols >= 3)
+                                    .map((ev) => ev.clusterId)
+                                )
+                              ).map((clusterId) => {
+                                const group = col.events.filter(
+                                  (ev) => ev.clusterId === clusterId
+                                );
+                                const start = Math.min(...group.map((ev) => ev.startMinutes));
+                                const end = Math.max(...group.map((ev) => ev.endMinutes));
+                                return (
+                                  <div
+                                    key={`group-${col.dateIso}-${clusterId}`}
+                                    style={{
+                                      top: (start / 60) * HOUR_HEIGHT,
+                                      height: ((end - start) / 60) * HOUR_HEIGHT,
+                                    }}
+                                    className="absolute inset-x-0.5 z-10 flex flex-col gap-0.5 overflow-y-auto"
+                                  >
+                                    {group.map((ev) => (
+                                      <button
+                                        key={ev.id}
+                                        type="button"
+                                        onClick={() =>
+                                          setSelectedEvent({ ev, dateIso: col.dateIso })
+                                        }
+                                        title={`${ev.kodeKelas} ${ev.program} • ${ev.startTime}–${ev.endTime} • ${ev.tutorUtama}`}
+                                        className={`flex-1 min-h-[20px] shrink-0 rounded-md px-1.5 text-left text-[10px] font-bold text-slate-800 truncate cursor-pointer transition hover:brightness-95 ${getProgramSoftPillClass(
+                                          ev.program
+                                        )}`}
+                                      >
+                                        {ev.kodeKelas} · {ev.program}
+                                      </button>
+                                    ))}
+                                  </div>
+                                );
+                              })}
+
+                              {col.events
+                                .filter((ev) => !isWeekMode || ev.totalCols < 3)
+                                .map((ev) => {
                                 const topPx =
-                                  ((Math.max(7 * 60, ev.startMinutes) - 7 * 60) / 60) *
-                                  HOUR_HEIGHT;
+                                  (ev.startMinutes / 60) * HOUR_HEIGHT;
                                 const heightPx = Math.max(
                                   28,
                                   ((ev.endMinutes - ev.startMinutes) / 60) * HOUR_HEIGHT
@@ -830,15 +940,25 @@ export function ScheduleCalendarTab() {
                                       left: `calc(${leftPct}% + 2px)`,
                                       width: `calc(${widthPct}% - 4px)`,
                                     }}
-                                    className={`absolute z-10 rounded-lg px-2 py-1 text-left overflow-hidden shadow-xs cursor-pointer transition hover:brightness-95 ${getProgramSoftPillClass(
+                                    className={`absolute z-10 rounded-md px-2 py-1 text-left flex flex-col justify-start gap-0.5 overflow-hidden shadow-xs cursor-pointer transition hover:brightness-95 ${getProgramSoftPillClass(
                                       ev.program
                                     )}`}
                                   >
-                                    <p className="text-[10px] font-bold text-slate-800 truncate">
-                                      {ev.kodeKelas} · {ev.program}
+                                    <div className="flex items-center justify-between gap-1.5">
+                                      <span className="text-[11px] font-bold text-ink truncate">
+                                        {ev.kodeKelas} · {ev.program}
+                                      </span>
+                                      {!isWeekMode && (
+                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/80 text-ink shrink-0">
+                                          {ev.jenjangTarget}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-[10px] font-semibold text-slate-700 tabular-nums truncate">
+                                      {ev.startTime} - {ev.endTime} WITA
                                     </p>
-                                    <p className="text-[10px] text-slate-600 truncate tabular-nums">
-                                      {ev.startTime}–{ev.endTime} · {ev.tutorUtama}
+                                    <p className="text-[10px] text-slate-600 truncate">
+                                      Pengajar: {ev.tutorUtama} • {ev.activeStudents} siswa
                                     </p>
                                   </button>
                                 );
