@@ -3,6 +3,7 @@ import {
   dbGetAllMapel,
   dbGetClassMonthlyRecap,
   dbGetClassesWithDetails,
+  dbGetDashboardAnalytics,
   dbGetDashboardSummary,
   dbGetStudentAttendanceRecap,
   dbGetTeacherUsersAndTutors,
@@ -10,24 +11,35 @@ import {
 import { isDatabaseConfigured } from "@/lib/db";
 import { getServerStore, getServerStudentMeta } from "@/lib/server-store";
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({
-      source: "fallback",
-      classes: [],
-      classMonthlyRecap: [],
-      studentRecap: [],
-      summary: null,
-    });
+    return NextResponse.json(
+      {
+        source: "error",
+        error: "Database belum dikonfigurasi.",
+        classes: [],
+        classMonthlyRecap: [],
+        studentRecap: [],
+        summary: null,
+        analytics: null,
+      },
+      { status: 503 }
+    );
   }
 
+  const { searchParams } = new URL(request.url);
+  const startDate = searchParams.get("startDate") ?? undefined;
+  const endDate = searchParams.get("endDate") ?? undefined;
+  const program = searchParams.get("program") ?? undefined;
+
   try {
-    const [classes, classMonthlyRecap, studentRecap, summary, teacherData, mapelList] =
+    const [classes, classMonthlyRecap, studentRecap, summary, analytics, teacherData, mapelList] =
       await Promise.all([
         dbGetClassesWithDetails(),
         dbGetClassMonthlyRecap(),
         dbGetStudentAttendanceRecap(),
         dbGetDashboardSummary(),
+        dbGetDashboardAnalytics({ startDate, endDate, program }),
         dbGetTeacherUsersAndTutors(),
         dbGetAllMapel(),
       ]);
@@ -57,6 +69,7 @@ export async function GET() {
       classMonthlyRecap,
       studentRecap: enrichedStudentRecap,
       summary,
+      analytics,
       tutors: teacherData.tutors,
       mapelList,
     });
@@ -64,13 +77,15 @@ export async function GET() {
     console.error("[/api/admin/overview] DB error:", err);
     return NextResponse.json(
       {
-        source: "fallback",
+        source: "error",
+        error: "Gagal mengambil data analitik dari database.",
         classes: [],
         classMonthlyRecap: [],
         studentRecap: [],
         summary: null,
+        analytics: null,
       },
-      { status: 200 }
+      { status: 500 }
     );
   }
 }

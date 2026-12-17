@@ -796,7 +796,7 @@ export function StudentsTab() {
             {paginated.map((s) => (
               <div key={s.key} className="p-4 space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0 space-y-0.5">
                     <p className="text-sm font-bold text-ink">
                       {s.name} ({s.level})
                     </p>
@@ -804,17 +804,6 @@ export function StudentsTab() {
                       {s.schoolGrade} · {s.school}
                     </p>
                   </div>
-                  {s.studentStatus === "berhenti" ? (
-                    <span className="text-xs font-bold text-danger shrink-0">Berhenti</span>
-                  ) : s.studentStatus === "selesai_modul" ? (
-                    <span className="text-xs font-bold text-primary shrink-0">Selesai Modul</span>
-                  ) : (
-                    <span className="text-xs font-bold text-success shrink-0">Aktif</span>
-                  )}
-                </div>
-                <p className="text-xs text-text-muted">Wali: {s.guardian} ({s.phone})</p>
-                <p className="text-xs text-text-muted">Program: {s.programs.join(", ")}</p>
-                <div className="flex justify-end">
                   <button
                     type="button"
                     onClick={(e) => {
@@ -837,7 +826,7 @@ export function StudentsTab() {
                     }}
                     aria-label={`Menu aksi untuk ${s.name}`}
                     aria-expanded={openMenu?.student.key === s.key}
-                    className={`h-8 w-8 inline-flex items-center justify-center rounded-lg transition cursor-pointer ${
+                    className={`h-8 w-8 shrink-0 -mr-1 -mt-0.5 inline-flex items-center justify-center rounded-lg transition cursor-pointer ${
                       openMenu?.student.key === s.key
                         ? "bg-bg-muted text-ink"
                         : "text-text-muted hover:text-ink hover:bg-bg-muted"
@@ -845,6 +834,24 @@ export function StudentsTab() {
                   >
                     <MoreVertical className="w-4 h-4" />
                   </button>
+                </div>
+                <p className="text-xs text-text-muted">Wali: {s.guardian} ({s.phone})</p>
+                <p className="text-xs text-text-muted">Program: {s.programs.join(", ")}</p>
+                <div className="flex items-center justify-between pt-1">
+                  {s.studentStatus === "berhenti" ? (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-danger-soft text-danger">
+                      Berhenti
+                    </span>
+                  ) : s.studentStatus === "selesai_modul" ? (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary-soft text-primary">
+                      Selesai Modul
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-success-soft text-success">
+                      Aktif
+                    </span>
+                  )}
+                  <span className="text-[11px] text-text-muted">Status siswa</span>
                 </div>
               </div>
             ))}
