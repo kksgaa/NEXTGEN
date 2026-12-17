@@ -1675,6 +1675,305 @@ export async function dbDeleteSiswa(studentCode: string): Promise<boolean> {
   }
 }
 
+export interface DbDashboardAnalytics {
+  availablePrograms: string[];
+  summary: {
+    totalStudents: number;
+    activeStudents: number;
+    totalClasses: number;
+    totalSessions: number;
+    totalPresensi: number;
+    hadir: number;
+    sakit: number;
+    izin: number;
+    alpha: number;
+    avgAttendance: number;
+    pendingVerifications: number;
+  };
+  attendanceByProgram: {
+    program: string;
+    total: number;
+    hadir: number;
+    rate: number;
+  }[];
+  statusDistribution: {
+    hadir: number;
+    izin: number;
+    sakit: number;
+    alpha: number;
+    total: number;
+  };
+  studentsByJenjang: {
+    jenjang: string;
+    count: number;
+  }[];
+  monthlyTrend: {
+    month: string;
+    total: number;
+    hadir: number;
+    rate: number;
+  }[];
+  enrollmentByProgramStatus: {
+    program: string;
+    aktif: number;
+    pending: number;
+    selesai_modul: number;
+    berhenti: number;
+    total: number;
+  }[];
+}
+
+export async function dbGetDashboardAnalytics(filters?: {
+  startDate?: string;
+  endDate?: string;
+  program?: string;
+}): Promise<DbDashboardAnalytics | null> {
+  if (!isDatabaseConfigured()) return null;
+
+  const startDate = filters?.startDate?.trim() || null;
+  const endDate = filters?.endDate?.trim() || null;
+  const program =
+    filters?.program && filters.program !== "all" ? filters.program.trim() : null;
+
+  const presensiWhere: string[] = [];
+  const presensiParams: unknown[] = [];
+  if (startDate) {
+    presensiParams.push(startDate);
+    presensiWhere.push(`s.tanggal >= $${presensiParams.length}::date`);
+  }
+  if (endDate) {
+    presensiParams.push(endDate);
+    presensiWhere.push(`s.tanggal <= $${presensiParams.length}::date`);
+  }
+  if (program) {
+    presensiParams.push(program);
+    presensiWhere.push(`k.program = $${presensiParams.length}`);
+  }
+  const presensiWhereSql =
+    presensiWhere.length > 0 ? `WHERE ${presensiWhere.join(" AND ")}` : "";
+
+  const pendWhere: string[] = [];
+  const pendParams: unknown[] = [];
+  if (startDate) {
+    pendParams.push(startDate);
+    pendWhere.push(`p.tgl_masuk >= $${pendParams.length}::date`);
+  }
+  if (endDate) {
+    pendParams.push(endDate);
+    pendWhere.push(`p.tgl_masuk <= $${pendParams.length}::date`);
+  }
+  if (program) {
+    pendParams.push(program);
+    pendWhere.push(`k.program = $${pendParams.length}`);
+  }
+  const pendWhereSql =
+    pendWhere.length > 0 ? `WHERE ${pendWhere.join(" AND ")}` : "";
+
+  const [
+    programsRes,
+    siswaSummaryRes,
+    kelasCountRes,
+    sesiCountRes,
+    presensiAggRes,
+    pendingRes,
+    attByProgRes,
+    jenjangRes,
+    monthlyTrendRes,
+    enrollStatusRes,
+  ] = await Promise.all([
+    dbQuery<{ program: string }>(
+      `SELECT DISTINCT program FROM public.kelas ORDER BY program ASC`
+    ),
+    program
+      ? dbQuery<{ total: string; aktif: string }>(
+          `SELECT COUNT(DISTINCT s.student_code)::text AS total,
+                  COUNT(DISTINCT s.student_code) FILTER (WHERE s.status_siswa = 'aktif')::text AS aktif
+           FROM public.siswa s
+           JOIN public.pendaftaran p ON p.student_code = s.student_code
+           JOIN public.kelas k ON k.kode_kelas = p.kode_kelas
+           WHERE k.program = $1`,
+          [program]
+        )
+      : dbQuery<{ total: string; aktif: string }>(
+          `SELECT COUNT(*)::text AS total,
+                  COUNT(*) FILTER (WHERE status_siswa = 'aktif')::text AS aktif
+           FROM public.siswa`
+        ),
+    program
+      ? dbQuery<{ total: string }>(
+          `SELECT COUNT(*)::text AS total FROM public.kelas WHERE program = $1`,
+          [program]
+        )
+      : dbQuery<{ total: string }>(`SELECT COUNT(*)::text AS total FROM public.kelas`),
+    dbQuery<{ total: string }>(
+      `SELECT COUNT(*)::text AS total
+       FROM public.sesi s
+       JOIN public.kelas k ON k.kode_kelas = s.kode_kelas
+       ${presensiWhereSql}`,
+      presensiParams
+    ),
+    dbQuery<{
+      total: string;
+      hadir: string;
+      sakit: string;
+      izin: string;
+      alpha: string;
+    }>(
+      `SELECT COUNT(*)::text AS total,
+              COUNT(*) FILTER (WHERE pr.status_kehadiran = 'hadir')::text AS hadir,
+              COUNT(*) FILTER (WHERE pr.status_kehadiran = 'sakit')::text AS sakit,
+              COUNT(*) FILTER (WHERE pr.status_kehadiran = 'izin')::text AS izin,
+              COUNT(*) FILTER (WHERE pr.status_kehadiran = 'alpha')::text AS alpha
+       FROM public.presensi pr
+       JOIN public.sesi s ON s.sesi_id = pr.sesi_id
+       JOIN public.kelas k ON k.kode_kelas = s.kode_kelas
+       ${presensiWhereSql}`,
+      presensiParams
+    ),
+    dbQuery<{ cnt: string }>(
+      `SELECT COUNT(*)::text AS cnt
+       FROM public.pendaftaran p
+       JOIN public.kelas k ON k.kode_kelas = p.kode_kelas
+       ${pendWhere.length > 0 ? `${pendWhereSql} AND` : "WHERE"} p.status = 'aktif' AND p.status_diimputasi = true`,
+      pendParams
+    ),
+    dbQuery<{ program: string; total: string; hadir: string }>(
+      `SELECT k.program,
+              COUNT(pr.presensi_id)::text AS total,
+              COUNT(*) FILTER (WHERE pr.status_kehadiran = 'hadir')::text AS hadir
+       FROM public.presensi pr
+       JOIN public.sesi s ON s.sesi_id = pr.sesi_id
+       JOIN public.kelas k ON k.kode_kelas = s.kode_kelas
+       ${presensiWhereSql}
+       GROUP BY k.program
+       ORDER BY k.program ASC`,
+      presensiParams
+    ),
+    program
+      ? dbQuery<{ jenjang: string; cnt: string }>(
+          `SELECT s.jenjang, COUNT(DISTINCT s.student_code)::text AS cnt
+           FROM public.siswa s
+           JOIN public.pendaftaran p ON p.student_code = s.student_code
+           JOIN public.kelas k ON k.kode_kelas = p.kode_kelas
+           WHERE s.status_siswa = 'aktif' AND p.status = 'aktif' AND k.program = $1
+           GROUP BY s.jenjang`,
+          [program]
+        )
+      : dbQuery<{ jenjang: string; cnt: string }>(
+          `SELECT jenjang, COUNT(*)::text AS cnt
+           FROM public.siswa
+           WHERE status_siswa = 'aktif'
+           GROUP BY jenjang`
+        ),
+    dbQuery<{ month: string; total: string; hadir: string }>(
+      `SELECT TO_CHAR(DATE_TRUNC('month', s.tanggal), 'YYYY-MM') AS month,
+              COUNT(pr.presensi_id)::text AS total,
+              COUNT(*) FILTER (WHERE pr.status_kehadiran = 'hadir')::text AS hadir
+       FROM public.presensi pr
+       JOIN public.sesi s ON s.sesi_id = pr.sesi_id
+       JOIN public.kelas k ON k.kode_kelas = s.kode_kelas
+       ${presensiWhereSql}
+       GROUP BY 1
+       HAVING COUNT(pr.presensi_id) > 0
+       ORDER BY 1 DESC
+       LIMIT 12`,
+      presensiParams
+    ),
+    dbQuery<{
+      program: string;
+      aktif: string;
+      pending: string;
+      selesai_modul: string;
+      berhenti: string;
+    }>(
+      `SELECT k.program,
+              COUNT(*) FILTER (WHERE p.status = 'aktif' AND NOT p.status_diimputasi)::text AS aktif,
+              COUNT(*) FILTER (WHERE p.status = 'aktif' AND p.status_diimputasi)::text AS pending,
+              COUNT(*) FILTER (WHERE p.status = 'selesai_modul')::text AS selesai_modul,
+              COUNT(*) FILTER (WHERE p.status = 'berhenti')::text AS berhenti
+       FROM public.pendaftaran p
+       JOIN public.kelas k ON k.kode_kelas = p.kode_kelas
+       ${pendWhereSql}
+       GROUP BY k.program
+       ORDER BY k.program ASC`,
+      pendParams
+    ),
+  ]);
+
+  const totalPresensi = Number(presensiAggRes[0]?.total) || 0;
+  const hadir = Number(presensiAggRes[0]?.hadir) || 0;
+  const sakit = Number(presensiAggRes[0]?.sakit) || 0;
+  const izin = Number(presensiAggRes[0]?.izin) || 0;
+  const alpha = Number(presensiAggRes[0]?.alpha) || 0;
+
+  const jenjangOrder = ["TK/PAUD", "SD", "SMP", "SMA"];
+  const jenjangMap = new Map(jenjangRes.map((r) => [r.jenjang, Number(r.cnt) || 0]));
+
+  return {
+    availablePrograms: programsRes.map((r) => r.program),
+    summary: {
+      totalStudents: Number(siswaSummaryRes[0]?.total) || 0,
+      activeStudents: Number(siswaSummaryRes[0]?.aktif) || 0,
+      totalClasses: Number(kelasCountRes[0]?.total) || 0,
+      totalSessions: Number(sesiCountRes[0]?.total) || 0,
+      totalPresensi,
+      hadir,
+      sakit,
+      izin,
+      alpha,
+      avgAttendance: totalPresensi > 0 ? Math.round((hadir / totalPresensi) * 100) : 0,
+      pendingVerifications: Number(pendingRes[0]?.cnt) || 0,
+    },
+    attendanceByProgram: attByProgRes.map((r) => {
+      const total = Number(r.total) || 0;
+      const h = Number(r.hadir) || 0;
+      return {
+        program: r.program,
+        total,
+        hadir: h,
+        rate: total > 0 ? Math.round((h / total) * 1000) / 10 : 0,
+      };
+    }),
+    statusDistribution: {
+      hadir,
+      izin,
+      sakit,
+      alpha,
+      total: totalPresensi,
+    },
+    studentsByJenjang: jenjangOrder.map((j) => ({
+      jenjang: j,
+      count: jenjangMap.get(j) ?? 0,
+    })),
+    monthlyTrend: [...monthlyTrendRes]
+      .reverse()
+      .map((r) => {
+        const total = Number(r.total) || 0;
+        const h = Number(r.hadir) || 0;
+        return {
+          month: r.month,
+          total,
+          hadir: h,
+          rate: total > 0 ? Math.round((h / total) * 1000) / 10 : 0,
+        };
+      }),
+    enrollmentByProgramStatus: enrollStatusRes.map((r) => {
+      const aktif = Number(r.aktif) || 0;
+      const pending = Number(r.pending) || 0;
+      const selesai_modul = Number(r.selesai_modul) || 0;
+      const berhenti = Number(r.berhenti) || 0;
+      return {
+        program: r.program,
+        aktif,
+        pending,
+        selesai_modul,
+        berhenti,
+        total: aktif + pending + selesai_modul + berhenti,
+      };
+    }),
+  };
+}
+
 export async function dbGetDashboardSummary() {
   if (!isDatabaseConfigured()) return null;
   const [siswaCount, kelasCount, sesiCount, presensiAgg] = await Promise.all([
