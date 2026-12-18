@@ -46,8 +46,8 @@ import {
   formatRupiah,
   getAttendanceForEnrollment,
   getChildKey,
-  getTeacherByProgramId,
-  resetUserPassword,
+  getEnrollmentTeacher,
+  getErrorMessage,
   resubmitPaymentProof,
   updateChildAndGuardianProfile,
 } from "@/lib/parent-store";
@@ -244,17 +244,14 @@ export function ParentPanel({
 
   const classAttendanceRecords: AttendanceRecord[] = useMemo(() => {
     if (!activeAttendanceClass) return [];
-    return getAttendanceForEnrollment(
-      activeAttendanceClass.id,
-      activeAttendanceClass.programTitle
-    );
+    return getAttendanceForEnrollment(activeAttendanceClass.id);
   }, [activeAttendanceClass]);
 
   // Ringkasan presensi gabungan semua kelas aktif anak (untuk Dashboard)
   const overallAttendanceSummary = useMemo(() => {
     let all: AttendanceRecord[] = [];
     for (const cls of approvedClasses) {
-      all = all.concat(getAttendanceForEnrollment(cls.id, cls.programTitle));
+      all = all.concat(getAttendanceForEnrollment(cls.id));
     }
     const hadir = all.filter((r) => r.status === "hadir").length;
     const total = all.length;
@@ -293,10 +290,7 @@ export function ParentPanel({
   // Slot 8 Pertemuan untuk Kalender Kehadiran di Dashboard
   const dashboardMeetings = useMemo(() => {
     const records = activeCalendarClass
-      ? getAttendanceForEnrollment(
-        activeCalendarClass.id,
-        activeCalendarClass.programTitle
-      )
+      ? getAttendanceForEnrollment(activeCalendarClass.id)
       : [];
     return Array.from({ length: 8 }, (_, idx) => {
       const num = idx + 1;
@@ -323,7 +317,7 @@ export function ParentPanel({
     { id: "payments", label: "Status Pembayaran", icon: Wallet },
   ];
 
-  const handleSaveDataSiswa = (e: React.FormEvent) => {
+  const handleSaveDataSiswa = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedChild || !currentStudentForm || !currentGuardianForm) return;
     setDataSiswaMsg(null);
@@ -351,22 +345,30 @@ export function ParentPanel({
       return;
     }
 
-    updateChildAndGuardianProfile(
-      session.email,
-      selectedChild.student.fullName,
-      {
-        ...currentStudentForm,
-        fullName: currentStudentForm.fullName.trim(),
-        schoolGrade: currentStudentForm.schoolGrade.trim(),
-        schoolName: currentStudentForm.schoolName.trim(),
-      },
-      {
-        ...currentGuardianForm,
-        fullName: currentGuardianForm.fullName.trim(),
-        phone: currentGuardianForm.phone.trim(),
-        address: currentGuardianForm.address.trim(),
-      }
-    );
+    try {
+      await updateChildAndGuardianProfile(
+        session.email,
+        selectedChild.student.fullName,
+        {
+          ...currentStudentForm,
+          fullName: currentStudentForm.fullName.trim(),
+          schoolGrade: currentStudentForm.schoolGrade.trim(),
+          schoolName: currentStudentForm.schoolName.trim(),
+        },
+        {
+          ...currentGuardianForm,
+          fullName: currentGuardianForm.fullName.trim(),
+          phone: currentGuardianForm.phone.trim(),
+          address: currentGuardianForm.address.trim(),
+        }
+      );
+    } catch (err) {
+      setDataSiswaMsg({
+        type: "error",
+        text: getErrorMessage(err, "Data siswa dan wali gagal disimpan ke database."),
+      });
+      return;
+    }
     setEditStudent(null);
     setEditGuardian(null);
     setEditChildKey("");
@@ -400,19 +402,26 @@ export function ParentPanel({
     reader.readAsDataURL(file);
   };
 
-  const handleSubmitReupload = (e: React.FormEvent) => {
+  const handleSubmitReupload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reuploadTarget) return;
     if (!reuploadDataUrl) {
       setReuploadError("Silakan pilih foto bukti pembayaran yang baru.");
       return;
     }
-    resubmitPaymentProof(
-      reuploadTarget.id,
-      reuploadDataUrl,
-      reuploadFileName,
-      reuploadNotes
-    );
+    try {
+      await resubmitPaymentProof(
+        reuploadTarget.id,
+        reuploadDataUrl,
+        reuploadFileName,
+        reuploadNotes
+      );
+    } catch (err) {
+      setReuploadError(
+        getErrorMessage(err, "Bukti pembayaran gagal dikirim. Silakan coba lagi.")
+      );
+      return;
+    }
     setReuploadTarget(null);
     setReuploadDataUrl("");
     setReuploadFileName("");
@@ -452,7 +461,6 @@ export function ParentPanel({
         });
         return;
       }
-      resetUserPassword(session.email, currentPassword, newPassword);
       setPasswordMsg({
         type: "success",
         text: data.message || "Kata sandi berhasil diperbarui.",
@@ -461,15 +469,10 @@ export function ParentPanel({
       setNewPassword("");
       setConfirmNewPassword("");
     } catch {
-      const res = resetUserPassword(session.email, currentPassword, newPassword);
-      if (res.ok) {
-        setPasswordMsg({ type: "success", text: res.message });
-        setCurrentPassword("");
-        setNewPassword("");
-        setConfirmNewPassword("");
-      } else {
-        setPasswordMsg({ type: "error", text: res.message });
-      }
+      setPasswordMsg({
+        type: "error",
+        text: "Tidak dapat terhubung ke server. Kata sandi belum diubah.",
+      });
     }
   };
 
@@ -892,7 +895,7 @@ export function ParentPanel({
                                 <p className="text-xs text-text-muted mt-0.5">
                                   Pengajar:{" "}
                                   <strong className="text-ink">
-                                    {getTeacherByProgramId(approvedClasses[0].programId)}
+                                    {getEnrollmentTeacher(approvedClasses[0])}
                                   </strong>
                                 </p>
                               </>
@@ -1207,7 +1210,7 @@ export function ParentPanel({
                                       {cls.selectedSchedule}
                                     </p>
                                     <p className="text-[11px] text-text-muted">
-                                      {getTeacherByProgramId(cls.programId)}
+                                      {getEnrollmentTeacher(cls)}
                                     </p>
                                   </div>
                                   <span
@@ -1333,7 +1336,7 @@ export function ParentPanel({
                                 Siswa: <strong>{selectedChild.student.fullName}</strong> •
                                 Pengajar:{" "}
                                 <strong>
-                                  {getTeacherByProgramId(activeAttendanceClass.programId)}
+                                  {getEnrollmentTeacher(activeAttendanceClass)}
                                 </strong>
                               </p>
                             </div>
@@ -1486,10 +1489,10 @@ export function ParentPanel({
 
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             {selectedChildEnrollments.map((cls) => {
-                              const clsTeacher = getTeacherByProgramId(cls.programId);
+                              const clsTeacher = getEnrollmentTeacher(cls);
                               const clsAttendanceCount =
                                 cls.status === "approved"
-                                  ? getAttendanceForEnrollment(cls.id, cls.programTitle).length
+                                  ? getAttendanceForEnrollment(cls.id).length
                                   : 0;
                               return (
                                 <article

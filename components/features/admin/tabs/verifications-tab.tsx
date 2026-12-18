@@ -18,6 +18,7 @@ import {
   BIMBEL_PROGRAMS,
   addParentEnrollment,
   deleteEnrollment,
+  getErrorMessage,
   formatRupiah,
   getAllEnrollments,
   syncStoreFromBackend,
@@ -43,6 +44,7 @@ export function VerificationsTab({ onRefresh }: VerificationsTabProps) {
   const [enrollments, setEnrollments] = useState<ParentEnrollment[]>(() =>
     getAllEnrollments()
   );
+  const [actionError, setActionError] = useState("");
   const [filter, setFilter] = useState<"all" | ApprovalStatus>("all");
   const [previewItem, setPreviewItem] = useState<ParentEnrollment | null>(null);
   const [rejectTarget, setRejectTarget] = useState<ParentEnrollment | null>(null);
@@ -71,8 +73,14 @@ export function VerificationsTab({ onRefresh }: VerificationsTabProps) {
   useEffect(() => {
     let active = true;
     void syncStoreFromBackend()
-      .then(() => {
-        if (active) setEnrollments(getAllEnrollments());
+      .then((result) => {
+        if (!active) return;
+        if (result.ok) {
+          setActionError("");
+          setEnrollments(getAllEnrollments());
+        } else {
+          setActionError(result.error ?? "Data pendaftaran gagal dimuat dari database.");
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -120,19 +128,29 @@ export function VerificationsTab({ onRefresh }: VerificationsTabProps) {
 
   const mProgram = BIMBEL_PROGRAMS.find((p) => p.id === mProgramId) ?? BIMBEL_PROGRAMS[0];
 
-  const handleApprove = (id: string) => {
-    setEnrollments(updateEnrollmentStatus(id, "approved", ""));
-    onRefresh();
+  const handleApprove = async (id: string) => {
+    try {
+      setEnrollments(await updateEnrollmentStatus(id, "approved", ""));
+      setActionError("");
+      onRefresh();
+    } catch (err) {
+      setActionError(getErrorMessage(err, "Gagal menyetujui pendaftaran."));
+    }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return;
-    setEnrollments(deleteEnrollment(deleteTarget.id));
+    try {
+      setEnrollments(await deleteEnrollment(deleteTarget.id));
+      setActionError("");
+      onRefresh();
+    } catch (err) {
+      setActionError(getErrorMessage(err, "Gagal menghapus pendaftaran."));
+    }
     setDeleteTarget(null);
-    onRefresh();
   };
 
-  const handleManualSubmit = (e: React.FormEvent) => {
+  const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
     if (!mStudentName.trim()) errs.studentName = "Nama siswa wajib diisi.";
@@ -181,7 +199,15 @@ export function VerificationsTab({ onRefresh }: VerificationsTabProps) {
       createdAt: now,
     };
 
-    setEnrollments(addParentEnrollment(newEnrollment));
+    try {
+      setEnrollments(await addParentEnrollment(newEnrollment));
+      setActionError("");
+    } catch (err) {
+      setMErrors({
+        submit: getErrorMessage(err, "Pendaftaran manual gagal disimpan ke database."),
+      });
+      return;
+    }
     setManualOpen(false);
     setMSuccess(true);
     setMStudentName("");
@@ -195,7 +221,7 @@ export function VerificationsTab({ onRefresh }: VerificationsTabProps) {
     onRefresh();
   };
 
-  const handleRejectSubmit = (e: React.FormEvent) => {
+  const handleRejectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rejectTarget) return;
     const trimmed = rejectReason.trim();
@@ -203,9 +229,15 @@ export function VerificationsTab({ onRefresh }: VerificationsTabProps) {
       setRejectError("Alasan penolakan wajib diisi.");
       return;
     }
-    setEnrollments(
-      updateEnrollmentStatus(rejectTarget.id, "rejected", trimmed)
-    );
+    try {
+      setEnrollments(
+        await updateEnrollmentStatus(rejectTarget.id, "rejected", trimmed)
+      );
+      setActionError("");
+    } catch (err) {
+      setRejectError(getErrorMessage(err, "Gagal menolak pendaftaran."));
+      return;
+    }
     setRejectTarget(null);
     setRejectReason("");
     setRejectError("");
@@ -237,6 +269,14 @@ export function VerificationsTab({ onRefresh }: VerificationsTabProps) {
 
   return (
     <div className="space-y-5">
+      {actionError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm font-medium text-danger"
+        >
+          {actionError}
+        </p>
+      )}
       {/* Search, Info & Tampilkan jumlah data */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
@@ -1026,6 +1066,11 @@ export function VerificationsTab({ onRefresh }: VerificationsTabProps) {
                 {mErrors.parentEmail && (
                   <p className="mt-1 text-xs font-medium text-danger">{mErrors.parentEmail}</p>
                 )}
+                {mErrors.submit && (
+                  <p role="alert" className="mt-2 text-xs font-semibold text-danger">
+                    {mErrors.submit}
+                  </p>
+                )}
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="m-pay-method" className="block text-xs font-semibold text-ink mb-1">
@@ -1195,7 +1240,7 @@ export function VerificationsTab({ onRefresh }: VerificationsTabProps) {
                 <button
                   type="button"
                   onClick={() => {
-                    handleApprove(approveTarget.id);
+                    void handleApprove(approveTarget.id);
                     setApproveTarget(null);
                   }}
                   className="min-h-10 px-4 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-hover transition cursor-pointer"

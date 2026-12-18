@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { dbDeleteSiswa, dbUpdateSiswa } from "@/lib/db-repository";
 import { isDatabaseConfigured } from "@/lib/db";
-import { getServerStore, setServerStudentMeta } from "@/lib/server-store";
 
 const VALID_JENJANG = ["TK/PAUD", "SD", "SMP", "SMA"] as const;
 const VALID_STATUS = ["aktif", "berhenti", "selesai_modul"] as const;
@@ -110,16 +109,6 @@ export async function PATCH(request: Request) {
         { error: "Data siswa tidak ditemukan di database." },
         { status: 404 }
       );
-    }
-
-    if (tglLahir) {
-      setServerStudentMeta(studentCode, { birthDate: tglLahir });
-      const store = getServerStore();
-      for (const enr of store.enrollments) {
-        if (enr.student.fullName.trim().toLowerCase() === namaLengkap.toLowerCase()) {
-          enr.student.birthDate = tglLahir;
-        }
-      }
     }
 
     return NextResponse.json({

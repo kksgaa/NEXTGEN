@@ -11,7 +11,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { getTeacherByProgramId, type ParentEnrollment } from "@/lib/parent-store";
+import { getEnrollmentTeacher, type ParentEnrollment } from "@/lib/parent-store";
 
 interface ParentScheduleCalendarProps {
   /** Kelas anak yang sudah disetujui admin (status "approved"). */
@@ -129,7 +129,7 @@ function buildEvents(classes: ParentEnrollment[]): {
         programId: cls.programId,
         programTitle: cls.programTitle,
         programTag: cls.programTag,
-        teacherName: getTeacherByProgramId(cls.programId),
+        teacherName: getEnrollmentTeacher(cls),
         scheduleLabel: label,
         dayOfWeek: dow,
         startMinutes: time.start,
@@ -777,7 +777,7 @@ export function ParentScheduleCalendar({
                 </p>
                 <p className="text-xs text-slate-700 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 shrink-0" />
-                  Pengajar: {getTeacherByProgramId(c.programId)}
+                  Pengajar: {getEnrollmentTeacher(c)}
                 </p>
               </div>
             ))}

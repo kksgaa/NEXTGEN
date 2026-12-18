@@ -77,7 +77,6 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
       rejectionReason?: string;
     } | null = null;
 
-    let serverAnswered = false;
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
@@ -88,7 +87,11 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
           role: selectedRole,
         }),
       });
-      serverAnswered = true;
+      if (res.status >= 500) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        setLoginError(errData.error || "Server sedang bermasalah. Silakan coba lagi.");
+        return;
+      }
       if (res.ok) {
         const data = (await res.json()) as {
           user?: {
@@ -105,25 +108,8 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
         }
       }
     } catch {
-      // Fallback ke store lokal hanya bila server tidak merespons (offline)
-    }
-
-    if (!user && !serverAnswered && (selectedRole === "parent" || selectedRole === "teacher")) {
-      const storedUsers = JSON.parse(localStorage.getItem("nextgen_users") || "[]");
-      const found = storedUsers.find(
-        (u: { email: string; password: string; role: string; name: string; aktif?: boolean }) =>
-          u.email.toLowerCase() === emailNormalized &&
-          u.password === loginPassword &&
-          u.role === selectedRole
-      );
-      if (found) {
-        user = {
-          email: found.email,
-          role: selectedRole,
-          name: found.name || (selectedRole === "teacher" ? "Pengajar" : "Orang Tua"),
-          aktif: found.aktif ?? (selectedRole === "teacher" ? false : true),
-        };
-      }
+      setLoginError("Tidak dapat terhubung ke server. Periksa koneksi internet Anda.");
+      return;
     }
 
     if (user) {
@@ -182,11 +168,6 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
     }
 
     const emailLower = registerData.email.trim().toLowerCase();
-    const storedUsers = JSON.parse(localStorage.getItem("nextgen_users") || "[]") as {
-      email: string;
-    }[];
-
-    let registerServerAnswered = false;
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
@@ -198,31 +179,16 @@ export default function AuthSlider({ initialMode }: { initialMode: "login" | "re
           role: registerRole,
         }),
       });
-      registerServerAnswered = true;
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         setRegisterError(data.error || "Email sudah terdaftar atau tidak valid.");
         return;
       }
     } catch {
-      const existsLocally = storedUsers.some((u) => u.email.toLowerCase() === emailLower);
-      if (existsLocally) {
-        setRegisterError("Email sudah terdaftar. Silakan masuk menggunakan akun Anda.");
-        return;
-      }
+      setRegisterError("Tidak dapat terhubung ke server. Pendaftaran akun belum tersimpan.");
+      return;
     }
 
-    if (!registerServerAnswered) {
-      const newUser = {
-        name: registerData.name.trim(),
-        email: emailLower,
-        password: registerData.password,
-        role: registerRole,
-        aktif: registerRole === "parent",
-      };
-      const filteredLocal = storedUsers.filter((u) => u.email.toLowerCase() !== emailLower);
-      localStorage.setItem("nextgen_users", JSON.stringify([...filteredLocal, newUser]));
-    }
     if (registerRole === "parent" && preselectedProgram) {
       localStorage.setItem("nextgen_preselected_program", preselectedProgram);
     }

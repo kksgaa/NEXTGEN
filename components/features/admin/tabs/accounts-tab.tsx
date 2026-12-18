@@ -48,6 +48,7 @@ export function AccountsTab({ onRefresh }: { onRefresh: () => void }) {
   const [tutors, setTutors] = useState<TutorOptionItem[]>([]);
   const [classOptions, setClassOptions] = useState<ClassOptionItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [accountsError, setAccountsError] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [pendingSpecMap, setPendingSpecMap] = useState<Record<string, string>>({});
 
@@ -87,8 +88,6 @@ export function AccountsTab({ onRefresh }: { onRefresh: () => void }) {
   }, [openMenu]);
 
   const applyServerTeachers = useCallback((list: TeacherAccountItem[]) => {
-    const rawDeactivated = localStorage.getItem("nextgen_deactivated_teachers");
-    const deactivatedList: string[] = rawDeactivated ? JSON.parse(rawDeactivated) : [];
     setTeacherUsers(
       list.map((t) => {
         const isRejected =
@@ -96,9 +95,7 @@ export function AccountsTab({ onRefresh }: { onRefresh: () => void }) {
         const isDeactivated =
           !t.aktif &&
           !isRejected &&
-          (Boolean(t.deactivated) ||
-            t.status_verifikasi === "nonaktif" ||
-            deactivatedList.includes(t.email.toLowerCase()));
+          (Boolean(t.deactivated) || t.status_verifikasi === "nonaktif");
         return {
           ...t,
           rejected: isRejected,
@@ -122,6 +119,12 @@ export function AccountsTab({ onRefresh }: { onRefresh: () => void }) {
             tutors?: TutorOptionItem[];
           })
         : null;
+      if (!teachersRes.ok || data?.source !== "supabase") {
+        setAccountsError("Data akun pengajar gagal dimuat dari database.");
+        setTeacherUsers([]);
+        return;
+      }
+      setAccountsError("");
 
       if (overviewRes.ok) {
         const overviewData = (await overviewRes.json()) as {
@@ -152,38 +155,9 @@ export function AccountsTab({ onRefresh }: { onRefresh: () => void }) {
       const list: TeacherAccountItem[] = Array.isArray(data?.teachers) ? [...data.teachers] : [];
       if (Array.isArray(data?.tutors)) setTutors(data.tutors);
 
-      if (data?.source === "supabase") {
-        // Supabase is authoritative: purge any stale teacher/deactivated entries from browser cache
-        const dbEmailSet = new Set(list.map((s) => s.email.toLowerCase()));
-        const rawLocal = localStorage.getItem("nextgen_users");
-        if (rawLocal) {
-          const localUsers = JSON.parse(rawLocal) as {
-            email?: string;
-            role?: string;
-          }[];
-          const cleaned = localUsers.filter(
-            (u) => u.role !== "teacher" || (u.email && dbEmailSet.has(u.email.toLowerCase()))
-          );
-          if (cleaned.length !== localUsers.length) {
-            localStorage.setItem("nextgen_users", JSON.stringify(cleaned));
-          }
-        }
-        const rawDeactivated = localStorage.getItem("nextgen_deactivated_teachers");
-        if (rawDeactivated) {
-          const deactivatedList = JSON.parse(rawDeactivated) as string[];
-          const cleanedDeactivated = deactivatedList.filter((e) => dbEmailSet.has(e.toLowerCase()));
-          if (cleanedDeactivated.length !== deactivatedList.length) {
-            localStorage.setItem(
-              "nextgen_deactivated_teachers",
-              JSON.stringify(cleanedDeactivated)
-            );
-          }
-        }
-      }
-
       applyServerTeachers(list);
     } catch {
-      // Abaikan jika gagal memuat
+      setAccountsError("Tidak dapat terhubung ke server. Data akun pengajar gagal dimuat.");
     } finally {
       setLoading(false);
     }
@@ -288,7 +262,13 @@ export function AccountsTab({ onRefresh }: { onRefresh: () => void }) {
           spesialisasi: joined,
         }),
       });
-      if (res.ok) {
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+        setAccountsError(errJson.error || "Perubahan akun gagal disimpan ke database.");
+        return;
+      }
+      setAccountsError("");
+      {
         const data = (await res.json()) as {
           teachers?: TeacherAccountItem[];
           tutors?: TutorOptionItem[];
@@ -309,15 +289,6 @@ export function AccountsTab({ onRefresh }: { onRefresh: () => void }) {
   ) => {
     setActionLoading(teacher.user_id);
     try {
-      const emailLower = teacher.email.toLowerCase();
-      const rawDeactivated = localStorage.getItem("nextgen_deactivated_teachers");
-      const deactivatedList: string[] = rawDeactivated ? JSON.parse(rawDeactivated) : [];
-      const nextDeactivated =
-        action === "reject"
-          ? Array.from(new Set([...deactivatedList, emailLower]))
-          : deactivatedList.filter((e) => e !== emailLower);
-      localStorage.setItem("nextgen_deactivated_teachers", JSON.stringify(nextDeactivated));
-
       const res = await fetch("/api/admin/teachers", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -330,18 +301,13 @@ export function AccountsTab({ onRefresh }: { onRefresh: () => void }) {
         }),
       });
 
-      const rawLocal = localStorage.getItem("nextgen_users");
-      if (rawLocal) {
-        const localUsers = JSON.parse(rawLocal) as { email?: string; aktif?: boolean }[];
-        const updatedLocal = localUsers.map((u) =>
-          u.email?.toLowerCase() === emailLower
-            ? { ...u, aktif: action === "approve" }
-            : u
-        );
-        localStorage.setItem("nextgen_users", JSON.stringify(updatedLocal));
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+        setAccountsError(errJson.error || "Perubahan akun gagal disimpan ke database.");
+        return;
       }
-
-      if (res.ok) {
+      setAccountsError("");
+      {
         const data = (await res.json()) as {
           teachers?: TeacherAccountItem[];
           tutors?: TutorOptionItem[];
@@ -359,7 +325,6 @@ export function AccountsTab({ onRefresh }: { onRefresh: () => void }) {
     if (!deleteTarget) return;
     setActionLoading(deleteTarget.user_id);
     try {
-      const emailLower = deleteTarget.email.toLowerCase();
       const reasonText =
         rejectReason.trim() || "Permintaan pendaftaran akun pengajar ditolak oleh Pengelola.";
       const res = await fetch("/api/admin/teachers", {
@@ -374,25 +339,13 @@ export function AccountsTab({ onRefresh }: { onRefresh: () => void }) {
         }),
       });
 
-      const rawDeactivated = localStorage.getItem("nextgen_deactivated_teachers");
-      if (rawDeactivated) {
-        const deactivatedList: string[] = JSON.parse(rawDeactivated);
-        localStorage.setItem(
-          "nextgen_deactivated_teachers",
-          JSON.stringify(deactivatedList.filter((e) => e !== emailLower))
-        );
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+        setAccountsError(errJson.error || "Perubahan akun gagal disimpan ke database.");
+        return;
       }
-
-      const rawLocal = localStorage.getItem("nextgen_users");
-      if (rawLocal) {
-        const localUsers = JSON.parse(rawLocal) as { email?: string; aktif?: boolean }[];
-        const updatedLocal = localUsers.map((u) =>
-          u.email?.toLowerCase() === emailLower ? { ...u, aktif: false } : u
-        );
-        localStorage.setItem("nextgen_users", JSON.stringify(updatedLocal));
-      }
-
-      if (res.ok) {
+      setAccountsError("");
+      {
         const data = (await res.json()) as {
           teachers?: TeacherAccountItem[];
           tutors?: TutorOptionItem[];
@@ -412,7 +365,6 @@ export function AccountsTab({ onRefresh }: { onRefresh: () => void }) {
     if (!deleteTarget) return;
     setActionLoading(deleteTarget.user_id);
     try {
-      const emailLower = deleteTarget.email.toLowerCase();
       const res = await fetch("/api/admin/teachers", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
@@ -423,25 +375,13 @@ export function AccountsTab({ onRefresh }: { onRefresh: () => void }) {
         }),
       });
 
-      const rawLocal = localStorage.getItem("nextgen_users");
-      if (rawLocal) {
-        const localUsers = JSON.parse(rawLocal) as { email?: string; role?: string }[];
-        const filtered = localUsers.filter(
-          (u) => !(u.email?.toLowerCase() === emailLower && u.role === "teacher")
-        );
-        localStorage.setItem("nextgen_users", JSON.stringify(filtered));
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+        setAccountsError(errJson.error || "Perubahan akun gagal disimpan ke database.");
+        return;
       }
-
-      const rawDeactivated = localStorage.getItem("nextgen_deactivated_teachers");
-      if (rawDeactivated) {
-        const deactivatedList: string[] = JSON.parse(rawDeactivated);
-        localStorage.setItem(
-          "nextgen_deactivated_teachers",
-          JSON.stringify(deactivatedList.filter((e) => e !== emailLower))
-        );
-      }
-
-      if (res.ok) {
+      setAccountsError("");
+      {
         const data = (await res.json()) as {
           teachers?: TeacherAccountItem[];
           tutors?: TutorOptionItem[];
@@ -468,6 +408,14 @@ export function AccountsTab({ onRefresh }: { onRefresh: () => void }) {
 
   return (
     <div className="space-y-5">
+      {accountsError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm font-medium text-danger"
+        >
+          {accountsError}
+        </p>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="rounded-xl bg-primary-soft/70 border border-primary/20 px-4 py-3 text-xs sm:text-sm text-ink">
           Kelola persetujuan (ACC), status aktif/nonaktif, dan spesialisasi kelas pengajar.

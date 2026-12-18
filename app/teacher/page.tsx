@@ -24,32 +24,12 @@ export default function TeacherPage() {
   const [session, setSession] = useState<SessionUser | null>(null);
   const [enrollments, setEnrollments] = useState<ParentEnrollment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<string>("");
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  const purgeDeletedAccountAndRedirect = useCallback(async (email: string) => {
-    try {
-      const emailLower = email.trim().toLowerCase();
-      const rawLocal = localStorage.getItem("nextgen_users");
-      if (rawLocal) {
-        const parsed = JSON.parse(rawLocal) as { email?: string; role?: string }[];
-        const cleaned = parsed.filter(
-          (u) => !(u.email?.toLowerCase() === emailLower && u.role === "teacher")
-        );
-        localStorage.setItem("nextgen_users", JSON.stringify(cleaned));
-      }
-      const rawDeactivated = localStorage.getItem("nextgen_deactivated_teachers");
-      if (rawDeactivated) {
-        const list = JSON.parse(rawDeactivated) as string[];
-        localStorage.setItem(
-          "nextgen_deactivated_teachers",
-          JSON.stringify(list.filter((e) => e !== emailLower))
-        );
-      }
-    } catch {
-      // Abaikan jika storage tidak tersedia
-    }
+  const purgeDeletedAccountAndRedirect = useCallback(async () => {
     setSession(null);
     await clearSession();
     window.location.assign("/login");
@@ -75,7 +55,7 @@ export default function TeacherPage() {
 
           // Jika akun sudah dihapus dari database, langsung hapus semua sesi & jejak tanpa konfirmasi
           if (data.found === false || data.status === "not_found") {
-            await purgeDeletedAccountAndRedirect(currentSession.email);
+            await purgeDeletedAccountAndRedirect();
             return false;
           }
 
@@ -151,15 +131,15 @@ export default function TeacherPage() {
     }
     const stillExists = await checkLiveApproval(currentSession, false);
     if (!stillExists) return;
+    // Data pendaftaran & presensi selalu diambil dari database lewat API.
+    const result = await syncStoreFromBackend({ teacherEmail: currentSession.email });
+    setLoadError(result.ok ? "" : (result.error ?? "Gagal memuat data dari database."));
     setEnrollments(getAllEnrollments());
     setLoading(false);
   }, [router, checkLiveApproval]);
 
   useEffect(() => {
     void loadData();
-    void syncStoreFromBackend().then(() => {
-      setEnrollments(getAllEnrollments());
-    });
   }, [loadData]);
 
   useEffect(() => {
@@ -328,6 +308,14 @@ export default function TeacherPage() {
 
   return (
     <>
+      {loadError && (
+        <div
+          role="alert"
+          className="bg-danger-soft border-b border-danger/20 px-4 py-2.5 text-center text-xs font-semibold text-danger"
+        >
+          {loadError}
+        </div>
+      )}
       <TeacherPanel
         key={`${session.role}:${session.email}`}
         session={session}

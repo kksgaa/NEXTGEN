@@ -35,8 +35,8 @@ import {
   getAllAttendanceRecords,
   getAttendanceForEnrollment,
   getTeacherAttendanceRecords,
-  getTeacherByProgramId,
-  resetUserPassword,
+  getEnrollmentTeacher,
+  getErrorMessage,
   upsertSessionAttendance,
   upsertTeacherAttendanceRecord,
   type AttendanceRecord,
@@ -500,9 +500,9 @@ export function TeacherPanel({
     const map = new Map<string, TeacherClassGroup>();
     const teacherNameLower = session.name.trim().toLowerCase();
     const matchedTeacherOnly = approved.filter(
-      (e) => getTeacherByProgramId(e.programId).toLowerCase() === teacherNameLower
+      (e) => getEnrollmentTeacher(e).toLowerCase() === teacherNameLower
     );
-    const listToUse = matchedTeacherOnly.length > 0 ? matchedTeacherOnly : approved;
+    const listToUse = matchedTeacherOnly;
 
     for (const item of listToUse) {
       const key = `${item.programId}__${item.selectedSchedule}`;
@@ -517,7 +517,7 @@ export function TeacherPanel({
           programTag: item.programTag,
           schedule: item.selectedSchedule,
           jadwalList: [item.selectedSchedule],
-          teacherName: getTeacherByProgramId(item.programId),
+          teacherName: getEnrollmentTeacher(item),
           students: [item],
         });
       }
@@ -563,7 +563,7 @@ export function TeacherPanel({
     >();
 
     for (const st of activeClass.students) {
-      const recs = getAttendanceForEnrollment(st.id, st.programTitle);
+      const recs = getAttendanceForEnrollment(st.id);
       for (const rec of recs) {
         const current = sessionMap.get(rec.meetingNumber);
         if (current) {
@@ -611,7 +611,7 @@ export function TeacherPanel({
     for (const c of classGroups) {
       const uniqueMeetings = new Set<number>();
       for (const st of c.students) {
-        const recs = getAttendanceForEnrollment(st.id, st.programTitle);
+        const recs = getAttendanceForEnrollment(st.id);
         for (const r of recs) {
           uniqueMeetings.add(r.meetingNumber);
           totalRecords += 1;
@@ -654,7 +654,7 @@ export function TeacherPanel({
   const studentRates = useMemo(() => {
     const assignedStudents = classGroups.flatMap((c) => c.students);
     return assignedStudents.slice(0, 4).map((enr) => {
-      const recs = getAttendanceForEnrollment(enr.id, enr.programTitle);
+      const recs = getAttendanceForEnrollment(enr.id);
       const hadirCount = recs.filter((r) => r.status === "hadir").length;
       const rate = recs.length > 0 ? Math.round((hadirCount / recs.length) * 100) : 0;
       return { enr, rate, total: recs.length };
@@ -673,7 +673,7 @@ export function TeacherPanel({
     existing?: AttendanceRecord
   ) => {
     if (!existing) {
-      const studentRecs = getAttendanceForEnrollment(student.id, student.programTitle);
+      const studentRecs = getAttendanceForEnrollment(student.id);
       const missingPrev = getFirstMissingPreviousMeeting(meetingNumber, studentRecs);
       if (missingPrev !== null) {
         showToast(
@@ -727,7 +727,7 @@ export function TeacherPanel({
     reader.readAsDataURL(file);
   };
 
-  const handleSaveCellAttendance = (e: React.FormEvent) => {
+  const handleSaveCellAttendance = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cellModal) return;
     setCellFormError("");
@@ -741,10 +741,7 @@ export function TeacherPanel({
       return;
     }
     if (!cellModal.existing) {
-      const studentRecs = getAttendanceForEnrollment(
-        cellModal.student.id,
-        cellModal.student.programTitle
-      );
+      const studentRecs = getAttendanceForEnrollment(cellModal.student.id);
       const missingPrev = getFirstMissingPreviousMeeting(
         cellModal.meetingNumber,
         studentRecs
@@ -775,7 +772,12 @@ export function TeacherPanel({
       photoUrl: cellPhotoUrl || undefined,
     };
 
-    upsertSessionAttendance([record]);
+    try {
+      await upsertSessionAttendance([record]);
+    } catch (err) {
+      setCellFormError(getErrorMessage(err, "Presensi gagal disimpan ke database."));
+      return;
+    }
     onRefresh();
     const savedName = cellModal.student.student.fullName;
     const savedMeeting = cellModal.meetingNumber;
@@ -817,7 +819,6 @@ export function TeacherPanel({
         });
         return;
       }
-      resetUserPassword(session.email, currentPassword, newPassword);
       setPasswordMsg({
         type: "success",
         text: data.message || "Kata sandi berhasil diperbarui.",
@@ -826,15 +827,10 @@ export function TeacherPanel({
       setNewPassword("");
       setConfirmNewPassword("");
     } catch {
-      const res = resetUserPassword(session.email, currentPassword, newPassword);
-      if (res.ok) {
-        setPasswordMsg({ type: "success", text: res.message });
-        setCurrentPassword("");
-        setNewPassword("");
-        setConfirmNewPassword("");
-      } else {
-        setPasswordMsg({ type: "error", text: res.message });
-      }
+      setPasswordMsg({
+        type: "error",
+        text: "Tidak dapat terhubung ke server. Kata sandi belum diubah.",
+      });
     }
   };
 
@@ -853,7 +849,7 @@ export function TeacherPanel({
     };
 
     for (const st of cls.students) {
-      const recs = getAttendanceForEnrollment(st.id, st.programTitle);
+      const recs = getAttendanceForEnrollment(st.id);
       const found = recs.find((r) => r.meetingNumber === meetingNumber);
       if (found) {
         nextStatuses[st.id] = found.status;
@@ -886,7 +882,7 @@ export function TeacherPanel({
   const startNewSession = (cls: TeacherClassGroup, dateOverride?: string) => {
     let maxMeeting = 0;
     for (const st of cls.students) {
-      const recs = getAttendanceForEnrollment(st.id, st.programTitle);
+      const recs = getAttendanceForEnrollment(st.id);
       for (const r of recs) {
         if (r.meetingNumber > maxMeeting) maxMeeting = r.meetingNumber;
       }
@@ -962,7 +958,7 @@ export function TeacherPanel({
     ? activeClass.students.filter((st) => Boolean(statuses[st.id])).length
     : 0;
 
-  const handleSaveAttendance = (e: React.FormEvent) => {
+  const handleSaveAttendance = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
 
@@ -986,7 +982,7 @@ export function TeacherPanel({
 
     setSaving(true);
     const recordsToSave: AttendanceRecord[] = activeClass.students.map((st) => {
-      const existingRecs = getAttendanceForEnrollment(st.id, st.programTitle);
+      const existingRecs = getAttendanceForEnrollment(st.id);
       const existing = existingRecs.find(
         (r) => r.meetingNumber === sessionDraft.meetingNumber
       );
@@ -1010,16 +1006,19 @@ export function TeacherPanel({
       };
     });
 
-    upsertSessionAttendance(recordsToSave);
-    onRefresh();
-
-    setTimeout(() => {
+    try {
+      await upsertSessionAttendance(recordsToSave);
+    } catch (err) {
       setSaving(false);
-      setSessionDraft((prev) => (prev ? { ...prev, isNew: false } : null));
-      showToast(
-        `Presensi Pertemuan ${sessionDraft.meetingNumber} (${activeClass.programTitle}) tersimpan.`
-      );
-    }, 250);
+      setFormError(getErrorMessage(err, "Presensi gagal disimpan ke database."));
+      return;
+    }
+    onRefresh();
+    setSaving(false);
+    setSessionDraft((prev) => (prev ? { ...prev, isNew: false } : null));
+    showToast(
+      `Presensi Pertemuan ${sessionDraft.meetingNumber} (${activeClass.programTitle}) tersimpan.`
+    );
   };
 
   const navItems: { id: TeacherTab; label: string; icon: typeof BookOpen }[] = [
@@ -2032,7 +2031,7 @@ export function TeacherPanel({
                   >();
 
                   for (const st of detailClass.students) {
-                    const recs = getAttendanceForEnrollment(st.id, st.programTitle);
+                    const recs = getAttendanceForEnrollment(st.id);
                     for (const rec of recs) {
                       const curr = meetingMap.get(rec.meetingNumber) || {
                         meetingNumber: rec.meetingNumber,
@@ -2321,10 +2320,7 @@ export function TeacherPanel({
                                     </tr>
                                   ) : (
                                     detailClass.students.map((st, idx) => {
-                                      const recs = getAttendanceForEnrollment(
-                                        st.id,
-                                        st.programTitle
-                                      );
+                                      const recs = getAttendanceForEnrollment(st.id);
                                       const recsIn8 = recs.filter(
                                         (r) => r.meetingNumber >= 1 && r.meetingNumber <= 8
                                       );
@@ -2885,7 +2881,7 @@ export function TeacherPanel({
                           onClick={() => setTeacherCellModal(null)}
                         >
                           <form
-                            onSubmit={(e) => {
+                            onSubmit={async (e) => {
                               e.preventDefault();
                               if (isLocked) return;
                               setTCellFormError("");
@@ -2915,7 +2911,8 @@ export function TeacherPanel({
                                 );
                                 return;
                               }
-                              upsertTeacherAttendanceRecord({
+                              try {
+                                await upsertTeacherAttendanceRecord({
                                 id: `tatt-${teacherCellModal.cls.key}-m${teacherCellModal.meetingNumber}-${Date.now()}`,
                                 teacherEmail: session.email,
                                 classKey: teacherCellModal.cls.key,
@@ -2925,7 +2922,13 @@ export function TeacherPanel({
                                 status: tCellStatus,
                                 note: tCellNote.trim() || undefined,
                                 photoUrl: tCellPhotoUrl || undefined,
-                              });
+                                });
+                              } catch (err) {
+                                setTCellFormError(
+                                  getErrorMessage(err, "Presensi pengajar gagal disimpan ke database.")
+                                );
+                                return;
+                              }
                               const clsName = teacherCellModal.cls.programTitle;
                               const mNum = teacherCellModal.meetingNumber;
                               setTeacherCellModal(null);

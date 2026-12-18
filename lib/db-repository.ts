@@ -720,6 +720,7 @@ export async function dbGetEnrollments(parentEmail?: string): Promise<ParentEnro
     alamat: string | null;
     hubungan_wali: string | null;
     program: string | null;
+    tutor_utama: string | null;
     payment_id: string | null;
     pay_metode: string | null;
     pay_nominal: number | null;
@@ -734,7 +735,7 @@ export async function dbGetEnrollments(parentEmail?: string): Promise<ParentEnro
             s.tgl_lahir::text AS tgl_lahir, s.asal_sekolah, s.catatan AS catatan_siswa,
             o.orang_tua_id, o.nama_lengkap AS nama_ortu, o.email AS email_ortu,
             o.no_wa, o.alamat, o.hubungan_wali,
-            k.program,
+            k.program, tu.nama_tutor AS tutor_utama,
             pay.payment_id, pay.metode AS pay_metode, pay.nominal AS pay_nominal,
             pay.bukti_url AS pay_bukti_url, pay.bukti_nama_file AS pay_bukti_nama,
             pay.catatan AS pay_catatan, pay.waktu_kirim::text AS pay_waktu_kirim
@@ -742,6 +743,7 @@ export async function dbGetEnrollments(parentEmail?: string): Promise<ParentEnro
      JOIN public.siswa s ON s.student_code = p.student_code
      JOIN public.orang_tua o ON o.orang_tua_id = s.orang_tua_id
      LEFT JOIN public.kelas k ON k.kode_kelas = p.kode_kelas
+     LEFT JOIN public.tutor tu ON tu.tutor_id = k.tutor_utama_id
      LEFT JOIN public.pembayaran pay ON pay.enrollment_id = p.enrollment_id
      ${parentEmail ? "WHERE LOWER(o.email) = LOWER($1)" : ""}
      ORDER BY p.tgl_masuk DESC, p.enrollment_id DESC`,
@@ -763,6 +765,7 @@ export async function dbGetEnrollments(parentEmail?: string): Promise<ParentEnro
       programId: matchedProgram?.id ?? r.kode_kelas,
       programTitle: r.program || matchedProgram?.title || r.kode_kelas,
       programTag: matchedProgram?.tag ?? r.jenjang,
+      teacherName: r.tutor_utama ?? undefined,
       selectedSchedule:
         r.jadwal_pilihan ||
         matchedProgram?.scheduleOptions[0] ||
@@ -1136,10 +1139,24 @@ export async function dbGetAttendance(enrollmentId?: string): Promise<Attendance
     enrollmentId ? [enrollmentId] : []
   );
 
-  return rows.map((r, idx) => ({
+  // Nomor pertemuan dihitung per pendaftaran, urut dari tanggal sesi paling awal.
+  const meetingNumberById = new Map<number, number>();
+  const perEnrollment = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const list = perEnrollment.get(row.enrollment_id) ?? [];
+    list.push(row);
+    perEnrollment.set(row.enrollment_id, list);
+  }
+  for (const list of perEnrollment.values()) {
+    [...list]
+      .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.presensi_id - b.presensi_id)
+      .forEach((row, i) => meetingNumberById.set(row.presensi_id, i + 1));
+  }
+
+  return rows.map((r) => ({
     id: `db-att-${r.presensi_id}`,
     enrollmentId: r.enrollment_id,
-    meetingNumber: idx + 1,
+    meetingNumber: meetingNumberById.get(r.presensi_id) ?? 1,
     className: r.program || "Kelas Bimbel",
     sessionDate: r.tanggal,
     startTime: r.jam_mulai.slice(0, 5),

@@ -9,7 +9,6 @@ import {
   dbGetTeacherUsersAndTutors,
 } from "@/lib/db-repository";
 import { isDatabaseConfigured } from "@/lib/db";
-import { getServerStore, getServerStudentMeta } from "@/lib/server-store";
 
 export async function GET(request: Request) {
   if (!isDatabaseConfigured()) {
@@ -44,30 +43,11 @@ export async function GET(request: Request) {
         dbGetAllMapel(),
       ]);
 
-    const store = getServerStore();
-    const enrichedStudentRecap = studentRecap.map((row) => {
-      const meta = getServerStudentMeta(row.student_code);
-      const matchedEnrollment = store.enrollments.find(
-        (e) =>
-          (row.email_orang_tua &&
-            e.parentEmail.toLowerCase() === row.email_orang_tua.toLowerCase() &&
-            e.student.fullName.trim().toLowerCase() === row.nama_lengkap.trim().toLowerCase()) ||
-          e.student.fullName.trim().toLowerCase() === row.nama_lengkap.trim().toLowerCase()
-      );
-      return {
-        ...row,
-        tgl_lahir: row.tgl_lahir || meta?.birthDate || matchedEnrollment?.student.birthDate || "",
-        asal_sekolah: row.asal_sekolah || meta?.schoolName || matchedEnrollment?.student.schoolName || "",
-        no_wa: row.no_wa || meta?.phone || matchedEnrollment?.guardian.phone || "",
-        alamat: row.alamat || meta?.address || matchedEnrollment?.guardian.address || "",
-      };
-    });
-
     return NextResponse.json({
       source: "supabase",
       classes,
       classMonthlyRecap,
-      studentRecap: enrichedStudentRecap,
+      studentRecap,
       summary,
       analytics,
       tutors: teacherData.tutors,

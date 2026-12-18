@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { getServerStore, upsertServerTeacherAttendance } from "@/lib/server-store";
 import {
   dbGetTeacherAttendance,
   dbUpsertTeacherAttendance,
@@ -7,48 +6,54 @@ import {
 import { isDatabaseConfigured } from "@/lib/db";
 import type { TeacherAttendanceRecord } from "@/lib/parent-store";
 
+const DB_NOT_CONFIGURED = "Database belum dikonfigurasi. Presensi pengajar tidak dapat diakses.";
+
 export async function GET(request: Request) {
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json({ error: DB_NOT_CONFIGURED }, { status: 503 });
+  }
+
   const { searchParams } = new URL(request.url);
   const teacherEmail = searchParams.get("teacherEmail")?.trim().toLowerCase();
 
-  if (isDatabaseConfigured()) {
-    try {
-      const dbRecords = await dbGetTeacherAttendance();
-      const filtered = teacherEmail
-        ? dbRecords.filter((r) => r.teacherEmail.toLowerCase() === teacherEmail)
-        : dbRecords;
-      return NextResponse.json({ records: filtered, source: "supabase" });
-    } catch (err) {
-      console.error("[/api/teacher/attendance GET] DB fallback:", err);
-    }
+  try {
+    const dbRecords = await dbGetTeacherAttendance();
+    const records = teacherEmail
+      ? dbRecords.filter((r) => r.teacherEmail.toLowerCase() === teacherEmail)
+      : dbRecords;
+    return NextResponse.json({ records, source: "supabase" });
+  } catch (err) {
+    console.error("[/api/teacher/attendance GET] DB error:", err);
+    return NextResponse.json(
+      { error: "Gagal memuat presensi pengajar dari database." },
+      { status: 500 }
+    );
   }
-
-  const store = getServerStore();
-  const records = teacherEmail
-    ? store.teacherAttendance.filter((r) => r.teacherEmail.toLowerCase() === teacherEmail)
-    : store.teacherAttendance;
-
-  return NextResponse.json({ records, source: "fallback" });
 }
 
 export async function POST(request: Request) {
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json({ error: DB_NOT_CONFIGURED }, { status: 503 });
+  }
+
+  let body: { record?: TeacherAttendanceRecord };
   try {
-    const body = (await request.json()) as { record?: TeacherAttendanceRecord };
-    if (!body.record?.id || !body.record?.teacherEmail) {
-      return NextResponse.json({ error: "Data presensi pengajar tidak lengkap." }, { status: 400 });
-    }
-
-    if (isDatabaseConfigured()) {
-      try {
-        await dbUpsertTeacherAttendance(body.record);
-      } catch (err) {
-        console.error("[/api/teacher/attendance POST] DB fallback:", err);
-      }
-    }
-
-    const records = upsertServerTeacherAttendance(body.record);
-    return NextResponse.json({ records });
+    body = (await request.json()) as { record?: TeacherAttendanceRecord };
   } catch {
-    return NextResponse.json({ error: "Gagal menyimpan presensi pengajar." }, { status: 400 });
+    return NextResponse.json({ error: "Format permintaan tidak valid." }, { status: 400 });
+  }
+  if (!body.record?.id || !body.record?.teacherEmail) {
+    return NextResponse.json({ error: "Data presensi pengajar tidak lengkap." }, { status: 400 });
+  }
+
+  try {
+    await dbUpsertTeacherAttendance(body.record);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("[/api/teacher/attendance POST] DB error:", err);
+    return NextResponse.json(
+      { error: "Gagal menyimpan presensi pengajar ke database." },
+      { status: 500 }
+    );
   }
 }

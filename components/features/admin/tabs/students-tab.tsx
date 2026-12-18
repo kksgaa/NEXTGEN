@@ -16,6 +16,7 @@ import {
 import { useLockBodyScroll } from "@/lib/use-lock-body-scroll";
 import {
   deleteEnrollment,
+  getErrorMessage,
   getChildKey,
   getAllEnrollments,
   updateChildAndGuardianProfile,
@@ -98,7 +99,7 @@ const DB_STATUS_OPTIONS: { value: "aktif" | "berhenti" | "selesai_modul"; label:
 ];
 
 export function StudentsTab() {
-  const enrollments = useMemo(() => getAllEnrollments(), []);
+  const enrollments = getAllEnrollments();
   const [dbStudents, setDbStudents] = useState<DbStudentRecapRow[]>([]);
   const [dbClasses, setDbClasses] = useState<DbClassOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -149,8 +150,16 @@ export function StudentsTab() {
     if (showLoader) setLoading(true);
     try {
       const res = await fetch("/api/admin/overview", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setSaveMsg({
+          ok: false,
+          text:
+            (data && typeof data.error === "string" && data.error) ||
+            "Data siswa gagal dimuat dari database.",
+        });
+        return;
+      }
       if (data?.source === "supabase" && Array.isArray(data.studentRecap)) {
         setDbStudents(data.studentRecap);
       }
@@ -158,7 +167,10 @@ export function StudentsTab() {
         setDbClasses(data.classes);
       }
     } catch {
-      // Abaikan jika gagal memuat ulang
+      setSaveMsg({
+        ok: false,
+        text: "Tidak dapat terhubung ke server. Data siswa gagal dimuat.",
+      });
     } finally {
       setLoading(false);
     }
@@ -453,7 +465,7 @@ export function StudentsTab() {
     }
   };
 
-  const handleSaveEdit = (ev: React.FormEvent) => {
+  const handleSaveEdit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (!editTarget || !editStudent || !editGuardian) return;
 
@@ -472,7 +484,8 @@ export function StudentsTab() {
       return;
     }
 
-    updateChildAndGuardianProfile(
+    try {
+      await updateChildAndGuardianProfile(
       editTarget.parentEmail,
       editTarget.student.fullName,
       {
@@ -487,7 +500,14 @@ export function StudentsTab() {
         phone: editGuardian.phone.trim(),
         address: editGuardian.address.trim(),
       }
-    );
+      );
+    } catch (err) {
+      setSaveMsg({
+        ok: false,
+        text: getErrorMessage(err, "Data siswa gagal disimpan ke database."),
+      });
+      return;
+    }
 
     setSaveMsg({ ok: true, text: "Data siswa berhasil disimpan." });
     setEditTarget(null);
@@ -527,7 +547,7 @@ export function StudentsTab() {
             getChildKey(item.parentEmail, item.student.fullName) === deleteTarget.key
         );
         for (const item of matching) {
-          deleteEnrollment(item.id);
+          await deleteEnrollment(item.id);
         }
         setSaveMsg({
           ok: true,

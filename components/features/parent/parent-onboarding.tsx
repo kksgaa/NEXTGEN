@@ -29,6 +29,7 @@ import {
   type SessionUser,
   type StudentProfile,
   addParentEnrollment,
+  getErrorMessage,
   formatRupiah,
 } from "@/lib/parent-store";
 import { ProgramSelectSkeleton } from "@/components/ui/page-skeletons";
@@ -271,7 +272,7 @@ export function ParentOnboarding({
     setTimeout(() => setCopiedText(""), 2000);
   };
 
-  const handleSubmitEnrollment = (e: React.FormEvent) => {
+  const handleSubmitEnrollment = async (e: React.FormEvent) => {
     e.preventDefault();
     const nextErrors: Record<string, string> = {};
     if (!paymentMethod) {
@@ -334,11 +335,17 @@ export function ParentOnboarding({
       createdAt: now,
     };
 
-    addParentEnrollment(newEnrollment);
-    setTimeout(() => {
+    try {
+      await addParentEnrollment(newEnrollment);
+    } catch (err) {
       setSubmitting(false);
-      onComplete(newEnrollment);
-    }, 350);
+      setErrors({
+        submit: getErrorMessage(err, "Pendaftaran gagal disimpan. Silakan coba lagi."),
+      });
+      return;
+    }
+    setSubmitting(false);
+    onComplete(newEnrollment);
   };
 
   return (
@@ -1189,6 +1196,15 @@ export function ParentOnboarding({
                   className="w-full min-h-[44px] px-4 rounded-xl border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm"
                 />
               </div>
+
+              {errors.submit && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm font-medium text-danger"
+                >
+                  {errors.submit}
+                </p>
+              )}
 
               <div className="flex items-center justify-between gap-3">
                 <button

@@ -4,11 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, MoreVertical, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useLockBodyScroll } from "@/lib/use-lock-body-scroll";
-import {
-  BIMBEL_PROGRAMS,
-  getAllEnrollments,
-  getTeacherByProgramId,
-} from "@/lib/parent-store";
 
 type ClassStatus = "Aktif" | "Nonaktif";
 
@@ -61,38 +56,10 @@ function parseScheduleText(raw: string): ScheduleSlot {
   return { hari: hariMatched, jam_mulai: start, jam_selesai: end };
 }
 
-function buildFallbackClasses(): ClassCard[] {
-  const enrollments = getAllEnrollments();
-  const countMap = new Map<string, number>();
-  for (const e of enrollments) {
-    if (e.status !== "approved") continue;
-    const key = `${e.programId}__${e.selectedSchedule}`;
-    countMap.set(key, (countMap.get(key) || 0) + 1);
-  }
-  const map = new Map<string, ClassCard>();
-  for (const p of BIMBEL_PROGRAMS) {
-    for (const s of p.scheduleOptions) {
-      const key = `${p.id}__${s}`;
-      map.set(key, {
-        key,
-        programId: p.id,
-        programTitle: p.title,
-        rawProgram: p.title,
-        tipeLayanan: "Reguler",
-        schedules: [s],
-        teacher: getTeacherByProgramId(p.id),
-        primaryTutor: getTeacherByProgramId(p.id),
-        studentCount: countMap.get(key) || 0,
-        status: "Aktif",
-      });
-    }
-  }
-  return Array.from(map.values());
-}
-
 export function ClassesTab({ onRefresh }: { onRefresh: () => void }) {
   const [classGroups, setClassGroups] = useState<ClassCard[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [dbTutorNames, setDbTutorNames] = useState<string[]>([]);
   const [dbMapelList, setDbMapelList] = useState<
     { kode_mapel: string; nama_mapel: string; kategori_mapel: string }[]
@@ -102,11 +69,16 @@ export function ClassesTab({ onRefresh }: { onRefresh: () => void }) {
   const loadOverview = useCallback(async () => {
     try {
       const res = await fetch("/api/admin/overview", { cache: "no-store" });
-      const data = res.ok ? await res.json() : null;
-      if (!data || data.source !== "supabase") {
-        setClassGroups(buildFallbackClasses());
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || data.source !== "supabase") {
+        setClassGroups([]);
+        setLoadError(
+          (data && typeof data.error === "string" && data.error) ||
+            "Data kelas gagal dimuat dari database."
+        );
         return;
       }
+      setLoadError("");
       if (Array.isArray(data.tutors) && data.tutors.length > 0) {
         setDbTutorNames(
           (data.tutors as { nama_tutor: string }[]).map((t) => t.nama_tutor)
@@ -116,7 +88,7 @@ export function ClassesTab({ onRefresh }: { onRefresh: () => void }) {
         setDbMapelList(data.mapelList);
       }
       if (!Array.isArray(data.classes) || data.classes.length === 0) {
-        setClassGroups(buildFallbackClasses());
+        setClassGroups([]);
         return;
       }
       const progSet = new Set<string>();
@@ -166,7 +138,8 @@ export function ClassesTab({ onRefresh }: { onRefresh: () => void }) {
       setDbProgramNames(Array.from(progSet));
       setClassGroups(mapped);
     } catch {
-      setClassGroups(buildFallbackClasses());
+      setClassGroups([]);
+      setLoadError("Tidak dapat terhubung ke server. Data kelas gagal dimuat.");
     } finally {
       setLoading(false);
     }
@@ -238,10 +211,7 @@ export function ClassesTab({ onRefresh }: { onRefresh: () => void }) {
   }, [classGroups]);
 
   const teacherNames = useMemo(() => {
-    const base =
-      dbTutorNames.length > 0
-        ? dbTutorNames
-        : BIMBEL_PROGRAMS.map((p) => getTeacherByProgramId(p.id));
+    const base = dbTutorNames;
     const fromClasses = classGroups.map((c) => c.primaryTutor || c.teacher).filter(Boolean);
     return Array.from(new Set([...base, ...fromClasses]));
   }, [dbTutorNames, classGroups]);
@@ -422,15 +392,21 @@ export function ClassesTab({ onRefresh }: { onRefresh: () => void }) {
           { method: "DELETE" }
         );
         if (!res.ok) {
+          const json = (await res.json().catch(() => ({}))) as { error?: string };
+          setLoadError(json.error || "Kelas gagal dihapus dari database.");
           setDeleteTarget(null);
           return;
         }
+        setLoadError("");
         await loadOverview();
       } else {
         setClassGroups((prev) => prev.filter((item) => item.key !== deleteTarget.key));
       }
       setDeleteTarget(null);
       onRefresh();
+    } catch {
+      setLoadError("Tidak dapat terhubung ke server. Kelas belum dihapus.");
+      setDeleteTarget(null);
     } finally {
       setDeleting(false);
     }
@@ -456,6 +432,14 @@ export function ClassesTab({ onRefresh }: { onRefresh: () => void }) {
 
   return (
     <div className="space-y-5">
+      {loadError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm font-medium text-danger"
+        >
+          {loadError}
+        </p>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="rounded-xl bg-primary-soft/70 border border-primary/20 px-4 py-3 text-xs sm:text-sm text-ink">
           Rangkaian kelas aktif berdasarkan program bimbel NextGen.
@@ -687,10 +671,7 @@ export function ClassesTab({ onRefresh }: { onRefresh: () => void }) {
                     className="w-full h-[42px] px-3 rounded-xl border border-border text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
                   <datalist id="db-program-list">
-                    {(dbProgramNames.length > 0
-                      ? dbProgramNames
-                      : BIMBEL_PROGRAMS.map((p) => p.title)
-                    ).map((p) => (
+                    {dbProgramNames.map((p) => (
                       <option key={p} value={p} />
                     ))}
                   </datalist>

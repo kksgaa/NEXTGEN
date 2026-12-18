@@ -28,6 +28,7 @@ export default function ParentPage() {
   const [addingClassForChild, setAddingClassForChild] =
     useState<ParentEnrollment | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const [prefillProgramId] = useState<string>(() => {
@@ -41,18 +42,28 @@ export default function ParentPage() {
     return params.get("level") ?? "";
   });
 
+  // Semua data pendaftaran diambil dari database lewat API (tanpa localStorage).
   const loadData = useCallback(async () => {
     let currentSession = getSession();
     if (!currentSession || currentSession.role !== "parent") {
       currentSession = await restoreSessionFromCookie("parent");
     } else {
-      syncSessionCookie(currentSession);
+      void syncSessionCookie(currentSession);
     }
     if (!currentSession || currentSession.role !== "parent") {
       router.replace("/login");
       return;
     }
     setSession(currentSession);
+
+    const result = await syncStoreFromBackend({ parentEmail: currentSession.email });
+    if (!result.ok) {
+      setLoadError(result.error ?? "Gagal memuat data dari database.");
+      setLoading(false);
+      return;
+    }
+    setLoadError("");
+
     const items = getParentEnrollments(currentSession.email);
     setEnrollments(items);
 
@@ -65,13 +76,11 @@ export default function ParentPage() {
   }, [router]);
 
   const handleRefreshStatus = useCallback(async () => {
-    await syncStoreFromBackend();
     await loadData();
   }, [loadData]);
 
   useEffect(() => {
     void loadData();
-    void syncStoreFromBackend().then(() => void loadData());
   }, [loadData]);
 
   const handleRequestLogout = () => {
@@ -87,6 +96,41 @@ export default function ParentPage() {
 
   if (loading || !session) {
     return <PortalPageSkeleton />;
+  }
+
+  if (loadError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6 bg-background">
+        <div className="max-w-md w-full bg-white rounded-2xl border border-border p-6 text-center shadow-xs">
+          <h1 className="text-lg font-bold text-foreground mb-2">Data belum dapat dimuat</h1>
+          <p className="text-sm text-muted-foreground mb-5">{loadError}</p>
+          <div className="flex gap-3 justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                void loadData();
+              }}
+              className="px-4 py-2 rounded-xl bg-primary text-white text-sm font-semibold"
+            >
+              Coba lagi
+            </button>
+            <button
+              type="button"
+              onClick={handleRequestLogout}
+              className="px-4 py-2 rounded-xl border border-border text-sm font-semibold"
+            >
+              Keluar
+            </button>
+          </div>
+        </div>
+        <LogoutConfirmModal
+          open={showLogoutConfirm}
+          onCancel={() => setShowLogoutConfirm(false)}
+          onConfirm={handleConfirmLogout}
+        />
+      </div>
+    );
   }
 
   const hasApprovedChild = enrollments.some((e) => e.status === "approved");
