@@ -329,6 +329,53 @@ Data resmi dari `BIMBEL_PROGRAMS` di `lib/parent-store.ts`:
 - Instance PostgreSQL atau Supabase yang sudah memiliki skema tabel dasar dan view analitik NextGen
 - API key Google Gemini (opsional, chatbot tetap berjalan lewat fallback FAQ jika dikosongkan)
 
+### Langkah-Langkah Setup
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+
+2. **Buat file `.env.local` di root proyek:**
+   ```env
+   # Koneksi PostgreSQL Supabase (encode karakter khusus pada password jika ada)
+   DATABASE_URL="postgresql://postgres.<project-ref>:<password>@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres"
+
+   # API Key Google Gemini untuk chatbot Nexplore
+   GEMINI_API_KEY="your-gemini-api-key"
+   ```
+
+3. **Siapkan skema database Supabase:**
+   - Pastikan tabel inti (`users`, `orang_tua`, `siswa`, `pendaftaran`, `kelas`, `mapel`, `kelas_mapel`, `jadwal`, `sesi`, `presensi`, `tutor`) serta view rekap (`vw_rekap_kehadiran_kelas_bulan`, `vw_rekap_kehadiran_siswa`) sudah tersedia di schema `public`.
+   - Jalankan skrip migrasi tambahan di [supabase/migrations/20261215_sync_web_features.sql](supabase/migrations/20261215_sync_web_features.sql) melalui SQL Editor Supabase untuk menambahkan tabel `public.pembayaran` serta kolom autentikasi/profil yang dibutuhkan aplikasi web.
+
+---
+
+## Cara Menjalankan Aplikasi
+
+### Mode Development
+```bash
+npm run dev
+```
+Buka browser dan akses `http://localhost:3000`.
+
+### Cek Koneksi Database
+Setelah server berjalan, Anda dapat memverifikasi koneksi PostgreSQL dan daftar tabel `public` melalui endpoint:
+```text
+GET http://localhost:3000/api/health/db
+```
+
+### Mode Production
+```bash
+npm run build
+npm run start
+```
+
+### Pemeriksaan Kode (TypeScript & Lint)
+```bash
+npx tsc --noEmit
+npm run lint
+```
+
 ## Catatan Teknis dan Keterbatasan Saat Ini
 
 - **Skema dasar database**: File `supabase/migrations/20261215_sync_web_features.sql` bersifat inkremental (`ALTER TABLE` dan `CREATE TABLE pembayaran`). Skema awal untuk tabel `users`, `orang_tua`, `siswa`, `tutor`, `kelas`, `mapel`, `kelas_mapel`, `jadwal`, `pendaftaran`, `sesi`, `presensi`, serta dua view (`vw_rekap_kehadiran_kelas_bulan` dan `vw_rekap_kehadiran_siswa`) harus sudah tersedia terlebih dahulu di database.
