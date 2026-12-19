@@ -1,4 +1,4 @@
-# NextGen
+<img width="960" height="481" alt="login" src="https://github.com/user-attachments/assets/9f342fdc-e4d6-4ae3-9951-1e67d11018d5" /># NextGen
 Platform web bimbingan belajar tatap muka untuk NextGen Academy di Samarinda, Kalimantan Timur. Aplikasi ini menggabungkan halaman profil publik, asisten AI berbasis Gemini, alur pendaftaran daring, dan tiga portal terpisah untuk Orang Tua, Pengajar, serta Pengelola.
 
 ## Identitas Proyek
@@ -36,11 +36,58 @@ Platform web bimbingan belajar tatap muka untuk NextGen Academy di Samarinda, Ka
 ## Fitur Utama
 
 - **Halaman Publik (`/`)**: Profil lembaga, daftar program dan jenjang, fasilitas, jadwal dan peta lokasi, FAQ berkategori, serta widget chatbot AI.
+<img width="960" height="480" alt="Landing-page-hero" src="https://github.com/user-attachments/assets/b6e1e146-b745-4aa2-b34b-33f0cdaac222" />
+
+<img width="960" height="480" alt="landing-page-tentang" src="https://github.com/user-attachments/assets/f7caade8-8248-41d5-9b8e-7b702e30b46b" />
+
+<img width="960" height="481" alt="landing-page-program" src="https://github.com/user-attachments/assets/86186fc6-2a2c-4925-a452-e636111d9a7d" />
+
+<img width="960" height="481" alt="landing-page-jadwallokasi" src="https://github.com/user-attachments/assets/2938d123-5289-4dbe-993c-088e263fe989" />
+
+<img width="960" height="479" alt="landing-page-faq" src="https://github.com/user-attachments/assets/fe1fb2f3-11c5-4323-9049-bde765039d08" />
+
 - **Autentikasi Multi-Peran (`/login`, `/register`)**: Masuk dan daftar untuk peran Orang Tua, Pengajar, dan Pengelola dalam satu antarmuka slider. Akun Pengajar baru masuk status menunggu persetujuan Pengelola sebelum mengakses panel.
+
+<img width="960" height="479" alt="halaman-register" src="https://github.com/user-attachments/assets/658b2f1b-bdac-4006-bde3-9a6aa6e31b3d" />
+
+<img width="960" height="481" alt="login" src="https://github.com/user-attachments/assets/53e90692-125d-41fd-ac52-ce5eaaeadb69" />
+
 - **Portal Orang Tua (`/parent`)**: Onboarding pendaftaran 3 langkah, unggah bukti pembayaran (Transfer Bank, QRIS, atau Cash), pemantauan status persetujuan, tambah anak, tambah kelas untuk anak yang terdaftar, unggah ulang bukti bayar, serta pemantauan jadwal dan presensi anak.
+
+<img width="1920" height="960" alt="image" src="https://github.com/user-attachments/assets/9b90ee63-cf8d-45cb-8e9d-6f6016fe069d" />
+
+<img width="1920" height="963" alt="image" src="https://github.com/user-attachments/assets/6460af38-0254-4e69-8a35-b48342714803" />
+
+<img width="1920" height="955" alt="image" src="https://github.com/user-attachments/assets/f939937d-537b-499a-9982-c7a310358d19" />
+
+<img width="1920" height="959" alt="image" src="https://github.com/user-attachments/assets/38b5bab5-1936-4712-80ca-f2450a25f6f7" />
+
+<img width="1920" height="961" alt="image" src="https://github.com/user-attachments/assets/a800c8bf-5619-4b9f-a544-1fa266b2db77" />
+
 - **Portal Pengajar (`/teacher`)**: Validasi status akun secara langsung (menunggu, ditolak, dinonaktifkan, atau terhapus), kalender mengajar, pengelolaan kelas dan presensi siswa (Hadir, Izin, Sakit, Alpa) beserta materi dan foto, serta presensi pengajar.
+<img width="1920" height="963" alt="image" src="https://github.com/user-attachments/assets/f04c43eb-e8b7-4c8c-8398-e22ad51aa04e" />
+
+<img width="1920" height="956" alt="image" src="https://github.com/user-attachments/assets/00ad129c-76fc-41f2-af7d-ce983f4d1824" />
+
+<img width="1920" height="953" alt="image" src="https://github.com/user-attachments/assets/1096fdce-f277-4fa2-bd09-84d51794c0dc" />
+
 - **Portal Pengelola (`/admin`)**: Dashboard analitik berbasis grafik, verifikasi pendaftaran dan pembayaran, manajemen data siswa, manajemen kelas dan jadwal, kalender jadwal lembaga, serta persetujuan dan pengelolaan akun pengajar.
+<img width="960" height="480" alt="halaman-pengelola" src="https://github.com/user-attachments/assets/8a3c40f3-3449-4bb1-b9e4-4de15bd51e86" />
+
+<img width="1920" height="952" alt="image" src="https://github.com/user-attachments/assets/1b12889f-0c54-46ca-b825-1aca58aa31e6" />
+
+<img width="1920" height="959" alt="image" src="https://github.com/user-attachments/assets/9166b078-1ebb-4685-926d-83767ac43836" />
+
+<img width="1920" height="956" alt="image" src="https://github.com/user-attachments/assets/2a89087f-476d-4493-9022-c908d4fffacb" />
+
+<img width="1920" height="965" alt="image" src="https://github.com/user-attachments/assets/3e1e6572-6968-495f-bde7-56a29ea6ab28" />
+
+<img width="1920" height="963" alt="image" src="https://github.com/user-attachments/assets/de4e1d5b-e6b9-4976-acac-18c49e572476" />
+
 - **Asisten Virtual NextGen (`/api/chat`)**: Chatbot mengambang dengan visual WebGL orb yang menjawab pertanyaan seputar program, biaya, jadwal, fasilitas, dan kontak berdasarkan sumber data resmi.
+<img width="960" height="480" alt="nexplore" src="https://github.com/user-attachments/assets/65f25030-1aad-4a18-9308-a1e287f81b7a" />
+
+<img width="1920" height="960" alt="image" src="https://github.com/user-attachments/assets/6abd5a3f-6049-4070-80f1-935e1405572e" />
 
 ## Arsitektur dan Teknologi
 
