@@ -14,7 +14,7 @@ ALTER TABLE public.orang_tua
 
 -- 3. Kolom profil lengkap pada public.siswa
 ALTER TABLE public.siswa
-  ADD COLUMN IF NOT EXISTS tgl_lahir date,
+  ADD COLUMN IF NOT EXISTS tgl_la chir date,
   ADD COLUMN IF NOT EXISTS asal_sekolah text,
   ADD COLUMN IF NOT EXISTS catatan text;
 

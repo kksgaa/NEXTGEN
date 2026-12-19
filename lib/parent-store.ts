@@ -530,12 +530,31 @@ export async function updateChildAndGuardianProfile(
     }),
     "Gagal menyimpan data siswa dan wali ke database."
   );
+  const emailLower = parentEmail.trim().toLowerCase();
   const targetKey = getChildKey(parentEmail, previousStudentName);
-  cache.enrollments = cache.enrollments.map((item) =>
-    getChildKey(item.parentEmail, item.student.fullName) === targetKey
-      ? { ...item, student: { ...updatedStudent }, guardian: { ...updatedGuardian } }
-      : item
-  );
+  cache.enrollments = cache.enrollments.map((item) => {
+    if (getChildKey(item.parentEmail, item.student.fullName) === targetKey) {
+      return { ...item, student: { ...updatedStudent }, guardian: { ...updatedGuardian } };
+    }
+    if (item.parentEmail.trim().toLowerCase() === emailLower) {
+      return { ...item, guardian: { ...updatedGuardian } };
+    }
+    return item;
+  });
+
+  const currentSession = getSession();
+  const nextParentName = updatedGuardian.fullName.trim();
+  if (
+    currentSession &&
+    currentSession.email.trim().toLowerCase() === emailLower &&
+    nextParentName &&
+    currentSession.name !== nextParentName
+  ) {
+    const nextSession: SessionUser = { ...currentSession, name: nextParentName };
+    setSession(nextSession);
+    await syncSessionCookie(nextSession);
+  }
+
   return cache.enrollments;
 }
 

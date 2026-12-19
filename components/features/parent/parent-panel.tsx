@@ -63,7 +63,7 @@ interface ParentPanelProps {
   onSelectEnrollment: (id: string) => void;
   onAddChild: () => void;
   onAddClassForChild: (childSample: ParentEnrollment) => void;
-  onRefresh: () => void;
+  onRefresh: () => void | Promise<void>;
   onLogout: () => void;
 }
 
@@ -376,7 +376,7 @@ export function ParentPanel({
       type: "success",
       text: "Data siswa dan wali berhasil diperbarui.",
     });
-    onRefresh();
+    await onRefresh();
   };
 
   const handleReuploadFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

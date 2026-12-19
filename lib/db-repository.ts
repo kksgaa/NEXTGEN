@@ -1052,12 +1052,19 @@ export async function dbUpdateProfile(
            hubungan_wali = COALESCE(NULLIF($4, ''), hubungan_wali)
        WHERE LOWER(email) = LOWER($5)`,
       [
-        guardian.fullName,
+        guardian.fullName.trim(),
         guardian.phone || "",
         guardian.address || "",
         guardian.relationship || "",
         parentEmail.trim(),
       ]
+    );
+
+    await client.query(
+      `UPDATE public.users
+       SET nama_lengkap = $1
+       WHERE LOWER(email) = LOWER($2) AND role = 'orang_tua'`,
+      [guardian.fullName.trim(), parentEmail.trim()]
     );
 
     const dbJenjang = mapAppJenjangToDb(student.level);

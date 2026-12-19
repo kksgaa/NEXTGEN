@@ -7,6 +7,7 @@ import {
   getParentEnrollments,
   getSession,
   restoreSessionFromCookie,
+  setSession as saveSession,
   syncSessionCookie,
   syncStoreFromBackend,
   type ParentEnrollment,
@@ -65,6 +66,16 @@ export default function ParentPage() {
     setLoadError("");
 
     const items = getParentEnrollments(currentSession.email);
+    const syncedGuardianName = items[0]?.guardian?.fullName?.trim();
+    if (syncedGuardianName && syncedGuardianName !== currentSession.name) {
+      const updatedSession: SessionUser = {
+        ...currentSession,
+        name: syncedGuardianName,
+      };
+      saveSession(updatedSession);
+      void syncSessionCookie(updatedSession);
+      setSession(updatedSession);
+    }
     setEnrollments(items);
 
     setSelectedEnrollmentId((prev) => {
