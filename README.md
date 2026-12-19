@@ -32,6 +32,8 @@ Platform web bimbingan belajar tatap muka untuk NextGen Academy di Samarinda, Ka
 - [Endpoint API](#endpoint-api)
 - [User Interface dan Sistem Desain](#user-interface-dan-sistem-desain)
 - [Program Belajar](#program-belajar)
+- [Instalasi dan Konfigurasi Lokal](#instalasi-dan-konfigurasi-lokal)
+- [Cara Menjalankan Aplikasi](#cara-menjalankan-aplikasi)
 - [Catatan Teknis dan Keterbatasan Saat Ini](#catatan-teknis-dan-keterbatasan-saat-ini)
 - [Kontak dan Jam Operasional](#kontak-dan-jam-operasional)
 
@@ -54,7 +56,7 @@ Platform web bimbingan belajar tatap muka untuk NextGen Academy di Samarinda, Ka
 
 <img width="960" height="481" alt="login" src="https://github.com/user-attachments/assets/53e90692-125d-41fd-ac52-ce5eaaeadb69" />
 
-- **Portal Orang Tua (`/parent`)**: Onboarding pendaftaran 3 langkah, unggah bukti pembayaran (Transfer Bank, QRIS, atau Cash), pemantauan status persetujuan, tambah anak, tambah kelas untuk anak yang terdaftar, unggah ulang bukti bayar, serta pemantauan jadwal dan presensi anak.
+- **Portal Orang Tua (`/parent`)**: Onboarding pendaftaran 3 langkah, unggah bukti pembayaran (Transfer Bank, QRIS, atau Cash), pemantauan status persetujuan, tambah anak, tambah kelas untuk anak yang terdaftar, unggah ulang bukti bayar, pembaruan **Data Siswa & Wali** yang otomatis tersinkronisasi ke database (`orang_tua`, `siswa`, `users`), cookie sesi, serta tampilan Dashboard, dan pemantauan jadwal serta presensi anak.
 
 <img width="1920" height="960" alt="image" src="https://github.com/user-attachments/assets/9b90ee63-cf8d-45cb-8e9d-6f6016fe069d" />
 
@@ -66,7 +68,7 @@ Platform web bimbingan belajar tatap muka untuk NextGen Academy di Samarinda, Ka
 
 <img width="1920" height="961" alt="image" src="https://github.com/user-attachments/assets/a800c8bf-5619-4b9f-a544-1fa266b2db77" />
 
-- **Portal Pengajar (`/teacher`)**: Validasi status akun secara langsung (menunggu, ditolak, dinonaktifkan, atau terhapus), kalender mengajar, pengelolaan kelas dan presensi siswa (Hadir, Izin, Sakit, Alpa) beserta materi dan foto, serta presensi pengajar.
+- **Portal Pengajar (`/teacher`)**: Validasi status akun secara langsung (menunggu, ditolak, dinonaktifkan, atau terhapus), kalender mengajar (mode Hari 24 jam, Pekan, dan Bulan), pengelolaan kelas dan presensi siswa berurutan per pertemuan (Hadir, Izin, Sakit, Alpa) beserta materi dan foto, serta presensi pengajar.
 <img width="1920" height="963" alt="image" src="https://github.com/user-attachments/assets/f04c43eb-e8b7-4c8c-8398-e22ad51aa04e" />
 
 <img width="1920" height="956" alt="image" src="https://github.com/user-attachments/assets/00ad129c-76fc-41f2-af7d-ce983f4d1824" />
@@ -122,14 +124,22 @@ Konfigurasi inti pada `next.config.ts`:
 ├── app/
 │   ├── (auth)/
 │   │   ├── layout.tsx
+│   │   ├── loading.tsx
 │   │   ├── login/page.tsx
 │   │   └── register/page.tsx
-│   ├── admin/page.tsx
-│   ├── parent/page.tsx
-│   ├── teacher/page.tsx
+│   ├── admin/
+│   │   ├── loading.tsx
+│   │   └── page.tsx
+│   ├── parent/
+│   │   ├── loading.tsx
+│   │   └── page.tsx
+│   ├── teacher/
+│   │   ├── loading.tsx
+│   │   └── page.tsx
 │   ├── api/
 │   ├── globals.css
 │   ├── layout.tsx
+│   ├── loading.tsx
 │   └── page.tsx
 ├── components/
 │   ├── features/
@@ -171,8 +181,6 @@ Konfigurasi inti pada `next.config.ts`:
 │   ├── use-lock-body-scroll.ts
 │   └── utils.ts
 ├── public/assets/
-├── supabase/migrations/
-│   └── 20261215_sync_web_features.sql
 ├── eslint.config.mjs
 ├── next.config.ts
 ├── package.json
@@ -197,13 +205,13 @@ Query pada `lib/db-repository.ts` mengakses 12 tabel dan 2 view pada schema `pub
 - **Tabel**: `users`, `orang_tua`, `siswa`, `tutor`, `kelas`, `mapel`, `kelas_mapel`, `jadwal`, `pendaftaran`, `pembayaran`, `sesi`, `presensi`
 - **View analitik**: `vw_rekap_kehadiran_kelas_bulan`, `vw_rekap_kehadiran_siswa`
 
-File migrasi `supabase/migrations/20261215_sync_web_features.sql` menambahkan:
+Penyesuaian skema tambahan pada Supabase mencakup:
 
 - Kolom pada `public.users`: `password_hash`, `status_verifikasi`, `catatan_penolakan`
 - Kolom pada `public.orang_tua`: `no_wa`, `alamat`, `hubungan_wali` (default `'Wali'`)
 - Kolom pada `public.siswa`: `tgl_lahir`, `asal_sekolah`, `catatan`
 - Kolom pada `public.pendaftaran`: `jadwal_pilihan`, `catatan_admin`
-- Tabel baru `public.pembayaran` dengan constraint unik pada `enrollment_id`, kolom `metode` (`transfer`, `qris`, `cash`), `status` (`pending`, `verified`, `rejected`), serta index `idx_pembayaran_enrollment_id`
+- Tabel `public.pembayaran` dengan constraint unik pada `enrollment_id`, kolom `metode` (`transfer`, `qris`, `cash`), `status` (`pending`, `verified`, `rejected`), serta index `idx_pembayaran_enrollment_id`
 
 ### 2. Autentikasi, Kata Sandi, dan Sesi
 
@@ -224,7 +232,7 @@ Endpoint `POST /api/chat` mengintegrasikan `@google/generative-ai` dengan mekani
 
 ### 4. Strategi Fallback Data
 
-- **Data bisnis** (`/api/enrollments`, `/api/attendance`, `/api/teacher/attendance`, `/api/admin/overview`, `/api/admin/classes`, `/api/admin/students`): Wajib menggunakan PostgreSQL dan mengembalikan HTTP `503` jika `DATABASE_URL` belum dikonfigurasi.
+- **Data bisnis** (`/api/enrollments`, `/api/enrollments/profile`, `/api/attendance`, `/api/teacher/attendance`, `/api/admin/overview`, `/api/admin/classes`, `/api/admin/students`): Wajib menggunakan PostgreSQL dan mengembalikan HTTP `503` jika `DATABASE_URL` belum dikonfigurasi.
 - **Program belajar** (`/api/programs`): Memakai database jika tersedia, lalu fallback ke konstanta `BIMBEL_PROGRAMS`.
 - **Autentikasi dan status pengajar** (`/api/auth/login`, `/api/auth/register`, `/api/teacher/status`, `/api/admin/teachers`): Memiliki fallback memori sementara via `lib/server-store.ts` saat database tidak aktif.
 
@@ -236,7 +244,7 @@ Endpoint `POST /api/chat` mengintegrasikan `@google/generative-ai` dengan mekani
 
 ## Endpoint API
 
-Tersedia 18 Route Handlers di bawah `app/api/`:
+Tersedia 19 Route Handlers di bawah `app/api/`:
 
 | Endpoint | Method | Fungsi |
 | --- | --- | --- |
@@ -249,7 +257,8 @@ Tersedia 18 Route Handlers di bawah `app/api/`:
 | `/api/auth/session` | `GET`, `POST` | Membaca/memverifikasi ulang sesi ke database atau menyinkronkan cookie sesi |
 | `/api/auth/change-password` | `POST` | Mengganti kata sandi pengguna berdasarkan sesi cookie aktif |
 | `/api/enrollments` | `GET`, `POST` | Mengambil daftar pendaftaran (opsional filter `parentEmail`) atau membuat pendaftaran baru |
-| `/api/enrollments/[id]` | `PATCH`, `DELETE` | Memperbarui status pendaftaran, unggah ulang bukti pembayaran, perbarui profil, atau hapus pendaftaran |
+| `/api/enrollments/profile` | `PATCH` | Memperbarui data diri siswa dan wali (`public.siswa`, `public.orang_tua`, dan `public.users`) secara transaksi |
+| `/api/enrollments/[id]` | `PATCH`, `DELETE` | Memperbarui status pendaftaran, unggah ulang bukti pembayaran, atau hapus pendaftaran |
 | `/api/attendance` | `GET`, `POST` | Mengambil atau menyimpan (`upsert`) data presensi siswa |
 | `/api/teacher/classes` | `GET` | Mengambil daftar kelas, jadwal, mapel, dan siswa untuk pengajar berdasarkan email |
 | `/api/teacher/attendance` | `GET`, `POST` | Mengambil atau menyimpan presensi pengajar |
@@ -280,7 +289,7 @@ Tersedia 18 Route Handlers di bawah `app/api/`:
 - **Heading (`h1` hingga `h6`)**: `Poppins` (weight 400, 500, 600, 700)
 - **Body**: `Inter`
 - **Utilitas latar**: `.bg-nextgen-soft-a`, `.bg-nextgen-soft-b`, `.bg-nextgen-panel` (radial gradient biru dan oranye lembut)
-- **Scrolling & UX**: `LenisProvider` pada halaman publik dan `PanelSmoothScroll` yang otomatis beralih ke scroll native pada layar kecil (`< 1024px`) atau perangkat sentuh (`pointer: coarse`), ditambah `useLockBodyScroll` saat dialog terbuka dan skeleton loader (`page-skeletons.tsx`).
+- **Scrolling & UX**: `LenisProvider` pada halaman publik dan `PanelSmoothScroll` yang otomatis beralih ke scroll native pada layar kecil (`< 1024px`) atau perangkat sentuh (`pointer: coarse`), ditambah `useLockBodyScroll` saat dialog terbuka dan skeleton loader (`page-skeletons.tsx` serta `loading.tsx` di setiap rute utama).
 - **Scrollbar**: Disembunyikan secara global dengan `scrollbar-width: none` dan `::-webkit-scrollbar`.
 
 ### Rincian Halaman dan Panel
@@ -298,14 +307,14 @@ Tersedia 18 Route Handlers di bawah `app/api/`:
 - **Portal Orang Tua (`/parent`)**:
   - Alur `ParentOnboarding` 3 langkah: `Pilih Bimbel`, `Data Diri`, dan `Pembayaran` (Transfer Bank, QRIS, atau Cash). Unggahan bukti pembayaran menerima `image/jpeg`, `image/png`, atau `image/webp` dengan batas ukuran `2 MB`.
   - `PendingApprovalView` tampil otomatis selama belum ada pendaftaran yang disetujui Pengelola.
-  - `ParentPanel` memiliki 5 tab: `Dashboard`, `Jadwal Bimbel` (mode `Hari`, `Pekan`, `Bulan`), `Kelas Bimbel`, `Data Siswa & Wali`, dan `Status Pembayaran`.
+  - `ParentPanel` memiliki 5 tab: `Dashboard`, `Jadwal Bimbel` (mode `Hari`, `Pekan`, `Bulan`), `Kelas Bimbel`, `Data Siswa & Wali` (terintegrasi penuh dengan database & sesi aktif), dan `Status Pembayaran`.
 - **Portal Pengajar (`/teacher`)**:
   - Menjaga akses berdasarkan status aktif akun secara otomatis saat halaman dibuka, jendela difokuskan ulang, atau tombol cek status diklik. Jika akun sudah dihapus dari database, sesi langsung dibersihkan dan pengguna diarahkan ke `/login`.
-  - `TeacherPanel` memiliki 3 tab: `Kalender Mengajar` (mode `Hari`, `Pekan`, `Bulan`), `Kelas Mengajar`, dan `Presensi Pengajar`.
+  - `TeacherPanel` memiliki 3 tab: `Kalender Mengajar` (mode `Hari`, `Pekan`, `Bulan`), `Kelas Mengajar`, dan `Presensi Pengajar` (dengan validasi pengisian pertemuan secara berurutan).
 - **Portal Pengelola (`/admin`)**:
   - `AdminPanel` memiliki 6 tab:
     1. `Dashboard Rekap`: Grafik Recharts (`BarChart`, `LineChart`, `PieChart`) untuk Tingkat Kehadiran Siswa per Program, Persentase Status Kehadiran Siswa, Jumlah Siswa Aktif per Jenjang, Tren Kehadiran Siswa per Bulan, Distribusi Status Pendaftaran per Program, dan Rekap Kehadiran Kelas per Bulan.
-    2. `Verifikasi Pendaftaran`: Persetujuan, penolakan, penghapusan, dan penambahan pendaftaran manual.
+    2. `Verifikasi Pendaftaran`: Persetujuan, penolakan dengan alasan wajib, penghapusan, dan penambahan pendaftaran manual.
     3. `Data Siswa`: Pembaruan dan penghapusan data siswa.
     4. `Kelas & Program`: Penambahan, perubahan, dan penghapusan kelas beserta mapel dan jadwal sesi.
     5. `Kalender Jadwal`: Visualisasi jadwal dalam mode `Hari`, `Pekan`, dan `Bulan`.
@@ -331,56 +340,14 @@ Data resmi dari `BIMBEL_PROGRAMS` di `lib/parent-store.ts`:
 - Instance PostgreSQL atau Supabase yang sudah memiliki skema tabel dasar dan view analitik NextGen
 - API key Google Gemini (opsional, chatbot tetap berjalan lewat fallback FAQ jika dikosongkan)
 
-### Langkah-Langkah Setup
-1. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-2. **Buat file `.env.local` di root proyek:**
-   ```env
-   # Koneksi PostgreSQL Supabase (encode karakter khusus pada password jika ada)
-   DATABASE_URL="postgresql://postgres.<project-ref>:<password>@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres"
-
-   # API Key Google Gemini untuk chatbot Nexplore
-   GEMINI_API_KEY="your-gemini-api-key"
-   ```
 
 3. **Siapkan skema database Supabase:**
-   - Pastikan tabel inti (`users`, `orang_tua`, `siswa`, `pendaftaran`, `kelas`, `mapel`, `kelas_mapel`, `jadwal`, `sesi`, `presensi`, `tutor`) serta view rekap (`vw_rekap_kehadiran_kelas_bulan`, `vw_rekap_kehadiran_siswa`) sudah tersedia di schema `public`.
-   - Jalankan skrip migrasi tambahan di [supabase/migrations/20261215_sync_web_features.sql](supabase/migrations/20261215_sync_web_features.sql) melalui SQL Editor Supabase untuk menambahkan tabel `public.pembayaran` serta kolom autentikasi/profil yang dibutuhkan aplikasi web.
+   - Pastikan tabel inti (`users`, `orang_tua`, `siswa`, `pendaftaran`, `pembayaran`, `kelas`, `mapel`, `kelas_mapel`, `jadwal`, `sesi`, `presensi`, `tutor`) serta view rekap (`vw_rekap_kehadiran_kelas_bulan`, `vw_rekap_kehadiran_siswa`) sudah tersedia di schema `public`, termasuk kolom `status_verifikasi` dan `catatan_penolakan` pada `public.users`.
 
----
-
-## Cara Menjalankan Aplikasi
-
-### Mode Development
-```bash
-npm run dev
-```
-Buka browser dan akses `http://localhost:3000`.
-
-### Cek Koneksi Database
-Setelah server berjalan, Anda dapat memverifikasi koneksi PostgreSQL dan daftar tabel `public` melalui endpoint:
-```text
-GET http://localhost:3000/api/health/db
-```
-
-### Mode Production
-```bash
-npm run build
-npm run start
-```
-
-### Pemeriksaan Kode (TypeScript & Lint)
-```bash
-npx tsc --noEmit
-npm run lint
-```
 
 ## Catatan Teknis dan Keterbatasan Saat Ini
 
-- **Skema dasar database**: File `supabase/migrations/20261215_sync_web_features.sql` bersifat inkremental (`ALTER TABLE` dan `CREATE TABLE pembayaran`). Skema awal untuk tabel `users`, `orang_tua`, `siswa`, `tutor`, `kelas`, `mapel`, `kelas_mapel`, `jadwal`, `pendaftaran`, `sesi`, `presensi`, serta dua view (`vw_rekap_kehadiran_kelas_bulan` dan `vw_rekap_kehadiran_siswa`) harus sudah tersedia terlebih dahulu di database.
+- **Skema dasar database**: Skema awal untuk tabel `users`, `orang_tua`, `siswa`, `tutor`, `kelas`, `mapel`, `kelas_mapel`, `jadwal`, `pendaftaran`, `pembayaran`, `sesi`, `presensi`, serta dua view (`vw_rekap_kehadiran_kelas_bulan` dan `vw_rekap_kehadiran_siswa`) harus sudah tersedia di database Supabase.
 - **Autentikasi dan otorisasi API**: Belum ada file `middleware.ts` pada repositori. Proteksi halaman `/admin`, `/parent`, dan `/teacher` berjalan di sisi klien. Cookie `nextgen_auth_session` menyimpan JSON mentah tanpa tanda tangan kriptografis (HMAC/JWT), dan pengecekan cookie di server saat ini baru berjalan di `/api/auth/session` dan `/api/auth/change-password`. Untuk penerapan produksi, tambahkan penandatanganan sesi dan validasi peran di setiap endpoint `/api/admin/*`, `/api/teacher/*`, `/api/enrollments/*`, dan `/api/attendance`.
 - **Rate limiter dan fallback store**: Rate limiter `/api/chat` (`10 request/menit/IP`) dan `lib/server-store.ts` disimpan di memori proses. Data tersebut akan tereset saat restart server dan tidak berbagi state lintas instance serverless.
 - **Data pembayaran demo**: Informasi rekening Bank BCA/BRI dan tampilan QRIS pada `components/features/parent/parent-onboarding.tsx` masih berupa data contoh (dummy demo). Perbarui ke data pembayaran resmi sebelum rilis publik.
