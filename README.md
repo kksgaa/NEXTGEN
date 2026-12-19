@@ -1,4 +1,4 @@
-<img width="960" height="481" alt="login" src="https://github.com/user-attachments/assets/9f342fdc-e4d6-4ae3-9951-1e67d11018d5" /># NextGen
+# NextGen
 Platform web bimbingan belajar tatap muka untuk NextGen Academy di Samarinda, Kalimantan Timur. Aplikasi ini menggabungkan halaman profil publik, asisten AI berbasis Gemini, alur pendaftaran daring, dan tiga portal terpisah untuk Orang Tua, Pengajar, serta Pengelola.
 
 ## Identitas Proyek
