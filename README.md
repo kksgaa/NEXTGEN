@@ -391,7 +391,6 @@ Bagian ini mendokumentasikan pekerjaan Gen AI pada capstone NextGen sebagai bukt
 - [6. Perbandingan Model / Konfigurasi](#6-perbandingan-model--konfigurasi)
 - [7. Penyajian Model (REST API FastAPI / Flask)](#7-penyajian-model-rest-api-fastapi--flask)
 - [8. Keterbatasan](#8-keterbatasan)
-- [9. Status Checklist Gen AI](#9-status-checklist-gen-ai)
 
 ## 1. Masalah yang Diselesaikan
 
@@ -422,10 +421,9 @@ Pengunjung -> Widget chat (Next.js / Webchat Botpress)
 | --- | --- | --- |
 | Akun Instagram resmi NextGen `@nextgenacademy.ofc` (34 screenshot postingan Desember 2025 sampai Mei 2026) | Publik (materi promosi NextGen) | Profil lembaga, visi misi, program, biaya, dan materi edukasi orang tua pada knowledge base |
 | `BIMBEL_PROGRAMS` dan `NEXTGEN_CONTACT` (`lib/parent-store.ts`, `lib/contact.ts`) | Primer UMKM (disesuaikan dengan informasi program NextGen) | System prompt chatbot pada `/api/chat` |
-| NextGen Dataset (`NextGen_Dataset.xlsx`) dari tim Data Science, bagian data master: sheet `tutor`, `mata_pelajaran`, `kelas`, `kode_kelas_mapel`, `jadwal` (`[ISI: tautan NextGen Dataset]`) | Primer UMKM (disusun dari lembar Keuangan_les, foto jadwal, dan jadwal program NextGen; data keuangan dikeluarkan) | Rujukan jenis layanan untuk knowledge base chatbot: program dan tipe kelas (Calistung Reguler/VIP, Tutor VIP ke rumah, Mapel Sekolah, Cambridge Lower Secondary SMP, Cambridge Kelas 1, Highfive English, Coding modul 3 bulan), mata pelajaran per kelas, dan jenjang target. `[ISI: konfirmasi sheet dan informasi yang benar-benar dipakai chatbot, hapus yang tidak dipakai]` |
-| NextGen Dataset, bagian data transaksi: sheet `siswa`, `orang_tua`, `pendaftaran`, `sesi`, `presensi`, `users` | Dummy/Sintetis dan Primer UMKM (data presensi Sep-Nov 2026 asli sebanyak 3.351 baris; sisanya dummy dan ditandai kolom sumber) | Tidak dimasukkan ke knowledge base chatbot (berisi nama dan email dummy serta catatan guru). Dipakai tim Data Science dan Full-stack untuk dashboard dan pengujian alur aplikasi. `[ISI: pastikan benar]` |
-| Notebook `Capstone_Project_NextGen_Dataset_A26_CS009.ipynb` (tim Data Science) | Dokumentasi pengolahan data | Rujukan tahap wrangling, assessing, cleaning, transform, dan load dataset. Tautan: `[ISI: tautan notebook]` |
-| Wawancara dengan owner NextGen (20 November 2026) | Primer UMKM | `[ISI: informasi apa yang dipakai untuk knowledge base]` |
+| NextGen Dataset (`NextGen_Dataset.xlsx`) dari tim Data Science, bagian data master: sheet `tutor`, `mata_pelajaran`, `kelas`, `kode_kelas_mapel`, `jadwal` (`[ISI: tautan NextGen Dataset]`) | Primer UMKM (disusun dari lembar Keuangan_les, foto jadwal, dan jadwal program NextGen; data keuangan dikeluarkan) | Rujukan jenis layanan untuk knowledge base chatbot: program dan tipe kelas (Calistung Reguler/VIP, Tutor VIP ke rumah, Mapel Sekolah, Cambridge Lower Secondary SMP, Cambridge Kelas 1, Highfive English, Coding modul 3 bulan), mata pelajaran per kelas, dan jenjang target. |
+| NextGen Dataset, bagian data transaksi: sheet `siswa`, `orang_tua`, `pendaftaran`, `sesi`, `presensi`, `users` | Dummy/Sintetis dan Primer UMKM (data presensi Sep-Nov 2026 asli sebanyak 3.351 baris; sisanya dummy dan ditandai kolom sumber) | Tidak dimasukkan ke knowledge base chatbot (berisi nama dan email dummy serta catatan guru). Dipakai tim Data Science dan Full-stack untuk dashboard dan pengujian alur aplikasi. |
+| Notebook `Capstone_Project_NextGen_Dataset_A26_CS009.ipynb` (tim Data Science) | Dokumentasi pengolahan data | Rujukan tahap wrangling, assessing, cleaning, transform, dan load dataset. |
 | Set pertanyaan uji perbandingan chatbot (20 pertanyaan, `Uji_perbandingan_chatbot_NextGen_-_Pertanyaan_Uji.csv`) | Primer (disusun tim Gen AI) | Evaluasi pada Bagian 6. Tidak dipakai sebagai data pelatihan atau isi knowledge base. |
 
 Catatan dataset: menurut sheet README dataset, rentang data 1 Januari sampai 4 Desember 2026, dibuat dengan menggabungkan data asli dan data dummy melalui pipeline `build_dataset.py` (seed 2026). Data dummy (Januari-Agustus, 1-4 Desember, siswa historis, nama, orang tua, akun) ditandai dan dibedakan dari data asli. Notebook bagian A menyebut pola dataset publik pembanding (xAPI-Edu-Data, mat2, NYC Daily Attendance) dipakai tim Data Science untuk data dummy. Dataset publik tersebut tidak dipakai langsung oleh chatbot.
@@ -492,8 +490,8 @@ Penilaian dilakukan manual oleh anggota tim dengan membandingkan jawaban terhada
 
 | Model / Konfigurasi | Akurasi | Halusinasi | Rata-rata waktu respons | Catatan |
 | --- | --- | --- | --- | --- |
-| Gemini 3.5 Flash-Lite (`/api/chat`, system prompt dari `BIMBEL_PROGRAMS`) | `[ISI: 16/20]` | `[ISI: 4/20]` | `[ISI: 2 detik]` | `Hasil dari model ini cukup memuaskan. Meskipun rata-rata waktu respons yang terbilang sangat cepat, namun jawaban yang diberikan tidak selalu akurat sehingga kalah dengan model uji coba satunya.` |
-| GPT-3.5 Turbo (Botpress, agent Nexplore) | `[ISI: 20/20]` | `[ISI: 0/20]` | `[ISI: 4 detik]` | `Hasil dari model ini sangat memuaskan. Model dengan sangat baik menjawab semua pertanyaan uji coba yang diberikan.` |
+| Gemini 3.5 Flash-Lite (`/api/chat`, system prompt dari `BIMBEL_PROGRAMS`) | `16/20` | `4/20` | `2 detik` | `Hasil dari model ini cukup memuaskan. Meskipun rata-rata waktu respons yang terbilang sangat cepat, namun jawaban yang diberikan tidak selalu akurat sehingga kalah dengan model uji coba satunya.` |
+| GPT-3.5 Turbo (Botpress, agent Nexplore) | `20/20` | `0/20` | `4 detik` | `Hasil dari model ini sangat memuaskan. Model dengan sangat baik menjawab semua pertanyaan uji coba yang diberikan.` |
 
 **Model terpilih:** `GPT-3.5 Turbo`
 
@@ -514,17 +512,3 @@ Agent Nexplore dilayani langsung oleh platform Botpress dan ditampilkan ke pengg
 - Evaluasi perbandingan hanya memakai 20 pertanyaan, satu kali percobaan per pertanyaan, dan penilaian manual, sehingga hasilnya indikatif dan bukan uji statistik. Jawaban LLM bisa berbeda tiap percobaan.
 - Kedua konfigurasi tidak sepenuhnya identik: Gemini memakai system prompt dari data program aplikasi (`BIMBEL_PROGRAMS`), sedangkan GPT-3.5 Turbo memakai knowledge base dokumen di Botpress. Perbedaan hasil dapat berasal dari model, isi data, maupun cara pengambilan informasi, bukan dari model saja. Contohnya, data aplikasi memuat harga kelas Pengembangan Karir (Rp 250.000) yang belum ada di knowledge base (pertanyaan nomor 15).
 - Waktu respons dicatat manual dan dipengaruhi kondisi jaringan, beban server, serta cold start, sehingga hanya cocok dipakai sebagai perbandingan kasar.
-
-## 9. Status Checklist Gen AI
-
-### Main Quest
-
-| No | Item | Status | Bukti |
-| --- | --- | --- | --- |
-| 1 | Menjelaskan permasalahan di README | Terpenuhi | Bagian 1 |
-| 2 | Membangun model AI sesuai keadaan data dari tim Data Science | Sebagian: chatbot memakai LLM via API (tanpa pelatihan model sendiri) dan disesuaikan dengan data master NextGen Dataset | Bagian 3 dan 5 |
-| 3 | Tahapan preprocessing data | Terpenuhi: preprocessing dataset (notebook tim DS) dan penyusunan knowledge base | Bagian 4 |
-| 4 | Mencantumkan sumber data yang digunakan | Terpenuhi | Bagian 3 |
-| 5 | Fitur generatif dengan API model proprietary | Terpenuhi | Bagian 5, `app/api/chat/route.ts` |
-| 6 | Membandingkan minimal 2 model/konfigurasi dengan metrik sama | Terpenuhi | Bagian 6 |
-| 7 | REST API (FastAPI/Flask) untuk model serving bersama tim Full-stack | Terpenuhi | Bagian 7 |
