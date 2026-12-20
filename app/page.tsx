@@ -7,6 +7,8 @@ import ScheduleLocation from "@/components/features/schedule-location";
 import { FAQ } from "@/components/ui/faq-tabs";
 import Footer from "@/components/features/footer";
 import ChatbotWidget from "@/components/features/chatbot-widget";
+import BotpressWebchat from "@/components/features/botpress-webchat";
+import { CHATBOT_PROVIDER } from "@/lib/chatbot";
 import { FAQ_CATEGORIES, FAQ_DATA } from "@/lib/constants/faq";
 
 export default function Page() {
@@ -19,7 +21,7 @@ export default function Page() {
         <ProgramsAndLevels />
         <Facilities />
         <ScheduleLocation />
-        <FAQ 
+        <FAQ
           title="Pertanyaan yang Sering Diajukan"
           subtitle=""
           categories={FAQ_CATEGORIES}
@@ -27,7 +29,7 @@ export default function Page() {
         />
       </main>
       <Footer />
-      <ChatbotWidget />
+      {CHATBOT_PROVIDER === "botpress" ? <BotpressWebchat /> : <ChatbotWidget />}
     </div>
   );
 }

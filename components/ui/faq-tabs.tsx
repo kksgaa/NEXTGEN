@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Plus, MessageSquare, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NEXTGEN_CONTACT } from "@/lib/contact";
+import { openChat } from "@/lib/chatbot";
 
 interface FAQEntry {
   question: string;
@@ -28,7 +29,7 @@ export const FAQ = ({
   const allFaqs = (faqData["umum"] ?? Object.values(faqData).flat()).slice(0, 3);
 
   const handleOpenChatbot = () => {
-    window.dispatchEvent(new CustomEvent("open-nextgen-chat"));
+    openChat();
   };
 
   const whatsappUrl = `https://wa.me/${NEXTGEN_CONTACT.phone.replace(/[^0-9]/g, "")}`;

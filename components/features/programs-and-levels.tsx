@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import type { BimbelProgram } from "@/lib/parent-store";
 import { ProgramCardsSkeleton } from "@/components/ui/page-skeletons";
+import { openChat } from "@/lib/chatbot";
 
 interface ProgramCardItem {
   id: string;
@@ -21,77 +22,73 @@ interface ProgramCardItem {
 }
 
 function openChatbotAboutProgram(programTitle: string) {
-  window.dispatchEvent(
-    new CustomEvent("open-nextgen-chat", {
-      detail: {
-        question: `Halo, saya ingin bertanya tentang program ${programTitle} di NextGen. Bisa jelaskan detailnya?`,
-      },
-    })
+  openChat(
+    `Halo, saya ingin bertanya tentang program ${programTitle} di NextGen. Bisa jelaskan detailnya?`
   );
 }
 
 const FALLBACK_PROGRAMS: ProgramCardItem[] = [
-    {
-      id: "bimbel-mapel",
-      title: "Bimbel Mata Pelajaran",
-      subtitle: "Matematika & IPAS untuk SD - SMA",
-      tag: "SD, SMP, SMA",
-      desc: "Metode belajar seru untuk tingkatkan percaya diri. Siap taklukkan soal ulangan dan jadi juara di kelas.",
-      price: "Rp 200.000",
-      priceSuffix: "/ bulan",
-      features: ["Matematika & IPAS", "3x seminggu (1 jam/sesi)", "Kelas Sore - Malam & VIP"],
-      cta: "Pilih Kelas Bimbel",
-      levels: ["SD", "SMP", "SMA"]
-    },
-    {
-      id: "kelas-coding",
-      title: "Kelas Coding",
-      subtitle: "Computational Thinking & Logika",
-      tag: "Mulai Usia 5 Tahun",
-      desc: "Melatih logika lewat Coding (Scratch, Game Maker), Robotik (Arduino, Sensor), hingga Pemrograman Web.",
-      price: "Rp 300.000",
-      priceSuffix: "/ bulan",
-      features: ["Perangkat disediakan", "1x seminggu (75 menit/sesi)", "Kelas Siang, Malam, & Weekend"],
-      cta: "Pilih Kelas Bimbel",
-      highlight: "PROGRAM UNGGULAN",
-      levels: ["SD", "SMP", "SMA"]
-    },
-    {
-      id: "kelas-calistung",
-      title: "Kelas Calistung",
-      subtitle: "Baca, Tulis, Hitung Montessori",
-      tag: "Usia 4-8 Tahun",
-      desc: "Metode Multi Montessori yang seru. Belajar lancar baca, tulis, dan hitung tanpa rasa tertekan.",
-      price: "Rp 180.000",
-      priceSuffix: "/ bulan",
-      features: ["Mitra Resmi BACAIS Avicena", "3x seminggu (1 jam/sesi)", "Kelas Pagi - Siang & VIP"],
-      cta: "Pilih Kelas Bimbel",
-      levels: ["Preschool", "TK"]
-    },
-    {
-      id: "kelas-inggris",
-      title: "Kelas Bahasa Inggris",
-      subtitle: "Interactive English for Kids",
-      tag: "Pre-School to Beginner",
-      desc: "Bahasa Inggris interaktif yang menyenangkan. Membangun fondasi bahasa sejak dini dengan metode AHE.",
-      price: "Rp 200.000",
-      priceSuffix: "/ bulan",
-      features: ["Mitra Resmi High5 English", "2x seminggu (1 jam/sesi)", "Kelas intensif tersedia"],
-      cta: "Pilih Kelas Bimbel",
-      levels: ["Preschool", "TK", "SD"]
-    },
-    {
-      id: "pengembangan-karir",
-      title: "Pengembangan Karir",
-      subtitle: "Skill Digital & Daya Saing",
-      tag: "Umum & Profesional",
-      desc: "Asah skill digital: Web Development, Desain (Canva/Figma), dan Excel untuk meningkatkan daya saing karir.",
-      price: "Hubungi Admin",
-      priceSuffix: "",
-      features: ["Web Development (Native/CMS)", "Desain Grafis & UI", "Pengolahan Data Excel"],
-      cta: "Konsultasi Karir",
-      levels: ["SMA"]
-    }
+  {
+    id: "bimbel-mapel",
+    title: "Bimbel Mata Pelajaran",
+    subtitle: "Matematika & IPAS untuk SD - SMA",
+    tag: "SD, SMP, SMA",
+    desc: "Metode belajar seru untuk tingkatkan percaya diri. Siap taklukkan soal ulangan dan jadi juara di kelas.",
+    price: "Rp 200.000",
+    priceSuffix: "/ bulan",
+    features: ["Matematika & IPAS", "3x seminggu (1 jam/sesi)", "Kelas Sore - Malam & VIP"],
+    cta: "Pilih Kelas Bimbel",
+    levels: ["SD", "SMP", "SMA"]
+  },
+  {
+    id: "kelas-coding",
+    title: "Kelas Coding",
+    subtitle: "Computational Thinking & Logika",
+    tag: "Mulai Usia 5 Tahun",
+    desc: "Melatih logika lewat Coding (Scratch, Game Maker), Robotik (Arduino, Sensor), hingga Pemrograman Web.",
+    price: "Rp 300.000",
+    priceSuffix: "/ bulan",
+    features: ["Perangkat disediakan", "1x seminggu (75 menit/sesi)", "Kelas Siang, Malam, & Weekend"],
+    cta: "Pilih Kelas Bimbel",
+    highlight: "PROGRAM UNGGULAN",
+    levels: ["SD", "SMP", "SMA"]
+  },
+  {
+    id: "kelas-calistung",
+    title: "Kelas Calistung",
+    subtitle: "Baca, Tulis, Hitung Montessori",
+    tag: "Usia 4-8 Tahun",
+    desc: "Metode Multi Montessori yang seru. Belajar lancar baca, tulis, dan hitung tanpa rasa tertekan.",
+    price: "Rp 180.000",
+    priceSuffix: "/ bulan",
+    features: ["Mitra Resmi BACAIS Avicena", "3x seminggu (1 jam/sesi)", "Kelas Pagi - Siang & VIP"],
+    cta: "Pilih Kelas Bimbel",
+    levels: ["Preschool", "TK"]
+  },
+  {
+    id: "kelas-inggris",
+    title: "Kelas Bahasa Inggris",
+    subtitle: "Interactive English for Kids",
+    tag: "Pre-School to Beginner",
+    desc: "Bahasa Inggris interaktif yang menyenangkan. Membangun fondasi bahasa sejak dini dengan metode AHE.",
+    price: "Rp 200.000",
+    priceSuffix: "/ bulan",
+    features: ["Mitra Resmi High5 English", "2x seminggu (1 jam/sesi)", "Kelas intensif tersedia"],
+    cta: "Pilih Kelas Bimbel",
+    levels: ["Preschool", "TK", "SD"]
+  },
+  {
+    id: "pengembangan-karir",
+    title: "Pengembangan Karir",
+    subtitle: "Skill Digital & Daya Saing",
+    tag: "Umum & Profesional",
+    desc: "Asah skill digital: Web Development, Desain (Canva/Figma), dan Excel untuk meningkatkan daya saing karir.",
+    price: "Hubungi Admin",
+    priceSuffix: "",
+    features: ["Web Development (Native/CMS)", "Desain Grafis & UI", "Pengolahan Data Excel"],
+    cta: "Konsultasi Karir",
+    levels: ["SMA"]
+  }
 ];
 
 export default function ProgramsAndLevels() {
@@ -121,7 +118,7 @@ export default function ProgramsAndLevels() {
         }));
         setPrograms(mapped);
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setProgramsLoading(false));
   }, []);
 
@@ -167,11 +164,10 @@ export default function ProgramsAndLevels() {
                 key={lvl.id}
                 onClick={() => setActiveTab(lvl.id)}
                 aria-pressed={activeTab === lvl.id}
-                className={`px-8 py-3 rounded-full font-bold transition-all duration-300 text-sm border-2 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none ${
-                  activeTab === lvl.id
-                    ? "bg-biru-primer text-white border-biru-primer shadow-lg shadow-biru-primer/20"
-                    : "bg-white text-ink border-slate-200 hover:border-biru-primer/50 hover:bg-slate-50"
-                }`}
+                className={`px-8 py-3 rounded-full font-bold transition-all duration-300 text-sm border-2 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-biru-primer focus-visible:outline-none ${activeTab === lvl.id
+                  ? "bg-biru-primer text-white border-biru-primer shadow-lg shadow-biru-primer/20"
+                  : "bg-white text-ink border-slate-200 hover:border-biru-primer/50 hover:bg-slate-50"
+                  }`}
               >
                 {lvl.label}
               </button>
@@ -180,17 +176,17 @@ export default function ProgramsAndLevels() {
         </div>
 
         {/* Programs Grid (centered flex-wrap so >3 cards wrap centered) */}
-          <motion.div 
-            layout
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.4 }}
-            className="flex flex-wrap justify-center items-stretch gap-6"
-          >
+        <motion.div
+          layout
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.4 }}
+          className="flex flex-wrap justify-center items-stretch gap-6"
+        >
           {programsLoading ? (
             <ProgramCardsSkeleton />
           ) : filteredPrograms.map((prog, idx) => (
-            <motion.article 
+            <motion.article
               key={`${activeTab}-${idx}`}
               whileHover={{ y: -10 }}
               initial={{ opacity: 0, y: 20 }}
@@ -205,15 +201,14 @@ export default function ProgramsAndLevels() {
                 </div>
               )}
 
-              <div className={`inline-block px-3 py-1 rounded-full text-[10px] font-bold mb-4 w-fit uppercase tracking-tight ${
-                prog.highlight ? 'bg-white/20 text-white' : 'bg-gray-100 text-biru-primer'
-              }`}>
+              <div className={`inline-block px-3 py-1 rounded-full text-[10px] font-bold mb-4 w-fit uppercase tracking-tight ${prog.highlight ? 'bg-white/20 text-white' : 'bg-gray-100 text-biru-primer'
+                }`}>
                 {prog.tag}
               </div>
 
               <h3 className={`text-2xl font-bold font-poppins mb-1 ${prog.highlight ? 'text-white' : 'text-ink'}`}>{prog.title}</h3>
               <p className={`text-sm mb-6 ${prog.highlight ? 'text-white/80' : 'text-text-muted'}`}>{prog.subtitle}</p>
-              
+
               <p className={`text-sm leading-relaxed mb-8 ${prog.highlight ? 'text-white/90' : 'text-text-muted'}`}>
                 {prog.desc}
               </p>
@@ -262,7 +257,7 @@ export default function ProgramsAndLevels() {
           ))}
 
           {/* Recommendation Card */}
-          <motion.article 
+          <motion.article
             whileHover={{ y: -10 }}
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
