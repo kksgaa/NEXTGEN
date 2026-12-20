@@ -91,9 +91,9 @@ Platform web bimbingan belajar tatap muka untuk NextGen Academy di Samarinda, Ka
 <img width="1920" height="963" alt="image" src="https://github.com/user-attachments/assets/de4e1d5b-e6b9-4976-acac-18c49e572476" />
 
 - **Asisten Virtual NextGen (Botpress Webchat — Nexplore)**: Widget bubble **Nexplore** dari Botpress terpasang di landing page (`/`) sebagai provider default dengan pesan proaktif otomatis. Widget kustom lama berbasis `/api/chat` (WebGL orb) tetap dipertahankan dan bisa diaktifkan kembali melalui saklar environment `NEXT_PUBLIC_CHATBOT_PROVIDER="custom"`.
-<img width="960" height="480" alt="nexplore" src="https://github.com/user-attachments/assets/65f25030-1aad-4a18-9308-a1e287f81b7a" />
+<img width="1920" height="957" alt="image" src="https://github.com/user-attachments/assets/f60c0637-f2a5-44e9-bef1-79796977fc36" />
 
-<img width="1920" height="960" alt="image" src="https://github.com/user-attachments/assets/6abd5a3f-6049-4070-80f1-935e1405572e" />
+<img width="1920" height="961" alt="image" src="https://github.com/user-attachments/assets/3154eb1e-7a88-4c15-885f-94d770fe81b0" />
 
 ## Arsitektur dan Teknologi
 
