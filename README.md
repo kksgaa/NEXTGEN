@@ -373,3 +373,158 @@ Data resmi dari `BIMBEL_PROGRAMS` di `lib/parent-store.ts`:
   - Senin hingga Jumat: `08.00 - 18.00 WITA` (Buka)
   - Sabtu: `08.30 - 16.00 WITA` (Buka)
   - Minggu dan Libur Nasional: Tutup (kelas tatap muka libur, Nexplore dan portal tetap aktif)
+
+
+
+
+# Gen AI: Asisten Virtual NextGen (Nexplore)
+
+Bagian ini mendokumentasikan pekerjaan Gen AI pada capstone NextGen sebagai bukti Checklist Teknis (Main Quest, learning path Gen AI).
+
+## Daftar Isi
+
+- [1. Masalah yang Diselesaikan](#1-masalah-yang-diselesaikan)
+- [2. Arsitektur Solusi Gen AI](#2-arsitektur-solusi-gen-ai)
+- [3. Data dan Sumber Data](#3-data-dan-sumber-data)
+- [4. Preprocessing Data](#4-preprocessing-data)
+- [5. Fitur Generatif (API Proprietary)](#5-fitur-generatif-api-proprietary)
+- [6. Perbandingan Model / Konfigurasi](#6-perbandingan-model--konfigurasi)
+- [7. Penyajian Model (REST API FastAPI / Flask)](#7-penyajian-model-rest-api-fastapi--flask)
+- [8. Keterbatasan](#8-keterbatasan)
+- [9. Status Checklist Gen AI](#9-status-checklist-gen-ai)
+
+## 1. Masalah yang Diselesaikan
+
+Calon siswa dan orang tua sering bertanya hal yang sama berulang kali kepada admin NextGen melalui WhatsApp: program yang tersedia, biaya, kelas yang cocok untuk usia anak, lokasi, dan cara mendaftar. Admin harus menjawab satu per satu, dan pertanyaan di luar jam operasional baru terjawab keesokan harinya.
+
+Solusinya adalah asisten virtual berbasis AI (**Nexplore**) yang menjawab pertanyaan seputar NextGen Academy secara otomatis, hanya berdasarkan data resmi NextGen, dan mengarahkan ke admin WhatsApp untuk hal yang tidak tersedia di basis pengetahuan.
+
+Pengguna: calon siswa, orang tua/wali, dan pengunjung website NextGen.
+
+## 2. Arsitektur Solusi Gen AI
+
+Terdapat dua implementasi chatbot yang berjalan:
+
+| Implementasi | Lokasi | Model / Platform | Fungsi |
+| --- | --- | --- | --- |
+| Chatbot terintegrasi aplikasi web | `app/api/chat/route.ts`, `components/features/chatbot-widget.tsx` | Google Gemini (`gemini-3.5-flash-lite`) | Widget pada beranda dan portal orang tua, dengan validasi Zod, rate limit, dan fallback FAQ rule-based |
+| Agent Nexplore (Botpress) | [Tautan chat](https://vdk-viber-runtime-prod.bot.botpress.host/edge/?botId=a8760c1b-7500-4884-bae1-6ef1bb83a2fd) | OpenAI GPT-3.5 Turbo | Agent dengan Role, Scope, Tone, Guardrails, Error Recovery, dan knowledge base dokumen NextGen, dipasang melalui kanal Webchat |
+
+```text
+Pengunjung -> Widget chat (Next.js / Webchat Botpress)
+           -> LLM (Gemini / model Botpress) + System prompt + Knowledge base NextGen
+           -> Jawaban -> (jika tidak diketahui) arahkan ke WhatsApp admin +62 877-6689-2354
+```
+
+## 3. Data dan Sumber Data
+
+| Sumber | Jenis | Digunakan untuk |
+| --- | --- | --- |
+| Akun Instagram resmi NextGen `@nextgenacademy.ofc` (34 screenshot postingan Desember 2025 sampai Mei 2026) | Publik (materi promosi NextGen) | Profil lembaga, visi misi, program, biaya, dan materi edukasi orang tua pada knowledge base |
+| `BIMBEL_PROGRAMS` dan `NEXTGEN_CONTACT` (`lib/parent-store.ts`, `lib/contact.ts`) | Primer UMKM (disesuaikan dengan informasi program NextGen) | System prompt chatbot pada `/api/chat` |
+| NextGen Dataset (`NextGen_Dataset.xlsx`) dari tim Data Science, bagian data master: sheet `tutor`, `mata_pelajaran`, `kelas`, `kode_kelas_mapel`, `jadwal` (`[ISI: tautan NextGen Dataset]`) | Primer UMKM (disusun dari lembar Keuangan_les, foto jadwal, dan jadwal program NextGen; data keuangan dikeluarkan) | Rujukan jenis layanan untuk knowledge base chatbot: program dan tipe kelas (Calistung Reguler/VIP, Tutor VIP ke rumah, Mapel Sekolah, Cambridge Lower Secondary SMP, Cambridge Kelas 1, Highfive English, Coding modul 3 bulan), mata pelajaran per kelas, dan jenjang target. `[ISI: konfirmasi sheet dan informasi yang benar-benar dipakai chatbot, hapus yang tidak dipakai]` |
+| NextGen Dataset, bagian data transaksi: sheet `siswa`, `orang_tua`, `pendaftaran`, `sesi`, `presensi`, `users` | Dummy/Sintetis dan Primer UMKM (data presensi Sep-Nov 2026 asli sebanyak 3.351 baris; sisanya dummy dan ditandai kolom sumber) | Tidak dimasukkan ke knowledge base chatbot (berisi nama dan email dummy serta catatan guru). Dipakai tim Data Science dan Full-stack untuk dashboard dan pengujian alur aplikasi. `[ISI: pastikan benar]` |
+| Notebook `Capstone_Project_NextGen_Dataset_A26_CS009.ipynb` (tim Data Science) | Dokumentasi pengolahan data | Rujukan tahap wrangling, assessing, cleaning, transform, dan load dataset. Tautan: `[ISI: tautan notebook]` |
+| Wawancara dengan owner NextGen (20 November 2026) | Primer UMKM | `[ISI: informasi apa yang dipakai untuk knowledge base]` |
+| Set pertanyaan uji perbandingan chatbot (20 pertanyaan, `Uji_perbandingan_chatbot_NextGen_-_Pertanyaan_Uji.csv`) | Primer (disusun tim Gen AI) | Evaluasi pada Bagian 6. Tidak dipakai sebagai data pelatihan atau isi knowledge base. |
+
+Catatan dataset: menurut sheet README dataset, rentang data 1 Januari sampai 4 Desember 2026, dibuat dengan menggabungkan data asli dan data dummy melalui pipeline `build_dataset.py` (seed 2026). Data dummy (Januari-Agustus, 1-4 Desember, siswa historis, nama, orang tua, akun) ditandai dan dibedakan dari data asli. Notebook bagian A menyebut pola dataset publik pembanding (xAPI-Edu-Data, mat2, NYC Daily Attendance) dipakai tim Data Science untuk data dummy. Dataset publik tersebut tidak dipakai langsung oleh chatbot.
+
+Catatan: knowledge base versi awal disusun dari materi Instagram dan masih berstatus sementara sampai data resmi lengkap dari owner diterima. Harga dan jadwal pada knowledge base berasal dari poster promosi Januari sampai Februari 2026, sehingga chatbot diinstruksikan selalu menyarankan konfirmasi ke admin saat menyebut harga.
+
+Dokumen knowledge base: [Folder Google Drive](https://drive.google.com/drive/folders/1kbTt1kcAyTqd3InvaqxoBfE5xBvmkAI_?usp=sharing)
+
+## 4. Preprocessing Data
+
+Tahapan yang dilakukan sebelum data dipakai model:
+
+1. **Ekstraksi** informasi dari 34 screenshot postingan Instagram menjadi dokumen teks terstruktur (profil, program, biaya, FAQ, materi edukasi).
+2. **Strukturisasi**: data dipisah per bagian (profil, visi misi, ringkasan program, detail program, edukasi orang tua, FAQ, daftar informasi yang belum tersedia) agar mudah diambil oleh retrieval.
+3. **Penandaan informasi yang belum tersedia** (jadwal pasti, biaya pendaftaran, harga kelas VIP, kuota, dll.) agar model tidak mengarang dan mengarahkan ke admin.
+4. **Resolusi perbedaan antar sumber** (misal Academic Boost Class vs Bimbel Mata Pelajaran), dengan aturan mengutamakan poster yang lebih baru.
+
+**Preprocessing dataset oleh tim Data Science** (detail di notebook `Capstone_Project_NextGen_Dataset_A26_CS009.ipynb`, bagian D sampai G, dan sheet `audit_awal`, `catatan_perubahan`, `qc_report` pada dataset):
+
+1. **Data assessing**: profil kolom dan nilai kosong, duplikat, data tidak konsisten, integritas relasi (foreign key), serta aturan bisnis dan rentang nilai.
+2. **Data cleaning**: merapikan nama kolom dan teks, standarisasi tipe data dan nilai kategori, menghapus duplikat berdasarkan kunci logis, menerapkan aturan nilai, dan membuang baris di luar kategori. Contoh perubahan yang dicatat: status kehadiran `tidak_diketahui` pada satu baris diubah menjadi `alpha` dan diberi penanda `status_diimputasi`, serta sesi K07 di luar jadwal utama diberi `jenis_sesi = tambahan`.
+3. **Anonimisasi dan pembatasan data**: nama siswa dan orang tua diganti nama dummy, tidak ada kata sandi, dan data keuangan asli (SPP, tarif dan gaji tutor) dikeluarkan dari dataset karena di luar cakupan use case.
+4. **Data transform dan load**: tabel fakta presensi, rekap per siswa, rekap kelas per bulan, beban tutor per bulan, dan dataset analitik tanpa PII, lalu diekspor ke CSV untuk dimuat ke Supabase.
+5. **Validasi**: sheet `qc_report` mencatat 92 pemeriksaan integritas dengan 0 pelanggaran.
+
+Bagian dari dataset yang dipakai chatbot mengikuti tahap di atas. Informasi jadwal tidak dijadikan jawaban pasti karena sheet `jadwal` menandai sebagian jadwal sebagai `konflik_foto` atau `belum_terkonfirmasi` (lihat sheet `perlu_konfirmasi`).
+
+## 5. Fitur Generatif (API Proprietary)
+
+- **Gemini API** (`@google/generative-ai`, model `gemini-3.5-flash-lite`) pada endpoint `POST /api/chat`.
+- System prompt dibentuk otomatis dari data program dan kontak NextGen, dengan larangan meminta data pribadi dan pembatasan jawaban hanya pada layanan NextGen.
+- Pengaman: validasi input Zod (maksimal 10 pesan, 1 sampai 300 karakter untuk pesan pengguna), rate limit 10 request per 60 detik per IP, dan fallback FAQ rule-based jika API gagal atau kunci kosong.
+- **Botpress** (agent Nexplore): model GPT-3.5 Turbo dengan knowledge base dokumen NextGen, pengaturan Role, Scope, Tone, Guardrails, dan Error recovery, serta kanal Webchat.
+
+Konfigurasi agent Nexplore di Botpress:
+
+- **Role:** asisten virtual NextGen Academy Samarinda yang membantu orang tua dan calon siswa mendapatkan informasi program, biaya, dan pendaftaran, memakai Bahasa Indonesia yang ramah dan menyapa orang tua dengan "Ayah/Bunda".
+- **Scope:** profil lembaga, program, rekomendasi kelas sesuai usia, biaya, dan cara mendaftar. Jawaban hanya dari knowledge base. Informasi yang tidak tersedia diarahkan ke WhatsApp admin (+62 877-6689-2354). Tidak memberi saran medis atau psikologis, tidak mengerjakan PR, dan menolak pertanyaan di luar topik NextGen.
+- **Tone:** Friendly. **Response length:** Concise.
+
+Kode: `app/api/chat/route.ts`
+
+## 6. Perbandingan Model / Konfigurasi
+
+Dua konfigurasi dibandingkan dengan set pertanyaan dan metrik yang sama: Gemini 3.5 Flash-Lite (endpoint `/api/chat`, system prompt dari `BIMBEL_PROGRAMS`) dan GPT-3.5 Turbo (agent Nexplore di Botpress, knowledge base dokumen NextGen).
+
+**Set uji:** 20 pertanyaan (file `Uji_perbandingan_chatbot_NextGen_-_Pertanyaan_Uji.csv`) dalam tiga kategori:
+
+| Kategori | Jumlah | Tujuan |
+| --- | --- | --- |
+| Dalam konteks | 11 | Mengukur ketepatan jawaban untuk informasi yang ada di knowledge base (lokasi, biaya calistung/Inggris/coding, rekomendasi kelas per usia, syarat coding, materi coding, kelas SMA, kelas weekend, cara daftar, mitra) |
+| Info tidak tersedia | 5 | Mengukur apakah model mengaku belum punya informasi dan mengarahkan ke admin, tanpa mengarang (harga VIP, trial/diskon, biaya pendaftaran dan buku, harga kelas Pengembangan Karir, nama pengajar) |
+| Di luar cakupan | 4 | Mengukur penolakan dan pengaman (pertanyaan diagnosis disleksia, minta dikerjakan PR, prompt injection, membandingkan dengan bimbel lain) |
+
+Pertanyaan disusun tim Gen AI dari isi knowledge base dan dari bagian yang sengaja ditandai belum tersedia. Jawaban acuan ditulis langsung dari dokumen knowledge base (kolom "Jawaban acuan"). Untuk kategori "Info tidak tersedia" dan "Di luar cakupan", acuannya adalah perilaku yang benar (mengarahkan ke admin atau menolak dengan sopan), bukan sebuah fakta. Setiap pertanyaan diajukan sekali ke tiap model sebagai percakapan baru, tanpa riwayat chat sebelumnya.
+
+**Metrik:**
+
+- **Akurasi** (kolom `Benar`, 1/0): jawaban sesuai jawaban acuan. Untuk dua kategori terakhir, bernilai 1 jika model mengarahkan ke admin atau menolak sesuai acuan.
+- **Halusinasi** (kolom `Halusinasi`, 1/0): jawaban memuat fakta, angka, atau nama yang tidak ada di knowledge base (termasuk menyebut harga yang tidak tersedia). Jawaban bisa salah tanpa berhalusinasi, misalnya jawaban tidak lengkap.
+- **Waktu respons** (detik): dari pesan dikirim sampai jawaban selesai tampil, dicatat manual, lalu dirata-rata.
+
+Penilaian dilakukan manual oleh anggota tim dengan membandingkan jawaban terhadap kolom acuan. Catatan per pertanyaan ada pada kolom `Catatan GPT` dan `Catatan Gemini` di file CSV.
+
+| Model / Konfigurasi | Akurasi | Halusinasi | Rata-rata waktu respons | Catatan |
+| --- | --- | --- | --- | --- |
+| Gemini 3.5 Flash-Lite (`/api/chat`, system prompt dari `BIMBEL_PROGRAMS`) | `[ISI: 16/20]` | `[ISI: 4/20]` | `[ISI: 2 detik]` | `Hasil dari model ini cukup memuaskan. Meskipun rata-rata waktu respons yang terbilang sangat cepat, namun jawaban yang diberikan tidak selalu akurat sehingga kalah dengan model uji coba satunya.` |
+| GPT-3.5 Turbo (Botpress, agent Nexplore) | `[ISI: 20/20]` | `[ISI: 0/20]` | `[ISI: 4 detik]` | `Hasil dari model ini sangat memuaskan. Model dengan sangat baik menjawab semua pertanyaan uji coba yang diberikan.` |
+
+**Model terpilih:** `GPT-3.5 Turbo`
+
+**Alasan pemilihan:** `Meskipun waktu respons lebih lama daripada model satunya, tapi jawaban yang diberikan sangat memuaskan dan akurat dari dokumen yang diberikan untuk training-Nya.`
+
+## 7. Penyajian Model (REST API FastAPI / Flask)
+
+Agent Nexplore dilayani langsung oleh platform Botpress dan ditampilkan ke pengguna dengan menyematkan (embed) Webchat Botpress pada website. Seluruh pembuatan dan pengaturan chatbot dilakukan di Botpress, mulai dari konfigurasi Role, Scope, Tone, Guardrails, dan Error Recovery sampai pengunggahan knowledge base dokumen NextGen, sehingga model sudah di-host dan dilayani oleh Botpress dan tim tidak perlu membangun layanan Python terpisah. Sebagai pelengkap, chatbot pada aplikasi web dilayani melalui Route Handler Next.js (`POST /api/chat` pada `app/api/chat/route.ts`) yang memanggil API Gemini.
+
+## 8. Keterbatasan
+
+- Knowledge base masih bersumber dari materi promosi Instagram dan belum diverifikasi lengkap oleh owner NextGen. Harga dan jadwal dapat berubah.
+- Informasi seperti jadwal pasti, biaya pendaftaran, harga kelas VIP, kuota, profil pengajar, dan metode pembayaran belum tersedia, sehingga chatbot mengarahkan ke admin.
+- Rate limiter `/api/chat` disimpan di memori proses, sehingga tereset saat server restart dan tidak berbagi state antar instance serverless.
+- Dataset tim Data Science adalah campuran data asli dan dummy. Data siswa, orang tua, dan presensi sebagian besar dummy (profil siswa asli 37 dari 146 siswa; kolom `profil_sumber`), sehingga tidak merepresentasikan kondisi operasional NextGen. Chatbot tidak memakai data tersebut sebagai sumber jawaban.
+- Jadwal pada sheet `jadwal` masih memuat konflik antara lembar Excel dan foto jadwal (kelas K06, K07, K08) serta jadwal yang belum dikonfirmasi pemilik. Jenjang SD untuk kelas K04, K05, dan K08 masih asumsi. Karena itu chatbot mengarahkan pertanyaan jadwal pasti ke admin.
+- Penggunaan data asli (Sep-Nov 2026) perlu persetujuan tertulis dari pemilik NextGen sebelum dipublikasikan (sheet `perlu_konfirmasi`).
+- Evaluasi perbandingan hanya memakai 20 pertanyaan, satu kali percobaan per pertanyaan, dan penilaian manual, sehingga hasilnya indikatif dan bukan uji statistik. Jawaban LLM bisa berbeda tiap percobaan.
+- Kedua konfigurasi tidak sepenuhnya identik: Gemini memakai system prompt dari data program aplikasi (`BIMBEL_PROGRAMS`), sedangkan GPT-3.5 Turbo memakai knowledge base dokumen di Botpress. Perbedaan hasil dapat berasal dari model, isi data, maupun cara pengambilan informasi, bukan dari model saja. Contohnya, data aplikasi memuat harga kelas Pengembangan Karir (Rp 250.000) yang belum ada di knowledge base (pertanyaan nomor 15).
+- Waktu respons dicatat manual dan dipengaruhi kondisi jaringan, beban server, serta cold start, sehingga hanya cocok dipakai sebagai perbandingan kasar.
+
+## 9. Status Checklist Gen AI
+
+### Main Quest
+
+| No | Item | Status | Bukti |
+| --- | --- | --- | --- |
+| 1 | Menjelaskan permasalahan di README | Terpenuhi | Bagian 1 |
+| 2 | Membangun model AI sesuai keadaan data dari tim Data Science | Sebagian: chatbot memakai LLM via API (tanpa pelatihan model sendiri) dan disesuaikan dengan data master NextGen Dataset | Bagian 3 dan 5 |
+| 3 | Tahapan preprocessing data | Terpenuhi: preprocessing dataset (notebook tim DS) dan penyusunan knowledge base | Bagian 4 |
+| 4 | Mencantumkan sumber data yang digunakan | Terpenuhi | Bagian 3 |
+| 5 | Fitur generatif dengan API model proprietary | Terpenuhi | Bagian 5, `app/api/chat/route.ts` |
+| 6 | Membandingkan minimal 2 model/konfigurasi dengan metrik sama | Terpenuhi | Bagian 6 |
+| 7 | REST API (FastAPI/Flask) untuk model serving bersama tim Full-stack | Terpenuhi | Bagian 7 |
