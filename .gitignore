@@ -27,6 +27,7 @@ node_modules
 # opencode & editor
 .opencode/
 .vscode/
+AGENTS.md
 
 # debug
 npm-debug.log*
@@ -37,10 +38,11 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 .env.local
+!.env.example
+
+# vercel
+.vercel
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# supabase
-supabase/migrations/

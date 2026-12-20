@@ -3,7 +3,7 @@
 # NextGen
 <img width="1876" height="720" alt="logoteks_nextgen_transparan" src="https://github.com/user-attachments/assets/cbadfbc5-f563-4f1c-99e3-69fc3ab6feac" />
 
-Platform web bimbingan belajar tatap muka untuk NextGen Academy di Samarinda, Kalimantan Timur. Aplikasi ini menggabungkan halaman profil publik, asisten AI **Nexplore** berbasis Botpress, alur pendaftaran daring, dan tiga portal terpisah untuk Orang Tua, Pengajar, serta Pengelola.
+Platform web bimbingan belajar tatap muka untuk **NextGen Academy** di Samarinda, Kalimantan Timur. Aplikasi ini dibangun untuk mendigitalisasi administrasi lembaga dan memperluas jangkauan pemasaran dengan menggabungkan halaman profil publik, asisten virtual AI **Nexplore** (Botpress sebagai provider default, dengan opsi kembali ke widget kustom berbasis Google Gemini), alur pendaftaran daring, serta tiga portal terpisah untuk Orang Tua, Pengajar, dan Pengelola.
 
 ## Identitas Proyek
 
@@ -28,20 +28,25 @@ Platform web bimbingan belajar tatap muka untuk NextGen Academy di Samarinda, Ka
 ## Daftar Isi
 
 - [Fitur Utama](#fitur-utama)
-- [Arsitektur dan Teknologi](#arsitektur-dan-teknologi)
-- [Struktur Proyek](#struktur-proyek)
-- [Integrasi dan Data](#integrasi-dan-data)
+- [Teknologi yang Digunakan](#teknologi-yang-digunakan)
+- [Persyaratan Sistem (Prerequisites)](#persyaratan-sistem-prerequisites)
+- [Instalasi dan Setup Environment](#instalasi-dan-setup-environment)
+- [Database Setup dan Migration](#database-setup-dan-migration)
+- [Konfigurasi Chatbot AI](#konfigurasi-chatbot-ai)
+- [Cara Menjalankan Aplikasi](#cara-menjalankan-aplikasi)
+- [Build dan Production](#build-dan-production)
+- [Struktur Folder Project](#struktur-folder-project)
 - [Endpoint API](#endpoint-api)
+- [Integrasi dan Data](#integrasi-dan-data)
 - [User Interface dan Sistem Desain](#user-interface-dan-sistem-desain)
 - [Program Belajar](#program-belajar)
-- [Instalasi dan Konfigurasi Lokal](#instalasi-dan-konfigurasi-lokal)
-- [Cara Menjalankan Aplikasi](#cara-menjalankan-aplikasi)
 - [Catatan Teknis dan Keterbatasan Saat Ini](#catatan-teknis-dan-keterbatasan-saat-ini)
+- [Referensi Resmi](#referensi-resmi)
 - [Kontak dan Jam Operasional](#kontak-dan-jam-operasional)
 
 ## Fitur Utama
 
-- **Halaman Publik (`/`)**: Profil lembaga, daftar program dan jenjang, fasilitas, jadwal dan peta lokasi, FAQ berkategori, serta widget chatbot AI.
+- **Halaman Publik (`/`)**: Profil lembaga, daftar program dan jenjang, fasilitas, jadwal dan peta lokasi (Google Maps embed), FAQ berkategori, serta widget chatbot AI **Nexplore**.
 <img width="960" height="480" alt="Landing-page-hero" src="https://github.com/user-attachments/assets/b6e1e146-b745-4aa2-b34b-33f0cdaac222" />
 
 <img width="960" height="480" alt="landing-page-tentang" src="https://github.com/user-attachments/assets/f7caade8-8248-41d5-9b8e-7b702e30b46b" />
@@ -58,7 +63,7 @@ Platform web bimbingan belajar tatap muka untuk NextGen Academy di Samarinda, Ka
 
 <img width="960" height="481" alt="login" src="https://github.com/user-attachments/assets/53e90692-125d-41fd-ac52-ce5eaaeadb69" />
 
-- **Portal Orang Tua (`/parent`)**: Onboarding pendaftaran 3 langkah, unggah bukti pembayaran (Transfer Bank, QRIS, atau Cash), pemantauan status persetujuan, tambah anak, tambah kelas untuk anak yang terdaftar, unggah ulang bukti bayar, pembaruan **Data Siswa & Wali** yang otomatis tersinkronisasi ke database (`orang_tua`, `siswa`, `users`), cookie sesi, serta tampilan Dashboard, dan pemantauan jadwal serta presensi anak.
+- **Portal Orang Tua (`/parent`)**: Onboarding pendaftaran 3 langkah, unggah bukti pembayaran (Transfer Bank, QRIS, atau Cash), pemantauan status persetujuan, tambah anak, tambah kelas untuk anak yang terdaftar, unggah ulang bukti bayar, pembaruan **Data Siswa & Wali** yang otomatis tersinkronisasi ke database (`orang_tua`, `siswa`, `users`) dan cookie sesi, serta tampilan Dashboard, jadwal, dan presensi anak.
 
 <img width="1920" height="960" alt="image" src="https://github.com/user-attachments/assets/9b90ee63-cf8d-45cb-8e9d-6f6016fe069d" />
 
@@ -90,12 +95,14 @@ Platform web bimbingan belajar tatap muka untuk NextGen Academy di Samarinda, Ka
 
 <img width="1920" height="963" alt="image" src="https://github.com/user-attachments/assets/de4e1d5b-e6b9-4976-acac-18c49e572476" />
 
-- **Asisten Virtual NextGen (Botpress Webchat — Nexplore)**: Widget bubble **Nexplore** dari Botpress terpasang di landing page (`/`) sebagai provider default dengan pesan proaktif otomatis. Widget kustom lama berbasis `/api/chat` (WebGL orb) tetap dipertahankan dan bisa diaktifkan kembali melalui saklar environment `NEXT_PUBLIC_CHATBOT_PROVIDER="custom"`.
-<img width="1920" height="957" alt="image" src="https://github.com/user-attachments/assets/f60c0637-f2a5-44e9-bef1-79796977fc36" />
+- **Asisten Virtual NextGen (Nexplore)**:
+  - **Default di landing page (`/`)**: Widget bubble **Botpress Edge Webchat** dengan pesan proaktif otomatis.
+  - **Mode legacy / kustom**: Widget mengambang dengan visual WebGL orb (`ChatbotWidget`) yang terhubung ke endpoint `POST /api/chat` (Google Gemini dengan fallback FAQ rule-based). Saat ini juga masih dirender langsung pada `/parent`.
+<img width="960" height="480" alt="nexplore" src="https://github.com/user-attachments/assets/65f25030-1aad-4a18-9308-a1e287f81b7a" />
 
 <img width="1920" height="961" alt="image" src="https://github.com/user-attachments/assets/3154eb1e-7a88-4c15-885f-94d770fe81b0" />
 
-## Arsitektur dan Teknologi
+## Teknologi yang Digunakan
 
 Aplikasi dibangun dengan pendekatan full-stack Next.js App Router. Halaman publik merender komponen server dan klien, sedangkan ketiga portal berjalan sebagai halaman klien yang berkomunikasi dengan Route Handlers di bawah `app/api/` dan terhubung ke PostgreSQL (Supabase) melalui paket `pg`.
 
@@ -105,14 +112,16 @@ Aplikasi dibangun dengan pendekatan full-stack Next.js App Router. Halaman publi
 | UI Library | React / React DOM | `19.3.0` | Komponen antarmuka dan manajemen state |
 | Bahasa | TypeScript | `^5` | Tipe statis dengan mode `strict` dan alias `@/*` |
 | Styling | Tailwind CSS / `@tailwindcss/turbopack` | `4.3.3` | Utility styling dan token desain `@theme` |
-| Database | PostgreSQL via `pg` | `^8.23.1` | Koneksi pool langsung ke database Supabase/PostgreSQL |
-| Chatbot (Default) | Botpress Edge Webchat | Hosted | Widget bubble **Nexplore** di landing page via `components/features/botpress-webchat.tsx` dan `lib/chatbot.ts` |
-| AI SDK (Legacy) | `@google/generative-ai` | `^0.24.1` | Dipakai oleh `/api/chat` (`gemini-3.5-flash-lite`) saat `NEXT_PUBLIC_CHATBOT_PROVIDER="custom"` |
-| Validasi | Zod | `^4.6.7` | Validasi payload request pada `/api/chat` |
+| Database | PostgreSQL (Supabase) via `pg` | `^8.23.1` | Koneksi pool langsung ke database PostgreSQL/Supabase |
+| Chatbot (Default) | Botpress Edge Webchat | Hosted | Widget bubble **Nexplore** pada landing page (`/`) via `components/features/botpress-webchat.tsx` dan `lib/chatbot.ts` |
+| Chatbot (Legacy) | Google Gemini (`@google/generative-ai`) | `^0.24.1` | Endpoint `POST /api/chat` dengan model `gemini-3.5-flash-lite` dan fallback FAQ rule-based |
+| Validasi | Zod | `^4.6.7` | Validasi payload request pada `POST /api/chat` |
 | Grafik | Recharts | `^3.11.3` | Visualisasi analitik pada `DashboardTab` Pengelola |
 | Animasi & Scroll | `framer-motion`, `motion`, `gsap`, `lenis` | `^14.14.0`, `^14.14.0`, `^3.15.1`, `^1.3.29` | Transisi UI, efek animasi, dan smooth scrolling |
 | Ikon | `lucide-react` | `^0.460.0` | Ikon antarmuka konsisten di seluruh halaman |
 | Linting | ESLint / `eslint-config-next` | `^9` / `16.4.6` | Pemeriksaan kualitas kode dan aturan Next.js |
+
+> **Catatan dependensi belum terpakai:** `openai` (`^7.71.0`) dan `@google/genai` (`^3.9.0`) tercantum di `package.json`, tetapi saat ini belum diimpor oleh file sumber mana pun di repository.
 
 Konfigurasi inti pada `next.config.ts`:
 
@@ -120,7 +129,239 @@ Konfigurasi inti pada `next.config.ts`:
 - `partialPrefetching: true`
 - Loader Turbopack untuk file `*.css` menggunakan `@tailwindcss/turbopack`
 
-## Struktur Proyek
+## Persyaratan Sistem (Prerequisites)
+
+Repository ini tidak mendefinisikan field `engines` di `package.json`. Berdasarkan konfigurasi Next.js `16.4.6` dan `@types/node` `^20`, kebutuhan minimum untuk menjalankan aplikasi adalah:
+
+| Kebutuhan | Keterangan |
+| --- | --- |
+| Node.js | Direkomendasikan **Node.js 20 LTS atau lebih baru** (mengacu pada `@types/node: ^20` dan Next.js 16) |
+| Package Manager | **npm** (repository menggunakan `package-lock.json`) |
+| Database | **PostgreSQL** atau **Supabase** dengan skema tabel & view NextGen yang sudah disiapkan |
+| Git | Untuk mengkloning repository dari GitHub |
+| Browser modern | Untuk menjalankan aplikasi dan WebGL orb pada widget chat kustom |
+
+**Layanan eksternal (sesuai fitur yang dipakai):**
+
+- **Botpress** (default untuk landing page `/`): tidak memerlukan API key di aplikasi, tetapi origin website (mis. `http://localhost:3000` dan domain produksi) harus didaftarkan pada daftar **allowed origins** di pengaturan bot Nexplore.
+- **Google Gemini** (opsional): hanya diperlukan jika menggunakan `POST /api/chat` atau beralih ke provider `"custom"`. Jika kosong, `/api/chat` otomatis memakai fallback FAQ rule-based.
+
+## Instalasi dan Setup Environment
+
+### 1. Clone Repository
+
+```bash
+git clone https://github.com/kksgaa/NEXTGEN.git
+cd NEXTGEN
+```
+
+### 2. Install Dependensi
+
+```bash
+npm install
+```
+
+### 3. Siapkan File Environment (`.env.local`)
+
+Salin `.env.example` menjadi `.env.local`, lalu isi nilainya sesuai lingkungan Anda:
+
+- **macOS / Linux / Git Bash:**
+  ```bash
+  cp .env.example .env.local
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  Copy-Item .env.example .env.local
+  ```
+
+Contoh isi `.env.example`:
+
+```env
+DATABASE_URL="postgresql://postgres.<project-ref>:<password>@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres"
+GEMINI_API_KEY="your-gemini-api-key"
+# Pilihan provider chatbot landing page: "botpress" | "custom" (default: "botpress")
+NEXT_PUBLIC_CHATBOT_PROVIDER="botpress"
+```
+
+> Jangan pernah melakukan commit file `.env.local` atau membagikan kredensial asli (API key, password database) ke repository publik.
+
+### 4. Penjelasan Environment Variable
+
+Berdasarkan pencarian seluruh `process.env.*` pada source code, variabel environment yang benar-benar dibaca aplikasi adalah:
+
+| Variabel | Wajib? | Default | Cakupan | Keterangan |
+| --- | --- | --- | --- | --- |
+| `DATABASE_URL` | Wajib untuk fitur data bisnis | — | Server | Connection string PostgreSQL/Supabase yang digunakan oleh `lib/db.ts`. Jika kosong atau masih mengandung `[YOUR-DATABASE-PASSWORD]`, fungsi `isDatabaseConfigured()` mengembalikan `false` dan endpoint bisnis mengembalikan HTTP `503`. |
+| `GEMINI_API_KEY` | Opsional | — | Server | API key Google Gemini untuk `POST /api/chat` (`@google/generative-ai`, model `gemini-3.5-flash-lite`). Jika tidak diisi atau panggilan gagal, `/api/chat` otomatis memakai jawaban fallback `FAQ_RULES`. |
+| `NEXT_PUBLIC_CHATBOT_PROVIDER` | Opsional | `"botpress"` | Klien (build-time) | Menentukan widget chatbot pada landing page (`/`): `"botpress"` untuk Botpress Webchat (**Nexplore**), atau `"custom"` untuk widget kustom lama (`ChatbotWidget`). Nilai selain `"custom"` dianggap `"botpress"`. |
+
+*(Variabel bawaan Next.js/Node seperti `NODE_ENV` juga digunakan di `lib/chatbot.ts` untuk logging API `VdkEdgeWebchat` sekali saat `development`.)*
+
+### 5. Konfigurasi Layanan Eksternal
+
+- **Supabase / PostgreSQL**: Pastikan `DATABASE_URL` valid dan koneksi SSL diizinkan (`lib/db.ts` menggunakan `ssl: { rejectUnauthorized: false }`). Setelah server berjalan, Anda dapat memverifikasi koneksi melalui endpoint `GET /api/health/db`.
+- **Botpress (Nexplore)**: Minta pemilik bot menambahkan origin aplikasi ke daftar **allowed origins / domains** di Botpress (mis. `http://localhost:3000` untuk lokal dan domain deployment untuk produksi). Jika tidak, akan muncul error `403 {"error":"origin_not_allowed"}` saat membuat percakapan.
+
+## Database Setup dan Migration
+
+**Status repository saat ini:** Repository sudah menyertakan **1 file migrasi SQL** di:
+
+```text
+supabase/migrations/20261221000001_initial_schema.sql
+```
+
+File migrasi ini disusun berdasarkan seluruh query pada `lib/db-repository.ts` dan bersifat idempoten (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `CREATE OR REPLACE VIEW`).
+
+### Isi Migrasi (urutan penerapan dalam file)
+
+1. **Tabel master & akun (12 tabel pada schema `public`)**: `tutor`, `orang_tua`, `users`, `mapel`, `kelas`, `kelas_mapel`, `jadwal`, `siswa`, `pendaftaran`, `pembayaran`, `sesi`, `presensi`
+2. **Kolom tambahan & constraint penting**:
+   - `public.users`: `password_hash`, `status_verifikasi`, `catatan_penolakan`
+   - `public.orang_tua`: `email` (`UNIQUE`), `no_wa`, `alamat`, `hubungan_wali` (default `'Wali'`)
+   - `public.siswa`: `tgl_lahir`, `asal_sekolah`, `catatan`
+   - `public.pendaftaran`: `jadwal_pilihan`, `catatan_admin`
+   - `public.pembayaran`: `enrollment_id` (`UNIQUE`), `metode` (`transfer`, `qris`, `cash`), `status` (`pending`, `verified`, `rejected`), serta index `idx_pembayaran_enrollment_id`
+   - `public.sesi`: `UNIQUE (kode_kelas, tanggal)`
+   - `public.presensi`: `UNIQUE (sesi_id, student_code)`
+3. **View analitik (2 view)**: `vw_rekap_kehadiran_kelas_bulan`, `vw_rekap_kehadiran_siswa`
+
+### Cara Menjalankan Migrasi
+
+Pilih salah satu cara berikut (hanya perlu menjalankan 1 file migrasi secara berurutan jika nanti ada file tambahan):
+
+- **Via Supabase Dashboard (SQL Editor):**
+  1. Buka project Supabase Anda → menu **SQL Editor**.
+  2. Salin seluruh isi `supabase/migrations/20261221000001_initial_schema.sql`.
+  3. Klik **Run**.
+- **Via `psql`:**
+  ```bash
+  psql "$DATABASE_URL" -f supabase/migrations/20261221000001_initial_schema.sql
+  ```
+- **Via Supabase CLI** (jika CLI sudah terpasang dan project sudah di-link):
+  ```bash
+  supabase db push
+  ```
+
+Setelah migrasi selesai, verifikasi koneksi dan daftar tabel dengan membuka:
+
+```text
+http://localhost:3000/api/health/db
+```
+
+> **Catatan:** Migrasi ini hanya membuat struktur skema (tabel, index, dan view). Data awal (*seed data* seperti akun admin, tutor, mapel, atau kelas awal) belum disertakan di repository dan perlu ditambahkan secara manual sesuai kebutuhan.
+
+## Konfigurasi Chatbot AI
+
+Aplikasi memiliki **dua implementasi chatbot** yang **tidak berjalan bersamaan pada landing page (`/`)**:
+
+| Provider | Komponen & Endpoint | Status Default | Keterangan |
+| --- | --- | --- | --- |
+| **Botpress (`"botpress"`)** | `components/features/botpress-webchat.tsx`, `lib/chatbot.ts` | **Default** di `/` | Memuat widget bubble **Nexplore** dari runtime Botpress hosted (`vdk-viber-runtime-prod.bot.botpress.host`). Tidak memerlukan API key rahasia di app. |
+| **Custom / Gemini (`"custom"`)** | `components/features/chatbot-widget.tsx`, `app/api/chat/route.ts` | Nonaktif di `/` (bisa diaktifkan via env) | Widget WebGL orb lama yang memanggil `POST /api/chat` menggunakan `@google/generative-ai` (`gemini-3.5-flash-lite`) dengan fallback FAQ rule-based. |
+
+> **Catatan cakupan route:** Saklar `NEXT_PUBLIC_CHATBOT_PROVIDER` hanya berlaku pada `app/page.tsx` (`/`). Skrip Botpress sengaja **tidak** dimuat di `app/layout.tsx`, `/admin`, `/parent`, `/teacher`, maupun halaman auth. Di sisi lain, halaman `/parent` (`app/parent/page.tsx`) saat ini masih merender komponen `<ChatbotWidget />` lama secara langsung.
+
+### Cara Mengatur Provider di Landing Page
+
+Atur variabel berikut di `.env.local` (atau Environment Variables pada platform hosting, lalu rebuild/restart server karena berawalan `NEXT_PUBLIC_`):
+
+```env
+# Default: Botpress Webchat (Nexplore)
+NEXT_PUBLIC_CHATBOT_PROVIDER="botpress"
+
+# Atau kembali ke widget lama berbasis /api/chat (Gemini + fallback FAQ)
+# NEXT_PUBLIC_CHATBOT_PROVIDER="custom"
+```
+
+### Detail Botpress Webchat (`lib/chatbot.ts`)
+
+- `RUNTIME_URL`: `https://vdk-viber-runtime-prod.bot.botpress.host` (publik)
+- `BOT_ID`: `a8760c1b-7500-4884-bae1-6ef1bb83a2fd` (publik)
+- `BRAND_COLOR_OVERRIDE`: kosong (`""`) secara default; dapat diisi kode warna hex untuk menimpa warna dari konfigurasi Botpress.
+- Guard `window.__nextgenWebchatMounted` mencegah dobel mount saat StrictMode/dev atau navigasi balik.
+- CSS dimuat dengan `<link rel="stylesheet" href=... precedence="default" />` dan skrip dengan `<Script strategy="lazyOnload" />`.
+- Helper `openChat(question?)` (dipakai tombol kartu program dan FAQ):
+  - Pada provider `"botpress"`: membuka WhatsApp (`wa.me` dari `lib/contact.ts`) dengan pesan awal terisi di tab baru (`rel="noopener noreferrer"`), serta melakukan `console.info(Object.keys(window.VdkEdgeWebchat ?? {}))` sekali saat mode `development`.
+  - Pada provider `"custom"`: mengirim `CustomEvent("open-nextgen-chat", ...)`.
+- Catatan CSP / `Permissions-Policy` (ditulis sebagai komentar di `next.config.ts`): jika CSP diaktifkan nanti, izinkan `vdk-viber-runtime-prod.bot.botpress.host` (`script-src`, `style-src`, `connect-src` termasuk `wss://`), `files.bpcontent.cloud` (`img-src`), dan `Permissions-Policy: microphone=(self)` bila fitur suara/panggilan bot diaktifkan.
+
+### Detail Google Gemini (`/api/chat`)
+
+Jika Anda memakai provider `"custom"` dan ingin mengaktifkan jawaban AI:
+
+1. Buat API key melalui [Google AI Studio](https://aistudio.google.com/apikey).
+2. Isi ke `.env.local`:
+   ```env
+   GEMINI_API_KEY="api-key-anda"
+   ```
+3. Perilaku endpoint `POST /api/chat`:
+   - Model: `gemini-3.5-flash-lite`.
+   - Validasi Zod: maksimal 10 pesan per request, pesan `user` 1–300 karakter, pesan `assistant` maksimal 4000 karakter.
+   - Rate limiting in-memory: 10 request per 60 detik per IP (`x-forwarded-for` atau `x-real-ip`), mengembalikan HTTP `429` dengan header `Retry-After`.
+   - System prompt grounded otomatis dari `BIMBEL_PROGRAMS` (`lib/parent-store.ts`) dan `NEXTGEN_CONTACT` (`lib/contact.ts`).
+   - Fallback otomatis ke `FAQ_RULES` (`source: "fallback"`) bila `GEMINI_API_KEY` kosong atau pemanggilan Gemini gagal.
+
+## Cara Menjalankan Aplikasi
+
+Pastikan dependensi sudah terpasang (`npm install`) dan `.env.local` sudah dikonfigurasi.
+
+```bash
+npm run dev
+```
+
+Script ini menjalankan `next dev` (Turbopack). Secara default, aplikasi dapat diakses di:
+
+```text
+http://localhost:3000
+```
+
+Rute halaman utama:
+
+- `/` — Landing page publik
+- `/login` dan `/register` — Autentikasi multi-peran
+- `/parent` — Portal Orang Tua
+- `/teacher` — Portal Pengajar
+- `/admin` — Portal Pengelola
+- `/api/health/db` — Pemeriksaan koneksi database
+
+## Build dan Production
+
+Seluruh perintah berikut sesuai dengan `scripts` di `package.json`:
+
+| Command | Script Aktual | Fungsi |
+| --- | --- | --- |
+| `npm run dev` | `next dev` | Menjalankan server development |
+| `npm run build` | `next build` | Membuat build produksi |
+| `npm run start` | `next start` | Menjalankan server produksi dari hasil build |
+| `npm run lint` | `eslint` | Menjalankan pemeriksaan ESLint |
+
+### Langkah Build & Jalankan Produksi
+
+```bash
+# 1. Periksa tipe TypeScript
+npx tsc --noEmit
+
+# 2. Periksa linting
+npm run lint
+
+# 3. Build aplikasi
+npm run build
+
+# 4. Jalankan server produksi
+npm run start
+```
+
+### Troubleshooting Jika Build Gagal
+
+1. **Error TypeScript**: Jalankan `npx tsc --noEmit` untuk melihat lokasi file dan baris yang bermasalah.
+2. **Error ESLint**: Jalankan `npm run lint` (atau `npx eslint <path-file>` untuk memeriksa file tertentu). *(Saat dokumen ini diperbarui, masih terdapat error dan warning lint bawaan pada beberapa file lama di luar integrasi Botpress.)*
+3. **Variabel `NEXT_PUBLIC_*` tidak berubah**: Pastikan `NEXT_PUBLIC_CHATBOT_PROVIDER` sudah di-set sebelum menjalankan `npm run build`, karena Next.js menyematkan variabel `NEXT_PUBLIC_*` pada saat build.
+4. **Hapus cache build sementara**: Jika terjadi error Turbopack/cache yang aneh, hapus folder `.next` lalu jalankan `npm run build` kembali.
+5. **Koneksi database**: Pastikan `DATABASE_URL` terisi dengan benar pada environment produksi dan dapat diakses dari host deployment.
+
+## Struktur Folder Project
+
+Berdasarkan isi repository saat ini (tidak termasuk `node_modules`, `.next`, dan `.git`):
 
 ```text
 .
@@ -133,23 +374,63 @@ Konfigurasi inti pada `next.config.ts`:
 │   ├── admin/
 │   │   ├── loading.tsx
 │   │   └── page.tsx
+│   ├── api/
+│   │   ├── admin/
+│   │   │   ├── classes/route.ts
+│   │   │   ├── overview/route.ts
+│   │   │   ├── students/route.ts
+│   │   │   └── teachers/route.ts
+│   │   ├── attendance/route.ts
+│   │   ├── auth/
+│   │   │   ├── change-password/route.ts
+│   │   │   ├── login/route.ts
+│   │   │   ├── logout/route.ts
+│   │   │   ├── register/route.ts
+│   │   │   └── session/route.ts
+│   │   ├── chat/route.ts
+│   │   ├── enrollments/
+│   │   │   ├── [id]/route.ts
+│   │   │   ├── profile/route.ts
+│   │   │   └── route.ts
+│   │   ├── health/db/route.ts
+│   │   ├── programs/route.ts
+│   │   └── teacher/
+│   │       ├── attendance/route.ts
+│   │       ├── classes/route.ts
+│   │       └── status/route.ts
 │   ├── parent/
 │   │   ├── loading.tsx
 │   │   └── page.tsx
 │   ├── teacher/
 │   │   ├── loading.tsx
 │   │   └── page.tsx
-│   ├── api/
+│   ├── apple-icon.png
+│   ├── favicon.ico
 │   ├── globals.css
+│   ├── icon.png
 │   ├── layout.tsx
 │   ├── loading.tsx
 │   └── page.tsx
 ├── components/
 │   ├── features/
 │   │   ├── admin/
-│   │   ├── auth/auth-slider.tsx
+│   │   │   ├── admin-panel.tsx
+│   │   │   └── tabs/
+│   │   │       ├── accounts-tab.tsx
+│   │   │       ├── classes-tab.tsx
+│   │   │       ├── dashboard-tab.tsx
+│   │   │       ├── schedule-calendar-tab.tsx
+│   │   │       ├── students-tab.tsx
+│   │   │       └── verifications-tab.tsx
+│   │   ├── auth/
+│   │   │   └── auth-slider.tsx
 │   │   ├── parent/
+│   │   │   ├── parent-onboarding.tsx
+│   │   │   ├── parent-panel.tsx
+│   │   │   ├── parent-schedule-calendar.tsx
+│   │   │   └── pending-approval-view.tsx
 │   │   ├── teacher/
+│   │   │   └── teacher-panel.tsx
 │   │   ├── about.tsx
 │   │   ├── botpress-webchat.tsx
 │   │   ├── chatbot-widget.tsx
@@ -165,7 +446,8 @@ Konfigurasi inti pada `next.config.ts`:
 │   │   ├── lenis-provider.tsx
 │   │   └── panel-smooth-scroll.tsx
 │   └── ui/
-│       ├── ai-chat-card-utils/use-typewriter.ts
+│       ├── ai-chat-card-utils/
+│       │   └── use-typewriter.ts
 │       ├── ai-chat-card.tsx
 │       ├── animated-title.tsx
 │       ├── bento-gallery.tsx
@@ -175,7 +457,8 @@ Konfigurasi inti pada `next.config.ts`:
 │       ├── logout-confirm-modal.tsx
 │       └── page-skeletons.tsx
 ├── lib/
-│   ├── constants/faq.ts
+│   ├── constants/
+│   │   └── faq.ts
 │   ├── chatbot.ts
 │   ├── contact.ts
 │   ├── db-repository.ts
@@ -185,79 +468,30 @@ Konfigurasi inti pada `next.config.ts`:
 │   ├── server-store.ts
 │   ├── use-lock-body-scroll.ts
 │   └── utils.ts
-├── public/assets/
+├── public/
+│   └── assets/
+├── supabase/
+│   └── migrations/
+│       └── 20261221000001_initial_schema.sql
+├── .env.example
+├── .gitignore
 ├── eslint.config.mjs
 ├── next.config.ts
 ├── package.json
+├── package-lock.json
+├── README.md
 └── tsconfig.json
 ```
 
-## Integrasi dan Data
-
-### 1. Database PostgreSQL (Supabase)
-
-Koneksi dikelola di `lib/db.ts` menggunakan `pg.Pool` bertipe singleton pada `globalThis.__nextgenPgPool` dengan pengaturan:
-
-- `ssl: { rejectUnauthorized: false }`
-- `max: 10` koneksi
-- `idleTimeoutMillis: 30000`
-- `connectionTimeoutMillis: 8000`
-
-Fungsi `isDatabaseConfigured()` memeriksa apakah `DATABASE_URL` terisi dan tidak lagi mengandung placeholder `[YOUR-DATABASE-PASSWORD]`.
-
-Query pada `lib/db-repository.ts` mengakses 12 tabel dan 2 view pada schema `public`:
-
-- **Tabel**: `users`, `orang_tua`, `siswa`, `tutor`, `kelas`, `mapel`, `kelas_mapel`, `jadwal`, `pendaftaran`, `pembayaran`, `sesi`, `presensi`
-- **View analitik**: `vw_rekap_kehadiran_kelas_bulan`, `vw_rekap_kehadiran_siswa`
-
-Penyesuaian skema tambahan pada Supabase mencakup:
-
-- Kolom pada `public.users`: `password_hash`, `status_verifikasi`, `catatan_penolakan`
-- Kolom pada `public.orang_tua`: `no_wa`, `alamat`, `hubungan_wali` (default `'Wali'`)
-- Kolom pada `public.siswa`: `tgl_lahir`, `asal_sekolah`, `catatan`
-- Kolom pada `public.pendaftaran`: `jadwal_pilihan`, `catatan_admin`
-- Tabel `public.pembayaran` dengan constraint unik pada `enrollment_id`, kolom `metode` (`transfer`, `qris`, `cash`), `status` (`pending`, `verified`, `rejected`), serta index `idx_pembayaran_enrollment_id`
-
-### 2. Autentikasi, Kata Sandi, dan Sesi
-
-- Kata sandi di-hash menggunakan `crypto.scryptSync` (`KEY_LEN = 64`) dengan salt acak 16 byte dan disimpan dalam format `scrypt$<salt>$<hashHex>` (`lib/password.ts`). Verifikasi memakai `crypto.timingSafeEqual`.
-- Panjang minimal kata sandi saat pendaftaran dan ubah kata sandi adalah 8 karakter.
-- Cookie sesi bernama `nextgen_auth_session` dengan opsi `httpOnly: true`, `sameSite: "lax"`, `path: "/"`, dan masa berlaku 7 hari.
-- Sisi klien mencerminkan sesi pada `localStorage` (`nextgen_session`), menyimpan metadata profil lokal (`nextgen_profile_meta`), menyimpan pilihan program/jenjang sementara (`nextgen_preselected_program`, `nextgen_preselected_level`), dan menyimpan tab aktif panel pada `sessionStorage` (`nextgen_tab_admin`, `nextgen_tab_teacher`, `nextgen_tab_parent`).
-
-### 3. Integrasi Chatbot AI (Botpress Webchat — Nexplore)
-
-Secara default, landing page (`/`) memuat chatbot **Nexplore** dari Botpress sebagai widget bubble melalui `components/features/botpress-webchat.tsx` dan konfigurasi di `lib/chatbot.ts`:
-
-- **Konfigurasi publik** (`lib/chatbot.ts`): `RUNTIME_URL` (`https://vdk-viber-runtime-prod.bot.botpress.host`) dan `BOT_ID` (`a8760c1b-7500-4884-bae1-6ef1bb83a2fd`) bersifat publik (bukan secret key). Tersedia juga `BRAND_COLOR_OVERRIDE` (default kosong) bila warna bubble ingin ditimpa.
-- **Pemuatan & guard**: CSS dimuat dengan `<link rel="stylesheet" href=... precedence="default" />` dan skrip dengan `<Script strategy="lazyOnload" />`. Guard `window.__nextgenWebchatMounted` mencegah dobel mount (StrictMode/dev dan navigasi balik).
-- **Cakupan halaman**: Hanya dipasang di `app/page.tsx`, **tidak** di `app/layout.tsx`, `/admin`, `/parent`, `/teacher`, atau halaman auth.
-- **Saklar provider (`NEXT_PUBLIC_CHATBOT_PROVIDER`)**:
-  - `"botpress"` *(default)*: merender `<BotpressWebchat />`. Tombol pemicu chat (`openChat(question?)` dari kartu program dan FAQ) membuka tautan WhatsApp (`wa.me` dari `lib/contact.ts`) dengan pesan awal terisi di tab baru (`rel="noopener noreferrer"`).
-  - `"custom"`: mengembalikan widget lama `<ChatbotWidget />` yang berkomunikasi dengan `POST /api/chat` (Gemini `gemini-3.5-flash-lite`, validasi Zod, rate limit `10 request/60 detik/IP`, serta fallback `FAQ_RULES`).
-- **CSP & izin origin**: Domain Botpress yang perlu diizinkan jika CSP diaktifkan nanti dicatat pada komentar di `next.config.ts` (`vdk-viber-runtime-prod.bot.botpress.host` untuk `script-src`/`style-src`/`connect-src`+`wss://`, `files.bpcontent.cloud` untuk `img-src`, dan `Permissions-Policy: microphone=(self)` untuk fitur suara/panggilan). Selain itu, origin website (`http://localhost:3000` dan domain produksi) harus masuk daftar **allowed origins** pada pengaturan bot di Botpress.
-
-### 4. Strategi Fallback Data
-
-- **Data bisnis** (`/api/enrollments`, `/api/enrollments/profile`, `/api/attendance`, `/api/teacher/attendance`, `/api/admin/overview`, `/api/admin/classes`, `/api/admin/students`): Wajib menggunakan PostgreSQL dan mengembalikan HTTP `503` jika `DATABASE_URL` belum dikonfigurasi.
-- **Program belajar** (`/api/programs`): Memakai database jika tersedia, lalu fallback ke konstanta `BIMBEL_PROGRAMS`.
-- **Autentikasi dan status pengajar** (`/api/auth/login`, `/api/auth/register`, `/api/teacher/status`, `/api/admin/teachers`): Memiliki fallback memori sementara via `lib/server-store.ts` saat database tidak aktif.
-
-### 5. Integrasi Eksternal Lainnya
-
-- **Google Maps Embed**: Peta lokasi interaktif pada komponen `ScheduleLocation`.
-- **WhatsApp Admin**: Tautan eskalasi langsung `https://wa.me/6287766892354` pada `ChatbotWidget`.
-- **Google Fonts**: `Poppins` dan `Inter` dimuat melalui `next/font/google` di `app/layout.tsx`.
-
 ## Endpoint API
 
-Tersedia 19 Route Handlers di bawah `app/api/`:
+Tersedia **19 Route Handlers** di bawah `app/api/`:
 
 | Endpoint | Method | Fungsi |
 | --- | --- | --- |
 | `/api/health/db` | `GET` | Memeriksa status konfigurasi `DATABASE_URL`, koneksi PostgreSQL, dan daftar tabel di schema `public` |
 | `/api/programs` | `GET` | Mengambil daftar program belajar dan info kontak (`source: supabase` atau `fallback`) |
-| `/api/chat` | `POST` | Endpoint asisten virtual lama (Gemini + fallback FAQ rule-based) saat provider `"custom"` |
+| `/api/chat` | `POST` | Endpoint asisten virtual legacy (Gemini + fallback FAQ rule-based) saat provider `"custom"` |
 | `/api/auth/login` | `POST` | Validasi kredensial dan peran, lalu membuat cookie `nextgen_auth_session` |
 | `/api/auth/register` | `POST` | Pendaftaran akun Orang Tua (aktif langsung) dan Pengajar (menunggu persetujuan) |
 | `/api/auth/logout` | `POST` | Menghapus cookie sesi `nextgen_auth_session` |
@@ -274,6 +508,36 @@ Tersedia 19 Route Handlers di bawah `app/api/`:
 | `/api/admin/classes` | `POST`, `PATCH`, `DELETE` | Tambah, ubah, dan hapus kelas beserta jadwal sesi (Senin hingga Sabtu) dan mapel |
 | `/api/admin/students` | `PATCH`, `DELETE` | Ubah data siswa (jenjang `TK/PAUD`, `SD`, `SMP`, `SMA`, tingkat 1 hingga 12, status) atau hapus siswa |
 | `/api/admin/teachers` | `GET`, `PATCH`, `DELETE` | Daftar akun pengajar dan tutor, setujui/tolak/nonaktifkan akun, ubah spesialisasi tutor, atau hapus akun |
+
+## Integrasi dan Data
+
+### 1. Pool Koneksi PostgreSQL (`lib/db.ts`)
+
+Koneksi dikelola menggunakan `pg.Pool` bertipe singleton pada `globalThis.__nextgenPgPool`:
+
+- `ssl: { rejectUnauthorized: false }`
+- `max: 10` koneksi
+- `idleTimeoutMillis: 30000`
+- `connectionTimeoutMillis: 8000`
+
+### 2. Autentikasi, Kata Sandi, dan Sesi
+
+- Kata sandi di-hash menggunakan `crypto.scryptSync` (`KEY_LEN = 64`) dengan salt acak 16 byte dan disimpan dalam format `scrypt$<salt>$<hashHex>` (`lib/password.ts`). Verifikasi memakai `crypto.timingSafeEqual`.
+- Panjang minimal kata sandi saat pendaftaran dan ubah kata sandi adalah 8 karakter.
+- Cookie sesi bernama `nextgen_auth_session` dengan opsi `httpOnly: true`, `sameSite: "lax"`, `path: "/"`, dan masa berlaku 7 hari.
+- Sisi klien mencerminkan sesi pada `localStorage` (`nextgen_session`), menyimpan metadata profil lokal (`nextgen_profile_meta`), menyimpan pilihan program/jenjang sementara (`nextgen_preselected_program`, `nextgen_preselected_level`), dan menyimpan tab aktif panel pada `sessionStorage` (`nextgen_tab_admin`, `nextgen_tab_teacher`, `nextgen_tab_parent`).
+
+### 3. Strategi Fallback Data
+
+- **Data bisnis** (`/api/enrollments`, `/api/enrollments/profile`, `/api/attendance`, `/api/teacher/attendance`, `/api/admin/overview`, `/api/admin/classes`, `/api/admin/students`): Wajib menggunakan PostgreSQL dan mengembalikan HTTP `503` jika `DATABASE_URL` belum dikonfigurasi.
+- **Program belajar** (`/api/programs`): Memakai database jika tersedia, lalu fallback ke konstanta `BIMBEL_PROGRAMS`.
+- **Autentikasi dan status pengajar** (`/api/auth/login`, `/api/auth/register`, `/api/teacher/status`, `/api/admin/teachers`): Memiliki fallback memori sementara via `lib/server-store.ts` saat database tidak aktif.
+
+### 4. Integrasi Eksternal Lainnya
+
+- **Google Maps Embed**: Peta lokasi interaktif pada komponen `ScheduleLocation`.
+- **WhatsApp Admin**: Tautan eskalasi langsung `https://wa.me/6287766892354` (dari `lib/contact.ts`) pada `openChat()` di mode Botpress dan pada `ChatbotWidget`.
+- **Google Fonts**: `Poppins` dan `Inter` dimuat melalui `next/font/google` di `app/layout.tsx`.
 
 ## User Interface dan Sistem Desain
 
@@ -295,7 +559,7 @@ Tersedia 19 Route Handlers di bawah `app/api/`:
 
 - **Heading (`h1` hingga `h6`)**: `Poppins` (weight 400, 500, 600, 700)
 - **Body**: `Inter`
-- **Utilitas latar**: `.bg-nextgen-soft-a`, `.bg-nextgen-soft-b`, `.bg-nextgen-panel` (radial gradient biru dan oranye lembut)
+- **Utilitas latar**: `.bg-nextgen-soft-a`, `.bg-nextgen-soft-b`, `.bg-nextgen-panel`
 - **Scrolling & UX**: `LenisProvider` pada halaman publik dan `PanelSmoothScroll` yang otomatis beralih ke scroll native pada layar kecil (`< 1024px`) atau perangkat sentuh (`pointer: coarse`), ditambah `useLockBodyScroll` saat dialog terbuka dan skeleton loader (`page-skeletons.tsx` serta `loading.tsx` di setiap rute utama).
 - **Scrollbar**: Disembunyikan secara global dengan `scrollbar-width: none` dan `::-webkit-scrollbar`.
 
@@ -309,23 +573,17 @@ Tersedia 19 Route Handlers di bawah `app/api/`:
   - `Facilities` memuat 5 fasilitas: Lab Komputer & Coding, Ruang Kelas Multimedia, Perpustakaan Digital, Lounge Diskusi Siswa, dan Lingkungan Sehat & Inklusif.
   - `ScheduleLocation` berisi jam operasional dan embed peta Google Maps.
   - `FAQ` dengan 4 kategori tab: Informasi Umum, Program Belajar, Fasilitas, dan Pendaftaran & Biaya.
-  - `BotpressWebchat` (default) untuk widget bubble **Nexplore** dari Botpress, dengan saklar `NEXT_PUBLIC_CHATBOT_PROVIDER="custom"` untuk kembali ke `ChatbotWidget` lama (WebGL shader orb `live-orb.tsx`, efek ketik `use-typewriter.ts`, dan eskalasi WhatsApp).
+  - `BotpressWebchat` (default) untuk widget bubble **Nexplore**, dengan saklar `NEXT_PUBLIC_CHATBOT_PROVIDER="custom"` untuk kembali ke `ChatbotWidget` lama.
 - **Autentikasi (`/login` dan `/register`)**: `AuthSlider` responsif untuk peran Orang Tua, Pengajar, dan Pengelola.
 - **Portal Orang Tua (`/parent`)**:
   - Alur `ParentOnboarding` 3 langkah: `Pilih Bimbel`, `Data Diri`, dan `Pembayaran` (Transfer Bank, QRIS, atau Cash). Unggahan bukti pembayaran menerima `image/jpeg`, `image/png`, atau `image/webp` dengan batas ukuran `2 MB`.
   - `PendingApprovalView` tampil otomatis selama belum ada pendaftaran yang disetujui Pengelola.
-  - `ParentPanel` memiliki 5 tab: `Dashboard`, `Jadwal Bimbel` (mode `Hari`, `Pekan`, `Bulan`), `Kelas Bimbel`, `Data Siswa & Wali` (terintegrasi penuh dengan database & sesi aktif), dan `Status Pembayaran`.
+  - `ParentPanel` memiliki 5 tab: `Dashboard`, `Jadwal Bimbel` (mode `Hari`, `Pekan`, `Bulan`), `Kelas Bimbel`, `Data Siswa & Wali`, dan `Status Pembayaran`.
 - **Portal Pengajar (`/teacher`)**:
-  - Menjaga akses berdasarkan status aktif akun secara otomatis saat halaman dibuka, jendela difokuskan ulang, atau tombol cek status diklik. Jika akun sudah dihapus dari database, sesi langsung dibersihkan dan pengguna diarahkan ke `/login`.
-  - `TeacherPanel` memiliki 3 tab: `Kalender Mengajar` (mode `Hari`, `Pekan`, `Bulan`), `Kelas Mengajar`, dan `Presensi Pengajar` (dengan validasi pengisian pertemuan secara berurutan).
+  - Menjaga akses berdasarkan status aktif akun secara otomatis saat halaman dibuka, jendela difokuskan ulang, atau tombol cek status diklik.
+  - `TeacherPanel` memiliki 3 tab: `Kalender Mengajar` (mode `Hari`, `Pekan`, `Bulan`), `Kelas Mengajar`, dan `Presensi Pengajar`.
 - **Portal Pengelola (`/admin`)**:
-  - `AdminPanel` memiliki 6 tab:
-    1. `Dashboard Rekap`: Grafik Recharts (`BarChart`, `LineChart`, `PieChart`) untuk Tingkat Kehadiran Siswa per Program, Persentase Status Kehadiran Siswa, Jumlah Siswa Aktif per Jenjang, Tren Kehadiran Siswa per Bulan, Distribusi Status Pendaftaran per Program, dan Rekap Kehadiran Kelas per Bulan.
-    2. `Verifikasi Pendaftaran`: Persetujuan, penolakan dengan alasan wajib, penghapusan, dan penambahan pendaftaran manual.
-    3. `Data Siswa`: Pembaruan dan penghapusan data siswa.
-    4. `Kelas & Program`: Penambahan, perubahan, dan penghapusan kelas beserta mapel dan jadwal sesi.
-    5. `Kalender Jadwal`: Visualisasi jadwal dalam mode `Hari`, `Pekan`, dan `Bulan`.
-    6. `Kelola Akun`: Persetujuan, penolakan dengan alasan, penonaktifan, penghapusan akun pengajar, serta perubahan spesialisasi tutor.
+  - `AdminPanel` memiliki 6 tab: `Dashboard Rekap` (grafik Recharts), `Verifikasi Pendaftaran`, `Data Siswa`, `Kelas & Program`, `Kalender Jadwal`, dan `Kelola Akun`.
 
 ## Program Belajar
 
@@ -339,30 +597,28 @@ Data resmi dari `BIMBEL_PROGRAMS` di `lib/parent-store.ts`:
 | Kelas Bahasa Inggris | Preschool, TK, SD, SMP | Rp 200.000 / bulan | Mitra Resmi High5 English, 2x seminggu (1 jam/sesi) |
 | Pengembangan Karir | SMA | Rp 250.000 / bulan | Web Development (Native/CMS), Desain Grafis & UI (Canva/Figma), Excel |
 
-## Instalasi dan Konfigurasi Lokal
-
-### Prasyarat
-
-- Node.js (tipe TypeScript menggunakan `@types/node` versi `^20`) dan npm
-- Instance PostgreSQL atau Supabase yang sudah memiliki skema tabel dasar dan view analitik NextGen
-- Origin website sudah terdaftar di **allowed origins** bot Botpress Nexplore (mis. `http://localhost:3000` untuk lokal dan domain produksi saat deploy)
-- `NEXT_PUBLIC_CHATBOT_PROVIDER` (opsional: `"botpress"` atau `"custom"`, default `"botpress"`)
-- API key Google Gemini (`GEMINI_API_KEY`) — opsional, hanya diperlukan jika beralih ke provider `"custom"`
-
-
-3. **Siapkan skema database Supabase:**
-   - Pastikan tabel inti (`users`, `orang_tua`, `siswa`, `pendaftaran`, `pembayaran`, `kelas`, `mapel`, `kelas_mapel`, `jadwal`, `sesi`, `presensi`, `tutor`) serta view rekap (`vw_rekap_kehadiran_kelas_bulan`, `vw_rekap_kehadiran_siswa`) sudah tersedia di schema `public`, termasuk kolom `status_verifikasi` dan `catatan_penolakan` pada `public.users`.
-
-
 ## Catatan Teknis dan Keterbatasan Saat Ini
 
-- **Skema dasar database**: Skema awal untuk tabel `users`, `orang_tua`, `siswa`, `tutor`, `kelas`, `mapel`, `kelas_mapel`, `jadwal`, `pendaftaran`, `pembayaran`, `sesi`, `presensi`, serta dua view (`vw_rekap_kehadiran_kelas_bulan` dan `vw_rekap_kehadiran_siswa`) harus sudah tersedia di database Supabase.
-- **Autentikasi dan otorisasi API**: Belum ada file `middleware.ts` pada repositori. Proteksi halaman `/admin`, `/parent`, dan `/teacher` berjalan di sisi klien. Cookie `nextgen_auth_session` menyimpan JSON mentah tanpa tanda tangan kriptografis (HMAC/JWT), dan pengecekan cookie di server saat ini baru berjalan di `/api/auth/session` dan `/api/auth/change-password`. Untuk penerapan produksi, tambahkan penandatanganan sesi dan validasi peran di setiap endpoint `/api/admin/*`, `/api/teacher/*`, `/api/enrollments/*`, dan `/api/attendance`.
+- **Seed data & sinkronisasi skema**: Repository menyediakan file migrasi skema awal di `supabase/migrations/20261221000001_initial_schema.sql`, tetapi belum menyertakan *seed data* (akun admin, tutor, kelas, mapel). Jika dijalankan di database yang sudah berisi tabel lama dengan tipe/constraint berbeda, sesuaikan kolom & constraint `UNIQUE` secara manual terlebih dahulu.
+- **Allowlist origin Botpress**: Jika muncul error `403 {"error":"origin_not_allowed"}` saat membuat percakapan, tambahkan origin website yang sedang diakses (`http://localhost:3000` atau domain produksi) ke daftar **allowed origins / domains** pada pengaturan bot Nexplore di Botpress.
+- **Autentikasi dan otorisasi API**: Belum ada file `middleware.ts` pada repository. Proteksi halaman `/admin`, `/parent`, dan `/teacher` berjalan di sisi klien. Cookie `nextgen_auth_session` menyimpan JSON mentah tanpa tanda tangan kriptografis (HMAC/JWT), dan pengecekan cookie di server saat ini baru berjalan di `/api/auth/session` dan `/api/auth/change-password`. Untuk penerapan produksi, tambahkan penandatanganan sesi dan validasi peran di setiap endpoint `/api/admin/*`, `/api/teacher/*`, `/api/enrollments/*`, dan `/api/attendance`.
 - **Rate limiter dan fallback store**: Rate limiter `/api/chat` (`10 request/menit/IP`) dan `lib/server-store.ts` disimpan di memori proses. Data tersebut akan tereset saat restart server dan tidak berbagi state lintas instance serverless.
 - **Data pembayaran demo**: Informasi rekening Bank BCA/BRI dan tampilan QRIS pada `components/features/parent/parent-onboarding.tsx` masih berupa data contoh (dummy demo). Perbarui ke data pembayaran resmi sebelum rilis publik.
-- **Dependensi tidak terpakai**: `openai` (`^7.71.0`) dan `@google/genai` (`^3.9.0`) tercantum di `package.json`, tetapi belum diimpor oleh file sumber mana pun. Endpoint `/api/chat` (provider `"custom"` lama) menggunakan `@google/generative-ai`.
-- **Allowlist origin Botpress**: Jika muncul error `403 {"error":"origin_not_allowed"}` saat membuat percakapan, tambahkan origin website yang sedang diakses ke daftar **allowed origins / domains** pada pengaturan bot Nexplore di Botpress.
-- **Komponen UI belum terhubung**: `components/features/section-chips.tsx`, `components/ui/bento-gallery.tsx`, dan `components/ui/animated-title.tsx` tersedia di repositori tetapi belum direferensikan oleh halaman aktif.
+- **Dependensi tidak terpakai**: `openai` (`^7.71.0`) dan `@google/genai` (`^3.9.0`) tercantum di `package.json`, tetapi belum diimpor oleh file sumber mana pun. Endpoint `/api/chat` menggunakan `@google/generative-ai`.
+- **Komponen UI belum terhubung**: `components/features/section-chips.tsx`, `components/ui/bento-gallery.tsx`, dan `components/ui/animated-title.tsx` tersedia di repository tetapi belum direferensikan oleh halaman aktif.
+
+## Referensi Resmi
+
+- [Next.js Documentation](https://nextjs.org/docs)
+- [React Documentation](https://react.dev)
+- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
+- [Supabase Documentation](https://supabase.com/docs)
+- [node-postgres (`pg`) Documentation](https://node-postgres.com)
+- [Botpress Documentation](https://botpress.com/docs)
+- [Google Gemini API Documentation](https://ai.google.dev/gemini-api/docs)
+- [Google AI Studio (API Keys)](https://aistudio.google.com/apikey)
+- [Zod Documentation](https://zod.dev)
+- [Recharts Documentation](https://recharts.org)
 
 ## Kontak dan Jam Operasional
 
