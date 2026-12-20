@@ -1,6 +1,8 @@
 # **CAPSTONE ASAH DICODING**
 
 # NextGen
+<img width="1876" height="720" alt="logoteks_nextgen_transparan" src="https://github.com/user-attachments/assets/cbadfbc5-f563-4f1c-99e3-69fc3ab6feac" />
+
 Platform web bimbingan belajar tatap muka untuk NextGen Academy di Samarinda, Kalimantan Timur. Aplikasi ini menggabungkan halaman profil publik, asisten AI berbasis Gemini, alur pendaftaran daring, dan tiga portal terpisah untuk Orang Tua, Pengajar, serta Pengelola.
 
 ## Identitas Proyek
